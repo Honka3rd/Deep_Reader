@@ -14,7 +14,15 @@ export interface NoteResponse {
   note: { note_id: string; text: string; revision: number; created_at: string; updated_at: string } | null;
 }
 
-export class SummaryNoteService {
+export interface SummaryNotePort {
+  summary(target: ReadingInteractionTargetRequest, operation: "read" | "generate" | "refresh",
+    signal?: AbortSignal): Promise<SummaryResponse>;
+  note(target: ReadingInteractionTargetRequest, operation: "read" | "save" | "delete",
+    fields?: { text?: string; expected_revision?: number; mutation_id?: string; target_token?: string },
+    signal?: AbortSignal): Promise<NoteResponse>;
+}
+
+export class SummaryNoteService implements SummaryNotePort {
   constructor(private client = new RestClient()) {}
 
   private validateTarget(request: ReadingInteractionTargetRequest, target: ReadingInteractionTargetResponse) {

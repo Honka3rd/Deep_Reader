@@ -1043,3 +1043,19 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
   Evidence: `Deep_Reader_UI/src/styles.css`; `Deep_Reader_UI/module-detailed-design.md`; validation: `npm run check`; `git diff --check -- Deep_Reader_UI/src/styles.css Deep_Reader_UI/module-detailed-design.md Deep_Reader_UI/module-checklist.md`.
   Notes: Book/document inline insight now keeps long generated text inside a bounded local scroll surface in the hierarchy pane, preserving the fixed reader workspace and avoiding document-level scroll, task-layout mutation, backend API changes, artifact writes, or UI state persistence.
   Timestamp: 2026-10-12
+
+- [ ] UI-OPT-A: Summary/Note controller/view separation and lightweight regression.
+  Status: implemented; local limited verification passed; external review pending.
+  Preserve read-first activation, draft/identity/retry guards, source invalidation
+  and generation owner; no UI redesign or backend behavior change.
+  Evidence: `summary-note/{model,controller,view}.ts*`, `SummaryNoteDrawer.tsx`,
+  `SummaryNotePort` and App composition; 10/10 node:test, zero skip/fail,
+  81.720 ms native duration / 0.25 s wall; `npm run check` exit 0 / 2.54 s wall.
+  Mounted intercepted-API checks at desktop 1280 and narrow 390 confirmed saved
+  reuse, refresh retention, missing generation once, Unicode save, cancellation
+  zero writes, delayed closed-read isolation and desktop focus return. No backend
+  was started. Native confirm automation was unavailable; controlled test-only
+  confirmation verified cancellation. Actual App navigation, native prompts,
+  touch/mobile/PWA and complete accessibility remain unverified. Historical
+  evidence and existing bundle warning retained; no module-wide promotion.
+  Timestamp: 2026-11-29

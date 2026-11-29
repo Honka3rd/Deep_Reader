@@ -5,6 +5,7 @@ import CleaningServicesOutlinedIcon from "@mui/icons-material/CleaningServicesOu
 import { SmartCleanupDialog } from "./features/smart-cleanup";
 import { ReadingContentActions, confirmReadingNavigation, type ContentEditSelection } from "./features/reader-content/ReadingContentActions";
 import { SummaryNoteDrawer, type SummaryNoteSelection } from "./features/reading-interactions/SummaryNoteDrawer";
+import { SummaryNoteService } from "./services/SummaryNoteService";
 import CheckIcon from "@mui/icons-material/Check";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import LibraryBooksOutlinedIcon from "@mui/icons-material/LibraryBooksOutlined";
@@ -101,6 +102,7 @@ export default function App() {
   const [readingRefresh, setReadingRefresh] = useState(0);
   const [contentEditSelection,setContentEditSelection] = useState<ContentEditSelection>(null);
   const noteDirtyRef = useRef(false);
+  const [summaryNoteService] = useState(() => new SummaryNoteService());
   function closeSummaryNote() {
     if (noteDirtyRef.current && !window.confirm("Discard unsaved note changes?")) return false;
     noteDirtyRef.current = false;
@@ -1307,7 +1309,7 @@ export default function App() {
         }
         onCloseDrawer={closeReadingInteractionDrawer}
       />
-      {summaryNoteSelection && <SummaryNoteDrawer
+      {summaryNoteSelection && <SummaryNoteDrawer service={summaryNoteService}
         generationTasks={generationTasks}
         key={`${summaryNoteSelection.kind}:${JSON.stringify(summaryNoteSelection.target)}`}
         selection={summaryNoteSelection} dirtyRef={noteDirtyRef} onClose={() => { closeSummaryNote(); }} />}

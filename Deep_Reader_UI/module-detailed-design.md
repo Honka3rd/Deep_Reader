@@ -4111,3 +4111,51 @@ interaction design slice.
 - treating frontend-edited TOC as backend truth before validation and explicit commit
 - deeper-than-two-level hierarchy editing
 - manual-structure UI support for `page_range` before page-boundary mapping is available
+
+## UI optimization A — Summary/Note responsibility boundary (2026-11-29)
+
+Plan: extract the existing drawer request/draft/identity/busy/error/retry state into
+a feature-specific controller and pure model, with an injectable SummaryNote port.
+App composes the existing RestClient adapter. React/view owns confirmation and
+beforeunload listeners; pure controller owns no window/DOM/fetch. Keep existing
+read-first activation, source epoch checks, note revision/token/stable retry ID,
+and App-session generationTasks ownership across observer close/navigation.
+The current drawer width/layout and explicit save/delete/refresh remain unchanged.
+No native-confirm replacement, unknown-commit recovery redesign, mobile/PWA/offline
+implementation or B–F work. Validate a small node:test controller selection plus
+type/build and installed-tool desktop/narrow mounted checks if available.
+All new evidence is mock/in-process or intercepted HTTP, not backend acceptance.
+
+Implemented: `summary-note/model.ts` owns initial/derived state;
+`controller.ts` owns one document/target observer and injectable `SummaryNotePort`.
+`view.tsx` renders state/actions; `SummaryNoteDrawer` is the React lifecycle,
+confirmation and beforeunload boundary. App constructs the existing RestClient
+adapter and retains generationTasks ownership. Closing an observer aborts its
+read but does not cancel the App-owned generation. Stable note mutation IDs are
+retained across explicit retries of the same draft/revision. API adapter method
+bodies, activation and generationTasks are unchanged.
+
+Local evidence (2026-11-29, pending external review): targeted TypeScript compile
+and 10/10 standard node:test methods passed (81.720 ms test duration; 0.25 s wall).
+`npm run check` passed (2.54 s wall), retaining the existing large-bundle warning.
+The isolated StrictMode browser fixture mounts the real drawer/adapter, intercepts
+all API fetches, and rejects unexpected requests. Observed desktop 1280px and
+narrow 390px surfaces: drawer widths 520/390, no horizontal overflow, local long
+content scrolling; saved read zero generation; failed refresh retains content;
+missing read dispatches one generation; Unicode note save dispatches once;
+cancel delete/discard performs no writes; closed delayed read does not reopen.
+Desktop keyboard focus moves to Refresh and returns to the opener on close.
+
+Native confirmation automation timed out at the browser tool boundary; its
+accept/dismiss interaction is unverified. A test-only confirmation return value
+then checked cancel behavior; production still uses native confirm. Browser
+fixture HMR emitted createRoot warnings during editing; the documented checks
+followed an explicit reload. Full App navigation, native beforeunload prompts,
+touch/device behavior, full accessibility, real backend and mobile/PWA are not
+claimed. No B–F work or unknown-commit recovery policy change is included.
+
+Reproduce pure checks from `Deep_Reader_UI` using the existing TypeScript/Node:
+`./node_modules/.bin/tsc --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --strict --rootDir src --outDir /tmp/deep-reader-summary-note-build src/features/reading-interactions/summary-note/controller.ts src/features/reading-interactions/generation-tasks.ts`,
+then `SUMMARY_NOTE_BUILD_DIR=/tmp/deep-reader-summary-note-build node --test scripts/test-summary-note-controller.mjs`.
+The opt-in mounted fixture is `scripts/summary-note-browser.html` under the
+existing Vite dev server; it is not a production entry or an automated full gate.
