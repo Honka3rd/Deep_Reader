@@ -334,3 +334,11 @@ historical layout/TOC roadmap items remain open.
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+## Unit24 lightweight preparation boundary
+
+- [ ] Review the minimal preparation route/import boundary and default wiring.
+  Evidence: /tmp/deep-reader-unit24-20261129/; scoped24/24 then affected6/6
+  (4overlap,2added). Full preparation, storage and main startup remain unverified.
+  No broader module/deployment completion; Unit25 not started.
+  Timestamp: 2026-11-29

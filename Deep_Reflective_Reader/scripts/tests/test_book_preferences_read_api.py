@@ -35,6 +35,8 @@ JA_N3 = {
 def book_api():
     # A local factory configures state before its immutable pre-request snapshot.
     # ExitStack closes each client before checking state and clearing overrides.
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create(*, selection=None, override=None, profile='en', missing=False,
                    storage_failure=False):
@@ -112,7 +114,7 @@ def book_api():
                     'document_structure.structured_document_artifact_repository',
                     'document_structure.structured_document_store',
                 )
-                assert not [name for name in sys.modules if any(
+                assert not [name for name in (sys.modules.keys() - modules_before) if any(
                     name == prefix or name.startswith(prefix + '.') for prefix in forbidden)]
 
             stack.callback(cleanup)

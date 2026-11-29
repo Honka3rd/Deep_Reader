@@ -53,6 +53,8 @@ def expected_token():
 
 @pytest.fixture
 def partial_api():
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create(*, component='translation', scenario='stable'):
             scope = WorkspaceScope('partial-read-api-test')
@@ -169,7 +171,7 @@ def partial_api():
                     'reading_preferences.file_repository', 'document_structure.learning_file_repository',
                     'document_structure.structured_document_artifact_repository',
                     'document_structure.structured_document_store')
-                assert not [name for name in sys.modules if any(
+                assert not [name for name in (sys.modules.keys() - modules_before) if any(
                     name == prefix or name.startswith(prefix + '.') for prefix in forbidden_imports)]
 
             stack.callback(cleanup)

@@ -1,11 +1,18 @@
-from document_preparation.prepared_document_assets import PreparedDocumentAssets
-from document_preparation.preparation_mode import PreparationMode
-from document_preparation.prepared_document_result import PreparedDocumentResult
-from document_preparation.document_preparation_pipeline import DocumentPreparationPipeline
+"""Preparation exports; reading DTOs does not initialize preparation dependencies."""
+from importlib import import_module
 
-__all__ = [
-    "PreparedDocumentAssets",
-    "PreparationMode",
-    "PreparedDocumentResult",
-    "DocumentPreparationPipeline",
-]
+_EXPORTS = {
+    "PreparedDocumentAssets": "prepared_document_assets",
+    "PreparationMode": "preparation_mode",
+    "PreparedDocumentResult": "prepared_document_result",
+    "DocumentPreparationPipeline": "document_preparation_pipeline",
+}
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name):
+    if name not in _EXPORTS:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(import_module(f"{__name__}.{_EXPORTS[name]}"), name)
+    globals()[name] = value
+    return value

@@ -6,12 +6,15 @@ import json
 from pathlib import Path
 import sys
 from types import SimpleNamespace
-from unittest.mock import Mock,call
+from unittest.mock import Mock,call,create_autospec
 import pytest
+from pydantic import ValidationError
+from api_schemas import DocumentDeleteContextResponse
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from app.document_file_identity import DocumentFileIdentity
 from app.document_rename import DocumentRename
+from document_structure.document_artifact_repository import DocumentArtifactRepository
 from document_structure.structured_document import StructuredDocument
 from document_lifecycle_routes import router,get_lifecycle_ports
 DOC='Book.pdf';NEW='Renamed.pdf';ROOT=Path('/memory-unit23/raw');DERIVED=Path('/memory-unit23/derived')
@@ -25,6 +28,8 @@ def expected_token(name=DOC):
 
 @pytest.fixture
 def lifecycle_api(monkeypatch):
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create(mode='normal',doc_name=DOC):
             doc=StructuredDocument.from_dict({'document_id':doc_name,'title':'Book','language':'en','raw_text':'Protected body',
@@ -35,7 +40,11 @@ def lifecycle_api(monkeypatch):
                          'content':'Protected body','source_section_ids':['section-1'],
                          'parent_section_id':'section-1','is_fallback_generated':False}]}]}],'parse_provenance':{'interaction_epoch':'incarnation-1'},
                 'document_task_artifacts':{'metadata':{'note':{'keep':'Note'},'preferences':{'native_language':'zh'},'receipts':{'keep':1}}}})
-            state={'document':doc,'other':{'name':'Other.txt','body':'Other book'}};before=deepcopy(state)
+            # This validates a fixed external-port value, not physical backup identity.
+            backup_context = DocumentDeleteContextResponse.model_validate({
+                'doc_name': doc_name, 'backup_token': BACKUP})
+            state={'document':doc,'backup_context':backup_context,
+                   'other':{'name':'Other.txt','body':'Other book'}};before=deepcopy(state)
             events=[]
             class Repository:
                 lifecycle_storage_identity='memory-repository'
@@ -49,7 +58,7 @@ def lifecycle_api(monkeypatch):
                 def get_backup_delete_token(self,name,**roots):
                     events.append(('backup',name));assert roots=={'raw_root':ROOT,'derived_root':DERIVED}
                     if mode=='storage':raise OSError('private backup diagnostic')
-                    return BACKUP
+                    return backup_context.backup_token
                 def __getattr__(self,name):pytest.fail('unauthorized lifecycle repository '+name)
             # Only external filesystem observations and locking are replaced. Formal
             # rename/source/destination/name/preflight methods execute unchanged.
@@ -77,7 +86,18 @@ def lifecycle_api(monkeypatch):
             monkeypatch.setattr(DocumentRename,'_save',lambda *a,**k:pytest.fail('journal publication forbidden'))
             activity=SimpleNamespace(snapshot=Mock(return_value={DOC:'building'} if mode=='building' else {}),
                 forget=Mock(side_effect=lambda *a:pytest.fail('forget forbidden')))
-            ports=SimpleNamespace(repository=Repository(),raw_root=ROOT,derived_root=DERIVED,activity=activity)
+            external = Repository()
+            repository = create_autospec(DocumentArtifactRepository, instance=True, spec_set=True)
+            for name in dir(DocumentArtifactRepository):
+                if name.startswith('_'):
+                    continue
+                port = getattr(repository, name)
+                if isinstance(port, Mock):
+                    port.side_effect = lambda *a, _name=name, **k: pytest.fail('unauthorized lifecycle repository ' + _name)
+            for name in ('resolve_document_name', 'load_document', 'contains_document', 'get_backup_delete_token'):
+                getattr(repository, name).side_effect = getattr(external, name)
+            repository.lifecycle_storage_identity = external.lifecycle_storage_identity
+            ports=SimpleNamespace(repository=repository,raw_root=ROOT,derived_root=DERIVED,activity=activity)
             app=FastAPI();app.include_router(router);app.dependency_overrides[get_lifecycle_ports]=lambda:ports
             def cleanup():
                 app.dependency_overrides.clear();assert state==before;activity.forget.assert_not_called()
@@ -85,9 +105,9 @@ def lifecycle_api(monkeypatch):
                 banned += ('db','psycopg','psycopg2','reading_preferences.file_repository',
                                     'document_structure.learning_file_repository','document_structure.structured_document_store',
                                     'document_structure.structured_document_artifact_repository')
-                assert not [n for n in sys.modules if any(n==p or n.startswith(p+'.') for p in banned)]
+                assert not [n for n in (sys.modules.keys() - modules_before) if any(n==p or n.startswith(p+'.') for p in banned)]
             stack.callback(cleanup);client=stack.enter_context(TestClient(app))
-            return SimpleNamespace(client=client,events=events,activity=activity)
+            return SimpleNamespace(client=client,events=events,activity=activity,repository=repository)
         yield create
 
 
@@ -178,3 +198,34 @@ def test_delete_evidence_storage_failure_is_sanitized(lifecycle_api):
 def test_empty_hierarchy_remains_rejected():
     with pytest.raises(ValueError,match='hierarchy chapters are required'):
         StructuredDocument.from_dict({'document_id':DOC,'title':'Book','raw_text':'Protected body','chapters':[]})
+
+
+@pytest.mark.parametrize('value,error_type', [
+    (None, 'string_type'), (True, 'string_type'), ('z'*64, 'string_pattern_mismatch')
+], ids=['null', 'boolean', 'non_hex'])
+def test_invalid_backup_fixture_rejected_by_formal_schema(value, error_type):
+    with pytest.raises(ValidationError) as caught:
+        DocumentDeleteContextResponse.model_validate({'doc_name': DOC, 'backup_token': value})
+    assert [(e['loc'], e['type']) for e in caught.value.errors()] == [(('backup_token',), error_type)]
+
+
+def test_invalid_backup_request_stops_before_external_ports(lifecycle_api):
+    c = lifecycle_api()
+    response = c.client.post('/documents/lifecycle/delete', json={
+        'doc_name': DOC, 'action': 'delete', 'confirm': True, 'expected_backup_token': True})
+    assert response.status_code == 422
+    assert response.json() == {'detail': [{'type': 'string_type',
+        'loc': ['body', 'expected_backup_token'], 'msg': 'Input should be a valid string', 'input': True}]}
+    assert 'cache-control' not in response.headers
+    assert not c.events and not c.repository.mock_calls
+    c.activity.snapshot.assert_not_called()
+
+
+def test_memory_repository_cannot_invent_port_or_signature(lifecycle_api):
+    c = lifecycle_api()
+    with pytest.raises(AttributeError):
+        c.repository.invented_backup_method = Mock()
+    with pytest.raises(TypeError, match='raw_root'):
+        c.repository.get_backup_delete_token(DOC)
+    assert not c.events and not c.repository.mock_calls
+    c.activity.snapshot.assert_not_called()

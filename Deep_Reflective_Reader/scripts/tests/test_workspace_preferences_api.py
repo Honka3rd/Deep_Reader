@@ -44,6 +44,8 @@ class MemoryWorkspaceRepository:
 
 @pytest.fixture
 def workspace_api():
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     repository = MemoryWorkspaceRepository()
     profiles = Mock(spec=ExistingProfileLanguageReader)
     runtime = SimpleNamespace(preferences=ReadingPreferencesService(repository, profiles))
@@ -59,7 +61,7 @@ def workspace_api():
         forbidden = ('main', 'llm', 'llama_index', 'openai', 'psycopg', 'db', 'config',
                      'learning.worker',
                      'reading_preferences.file_repository')
-        assert not [name for name in sys.modules
+        assert not [name for name in (sys.modules.keys() - modules_before)
                     if any(name == prefix or name.startswith(prefix + '.') for prefix in forbidden)]
 
 

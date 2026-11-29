@@ -87,6 +87,8 @@ def test_options_important_proficiency_levels(options_api):
 
 
 def test_options_readonly_without_runtime_or_backends(options_api):
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     assert not hasattr(options_api.app.state, 'learning_runtime')
     assert not hasattr(options_api.app.state, 'learning_container')
     first = options_api.get('/reading-preferences/options')
@@ -104,5 +106,5 @@ def test_options_readonly_without_runtime_or_backends(options_api):
         'document_structure.structured_document_artifact_repository',
         'document_structure.structured_document_store',
     )
-    assert not [name for name in sys.modules
+    assert not [name for name in (sys.modules.keys() - modules_before)
                 if any(name == prefix or name.startswith(prefix + '.') for prefix in forbidden)]

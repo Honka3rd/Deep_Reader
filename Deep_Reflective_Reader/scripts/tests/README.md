@@ -192,3 +192,199 @@ warning. Pytest0.79s; command1.16s. No product/environment/dependency changes.
 This closes the two local execution failures, pending external review of the fixture
 changes; it does not certify physical persistence, concurrent operations or full
 startup. Evidence: sibling `Deep_Reader-recovery-evidence-20261129/fixture-fix-21-23/`.
+
+## Historical RECOVERY-01/02 correction — 2026-11-29 (superseded scope)
+
+The original note+summary mixed run failed in the note teardown: 1 pass/1 error,
+exit1, pytest0.60s/wall0.95s. Do not require mutually exclusive guard groupings.
+All23 guards now observe only modules added during their own fixture/test execution;
+existing prohibited lists, memory-state and immediate forbidden-call checks remain.
+This is not collection-time import isolation, nor proof about cached module reuse.
+
+The corrected mixed selection passed70/70 (exit0, no skips/xfails), pytest1.74s,
+wall2.18s: Unit23/notes/summary39, adjacent selected cases20, backup controls9,
+forbidden-call controls2. The retained Starlette deprecation warning is unrelated;
+no dependency upgrade was made. Exact commands/output and recovery provenance are
+in `docs/guard-recovery.md` and `/tmp/deep-reader-recovery-final-20261129/`.
+
+`test_backup_identity_api.py` uses formal PostgreSQL identity logic over fixed
+external read replies. It never connects to PostgreSQL, reads a book or deletes
+files. The actual adapter wiring is static-only. The file-backend token remains
+unrecovered/unsupported; RECOVERY-01 is not closed. RECOVERY-02 awaits external
+review. No full API, real storage, model, startup or deployment acceptance.
+
+## Current scope: lightweight schema/API closeout — 2026-11-29
+
+RECOVERY-01 backend restoration is removed from this test acceptance scope; the
+product gap is tracked separately. The restored product files remain unchanged.
+Do not require PostgreSQL/file implementation or real storage validation to run
+these guards. The previous SQL/catalog/file-stat test_backup_identity_api.py has
+been removed, not disabled or relocated as another runnable test. Its prior diff
+and execution logs remain historical evidence outside the repository.
+
+Unit23 uses DocumentDeleteContextResponse.model_validate for fixed token fixtures,
+StructuredDocument.from_dict for hierarchy data, and autospec/spec_set against
+DocumentArtifactRepository. Formal request/response schemas and route preflight
+execute unchanged. These are DTO/port contracts, not SQL schema acceptance.
+Invalid fixtures fail at construction; malformed API input stops before external
+ports. Existing stale-token, safe-storage-error and zero-write controls remain.
+RECOVERY-02 case-local import observations and immediate forbidden-call sentinels
+remain unchanged; note and summary run together.
+
+Current execution: **46 passed**, exit0, zero skip/xfail; pytest1.00s, whole
+command1.42s, one existing Starlette TestClient/httpx deprecation warning.
+Unit23 contributes21 nodes (previous16 +3 invalid-fixture values,1 invalid API
+request and1 autospec/signature control); note11, summary12 and prohibited-call
+negative controls2 run in the same process. All pre-existing Unit23 test functions
+and assertions are AST-identical; only fixture validation and the new controls
+were added. No product/environment/dependency change in this narrowing step.
+
+```sh
+/usr/bin/time -p scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_document_lifecycle_preflight_api.py Deep_Reflective_Reader/scripts/tests/test_note_api.py Deep_Reflective_Reader/scripts/tests/test_summary_api.py Deep_Reflective_Reader/scripts/tests/test_guard_dependency_boundaries.py
+```
+
+Evidence: `/tmp/deep-reader-lightweight-closeout-20261129/` contains the native
+pytest.log, exact command, scoped delta, schema/port mapping, source identities and
+preservation checks. Previous failure and50/70-node evidence remains historical;
+it is not combined into a new unique count or substituted for this run.
+
+Lightweight schema/API closeout is locally validated, pending external review.
+Backup backend product recovery remains separately tracked and is not a blocker
+for this scoped test delivery. No real SQL schema/permissions, database behavior,
+file backup identity, physical deletion, transactions, concurrency, models, full
+startup or deployment acceptance is claimed. No stage/commit/push/container action.
+
+## Original25-unit plan — Unit24 handoff
+
+Units1–23 retain scoped recovery and lightweight closeout evidence above. Unit24
+adds preparation API/readiness checks; Unit25 (manual structure/reparse/source
+review) waits for explicit Unit24 approval and has not been implemented here.
+RECOVERY-01 backend restoration remains outside lightweight guard acceptance.
+
+### Unit24 execution / review handoff (2026-11-29)
+
+First selected run:24 passed, exit0, no skip/xfail; pytest0.76s, command1.15s.
+It contains22 Unit24 cases plus2 adjacent Unit21 layout/content cases. A subsequent
+supervisor review requested independent missing-FAISS and missing-profile controls.
+Those two rows were added to the existing readiness parametrize (no product change).
+Affected readiness rerun:6 passed, exit0, no skip/xfail; pytest0.55s, command0.89s.
+Four rows overlap the first run; do not add the runs into30 unique cases. The final
+Unit24 file contains24 nodes, and the adjacent selected file contributed2 nodes.
+One existing Starlette TestClient/httpx warning remains in each invocation.
+
+```sh
+/usr/bin/time -p scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_preparation_api.py Deep_Reflective_Reader/scripts/tests/test_reading_content_api.py::test_layout_and_ordered_content_share_identity
+/usr/bin/time -p scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_preparation_api.py::test_readiness_uses_formal_mode_requirements
+```
+
+Static evidence compares both moved route bodies, PDF helpers/mappings and shared
+tracker against the pre-unit main.py; only injected port/activity references differ.
+All other existing main functions, including reparse, are AST-identical. Formal
+default wiring uses the same QA pipeline, section coordinator and single activity
+object; the reparse decorator delegates to that shared tracker. Four original
+package export names/implementations remain, now loaded on demand so the assets DTO
+does not load the pipeline or FAISS. This was not verified by starting main.app.
+
+Scope: formal API request/result orchestration and real cached-layout readiness/
+projection over memory repository; preset PreparedDocumentAssets at the external
+pipeline boundary. No actual parsing, asset creation, profile generation, OCR,
+model, FAISS build, repository persistence, cross-process busy exclusion or full
+startup acceptance. PrepareDocumentRequest.mode/structured_parser_mode retain
+their existing string fields; validation of arbitrary mode values inside the real
+pipeline is not claimed. PDF enum, unsafe-name and wrong-JSON-type transport
+rejections are covered. No schema weakening or product policy change.
+
+Evidence: `/tmp/deep-reader-unit24-20261129/` (native logs, commands, static proof,
+scoped diff and source hashes). Unit24 is locally verified, pending supervisor
+external review. Unit25 remains planned/not started. Original plan=25 units;
+unit counts, test files and pytest nodes are distinct. No stage/commit/push,
+container operation, dependency/environment repair or progress change.
+
+
+## Unit25 lightweight handoff — 2026-11-29
+
+Current original25-unit status: Units1–23 retain prior scoped evidence; Unit24
+received supervisor scoped approval (independent26 passed/0.77s,24new+2adjacent).
+The earlier Unit24 pending/not-started wording is historical. Unit25 is now locally
+validated and pending external review; no global product/deployment promotion.
+
+Production changes: move five manual/reparse endpoints and their unchanged mapping
+helpers to structure_routes; register that same router in main with the original
+section coordinator, enhancement service and PreparationOperations. Move image
+preview to existing reading_content_routes with its existing service dependency.
+Unit24 tracker/routes/tests and all previous guards are unchanged. Static AST
+comparison finds13 moved functions identical after dependency/decorator changes;
+all remaining main and reading route methods are unchanged. No main startup used.
+
+Thirty Unit25 nodes exercise real manual projection, invalid depth/anchor/name,
+overlap rejection; common/manual/enhanced request/result dispatch; invalid modes/
+option combinations; real process-local confirmation-required check; preset source/
+confirmation failure mapping; all three result-failure branches (manual409 included);
+real preflight missing-source and activity/operation reads; real ReadingContentService
+review state/PNG byte forwarding/missing/mismatch/storage error handling.
+Coordinator parse/commit outcomes are preset formal DTOs, not an executed parser or
+commit algorithm. Repository is autospec/spec_set; unselected methods immediately
+fail. Fixture uses formal StructuredDocument and response validation. Loader ports
+are narrowly spec_set and match the existing dynamic method signatures. All case
+state is checked unchanged in finally, overrides cleared, client closed. Case-local
+module observations do not certify imports performed before fixture setup.
+
+Initial execution: exit1,1 setup error in2.36s; wall3.11s. The new fixture incorrectly
+used empty chapters and the formal StructuredDocument validator rejected it. Zero
+business cases passed. Raw failure is retained in pytest.log. Corrected only the
+fixture to a tiny chapters/sections/task_units hierarchy and its independent token
+expectation; no validator or product assertion was relaxed. Added supervisor's
+manual commit409 matrix row with full response/failed activity/one commit/no reparse.
+
+Corrected execution:34 passed, exit0, no skip/xfail/error; pytest3.19s, wall4.26s.
+Counts:30 Unit25 nodes +2 Unit21 read/edit cases +2 Unit24 busy controls. Do not
+add repeated attempts as unique coverage. Native durations show setup dominates
+the listed slowest entries (largest0.12s); no stable speedup/benchmark claim. One
+existing Starlette/httpx deprecation warning, no dependency changes.
+
+```sh
+/usr/bin/time -p scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_structure_review_api.py Deep_Reflective_Reader/scripts/tests/test_reading_content_api.py::test_default_and_selected_read_are_pure Deep_Reflective_Reader/scripts/tests/test_reading_content_api.py::test_edit_delete_undo_use_formal_callback Deep_Reflective_Reader/scripts/tests/test_preparation_api.py::test_busy_same_document_has_no_external_calls
+```
+
+Limits: the real manual projector does not load source or validate that a supplied
+source hash matches an actual file; this guard claims projection only. Real preview
+forwards persisted review hash and server region to renderer. Memory renderer error
+fixtures test mapping, not physical source validation or PNG rendering. Request/
+result handling over preset coordinator DTOs does not validate parsing, OCR, model
+execution, consent/source checks inside the real coordinator, commit transactions,
+persistence, cross-process exclusion or full application startup. Enhanced operation
+register/execute/lookup run the real synchronous memory code with fixed clock; no
+worker, network, database or container used. RECOVERY-01 remains separate.
+
+Evidence: /tmp/deep-reader-unit25-20261129/ (original failure, corrected native log,
+commands, scoped diff, source identities, static proof). No stage, commit, push,
+deploy, environment repair, progress edits or subsequent unit work.
+
+
+## Final scoped external review — 2026-11-29
+
+The supervisor has approved Unit24 and Unit25 within their stated lightweight
+boundaries. These are independently executed external-review results:
+
+- Unit24: 26 passed in 0.77s, exit 0, no skip/xfail; 24 Unit24 nodes plus
+  2 adjacent Unit21 nodes. One existing warning.
+- Unit25: 34 passed in 3.55s, exit 0, no skip/xfail; 30 Unit25 nodes plus
+  4 adjacent nodes. One existing warning.
+
+These durations are pytest-reported times, not whole-command measurements.
+The selections overlap prior execution evidence and must not be added together
+as unique business coverage. The supervisor also checked the route-move AST
+equivalence, scoped file identities and preservation of pre-existing work.
+
+The original 25 business units now each have their own scoped lightweight guard
+and review record. This final round did not rerun all Units1–25 together. Earlier
+failures and pending-review statements above are retained as historical evidence;
+this entry records the subsequent limited approval without rewriting that history.
+
+This is not exact-SHA approval, full-environment acceptance, or authorization for
+commit/deployment. Real database/storage, parsing/OCR/model execution, physical
+source verification and other explicitly excluded integration boundaries remain
+unverified. RECOVERY-01 remains a separately tracked product gap.
+
+This closeout changed only these two documentation files; no code/test changes,
+test reruns, progress update, staging, commit, push or deployment were performed.

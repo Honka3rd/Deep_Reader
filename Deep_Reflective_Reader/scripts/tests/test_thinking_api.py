@@ -90,6 +90,8 @@ class MemoryRepository:
 
 @pytest.fixture
 def thinking_api(monkeypatch):
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create():
             repo=MemoryRepository();before=deepcopy(repo.state);profile=DocumentProfile('literature','Care and community.',LanguageCode.EN)
@@ -128,7 +130,7 @@ def thinking_api(monkeypatch):
                 banned=('main','llm','llama_index','openai','faiss','embeddings','document_preparation','config.container','learning.worker','psycopg',
                  'document_structure.structured_document_store','document_structure.structured_document_artifact_repository',
                  'section_tasks.quiz_interaction_llm_generator','section_tasks.analysis_interaction_llm_generator')
-                assert not [n for n in sys.modules if any(n==p or n.startswith(p+'.') for p in banned)]
+                assert not [n for n in (sys.modules.keys() - modules_before) if any(n==p or n.startswith(p+'.') for p in banned)]
             stack.callback(cleanup);client=stack.enter_context(TestClient(app))
             return SimpleNamespace(client=client,repo=repo,before=before,controls=controls,qprompts=qprompts,eprompts=eprompts)
         yield create

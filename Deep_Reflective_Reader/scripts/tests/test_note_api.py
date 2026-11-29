@@ -110,6 +110,8 @@ class MemoryRepository:
 
 @pytest.fixture
 def note_api():
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     repository = MemoryRepository()
     before = deepcopy(repository.state)
     accesses = []
@@ -136,7 +138,7 @@ def note_api():
     finally:
         app.dependency_overrides.clear()
         assert protected(repository.state) == protected(before)
-        assert not accesses
+        assert not accesses, "note forbidden dependency calls: " + repr(accesses)
         forbidden = ('main', 'llm', 'llama_index', 'openai', 'faiss', 'psycopg', 'psycopg2',
             'learning.worker', 'config.container', 'document_preparation',
             'section_tasks.learning_translation_service', 'section_tasks.learning_hints_service',
@@ -144,7 +146,7 @@ def note_api():
             'section_tasks.chapter_quiz_service', 'section_tasks.analysis_generator',
             'reading_preferences.file_repository', 'document_structure.structured_document_store',
             'document_structure.structured_document_artifact_repository')
-        assert not [name for name in sys.modules if any(name == p or name.startswith(p+'.') for p in forbidden)]
+        assert not [name for name in (sys.modules.keys() - modules_before) if any(name == p or name.startswith(p+'.') for p in forbidden)]
 
 
 def request(case, action, **fields):

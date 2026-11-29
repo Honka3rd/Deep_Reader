@@ -1006,3 +1006,38 @@ This policy does not move hierarchy search, prompt construction, context selecti
 | FE-INT-12 | Synchronize implementation documentation and checklists after API exposure | After coding completes, update detailed design/checklists with actual route names, schema names, orchestration methods, tests, and any adjusted boundaries. | Implemented by synchronizing `main`, `api_schemas`, `app`, and `scripts` module memory with the code-confirmed insight, quiz, and critical-thinking route families; `progress.md` remains untouched because no progress-sync request/skill is active. |
 
 Route/test-owned tasks must preserve `/documents/task-layout` as lightweight projection, keep task-unit content on the on-demand content route, and avoid route-level hierarchy search, prompt assembly, parser decisions, or artifact persistence internals. **[From HLD] + [Maintainer-Provided]**
+
+## Unit24 lightweight preparation boundary (2026-11-29; pending review)
+
+Only POST /documents/prepare and /documents/prepare-task-layout moved to
+preparation_routes.router. main registers that same router and exposes its original
+QA pipeline, section coordinator and PreparationOperations through an app-state
+port factory. The shared tracker retains the original success/failure/busy logic;
+reparse uses it with the original activity object. PDF status maps, response DTOs,
+layout-only restrictions, exception mapping and execution ordering are unchanged.
+No other route or existing main function body is changed.
+
+Evidence: original route/decorator/default-wiring AST proof and scoped24-pass
+selection (22new+2adjacent,0.76s pytest/1.15s command), followed by6/6 readiness
+checks (4repeated+2new,0.55s/0.89s). No real preparation/storage/main startup claim.
+See docs/guard-recovery.md and /tmp/deep-reader-unit24-20261129/.
+
+
+## Unit25 structure and source-review route boundary (2026-11-29)
+
+structure_routes owns the existing manual validation, reparse/preflight/status/result
+HTTP methods and pure mappings. main registers this exact router and supplies the
+original section_task_coordinator, enhancement_preflight_service and shared
+preparation_operations. Reparse uses Unit24's unchanged shared tracker.
+Source-review image moves to reading_content_routes and the existing default
+reading_content_factory; success remains image/png/no-store, error mapping unchanged.
+No API/schema/domain policy, parser or persistence implementation changed.
+
+Manual projection is real; parse/commit service results are preset validated DTOs
+at an external boundary in Unit25. Real ReadingContentService selects stored region
+and hash, while the renderer returns fixed bytes/errors. This is not actual file
+hash verification, rendering, source authorization or commit acceptance.
+Thirty new nodes plus four adjacent controls pass (34/34,pytest3.19s,wall4.26s).
+Initial invalid empty hierarchy fixture failed setup and remains recorded; it was
+corrected through the existing validator without product relaxation. Unit24 scoped
+approval is recorded separately; Unit25 remains pending external review.

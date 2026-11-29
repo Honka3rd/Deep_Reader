@@ -1369,3 +1369,16 @@ real factory handoff, manual sharing, required failure with zero saves and
 optional exhaustion with successful structure creation. Existing preparation,
 manual and logging regressions pass. This supports loader-owned OCR-07 only.
 **[Test-Confirmed]**
+
+## Unit24 lightweight preparation boundary (2026-11-29; pending review)
+
+The four public package exports (assets, mode, result, pipeline) retain their
+original implementation modules and order in __all__, but load on demand. Importing
+PreparedDocumentAssets alone no longer imports PreparedDocumentResult's FAISS type
+or DocumentPreparationPipeline. Actual pipeline code, constructors and preparation
+behavior are unchanged; explicit imports still return the same implementations.
+
+Evidence: original route/decorator/default-wiring AST proof and scoped24-pass
+selection (22new+2adjacent,0.76s pytest/1.15s command), followed by6/6 readiness
+checks (4repeated+2new,0.55s/0.89s). No real preparation/storage/main startup claim.
+See docs/guard-recovery.md and /tmp/deep-reader-unit24-20261129/.

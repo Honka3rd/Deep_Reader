@@ -76,6 +76,8 @@ def expected_command(component, *, intent='get_or_generate'):
 
 @pytest.fixture
 def replay_api():
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create(*, component='translation', outcome='claimed', source_changed=False,
                    storage_failure=False, incomplete_reuse=False):
@@ -182,7 +184,7 @@ def replay_api():
                     'reading_preferences.file_repository', 'document_structure.learning_file_repository',
                     'document_structure.structured_document_artifact_repository',
                     'document_structure.structured_document_store')
-                assert not [name for name in sys.modules if any(
+                assert not [name for name in (sys.modules.keys() - modules_before) if any(
                     name == prefix or name.startswith(prefix + '.') for prefix in forbidden_imports)]
 
             stack.callback(cleanup)

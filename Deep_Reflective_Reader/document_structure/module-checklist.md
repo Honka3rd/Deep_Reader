@@ -830,3 +830,11 @@ pass. No extra checklist task or broader layout-roadmap completion is counted.
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+## RECOVERY-01 backup identity restoration
+
+- [ ] Review restored PostgreSQL identity and explicit repository port; retain the
+  unresolved file implementation gap. Memory controls/static wiring do not close
+  real storage, deletion or integration acceptance. Evidence: recovery record and
+  `/tmp/deep-reader-recovery-final-20261129/`; selected70/70, exit0, wall2.18s.
+  Timestamp: 2026-11-29

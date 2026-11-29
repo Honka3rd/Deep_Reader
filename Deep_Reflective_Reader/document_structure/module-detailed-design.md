@@ -4362,3 +4362,18 @@ Evidence: 15 tests in `scripts/test_prepare_lazy_pdf_layout.py` pass locally and
 in isolated Compose; existing Outline, TOC projection and page-evidence scripts
 also pass on 2026-10-14. Required raw recovery remains the loader's responsibility
 and completes before this builder is invoked. **[Test-Confirmed]**
+
+## RECOVERY-01 scoped restoration (2026-11-29; partial)
+
+The repository exposes `get_backup_delete_token(doc_name, *, raw_root, derived_root)`
+as an opaque read-only deletion-admission port. Unsupported implementations raise
+NotImplementedError; never substitute a name hash or a default success token.
+PostgreSQL overrides it with the recovered identity computation. The file adapter
+has no recoverable matching implementation and inherits fail-closed behavior.
+This remains a recovery gap; file support is not declared complete.
+The unchanged lifecycle route rechecks supplied evidence under its existing raw
+identity lock before file/store deletion. This is not a cross-resource transaction.
+
+Nine memory read/identity controls and static adapter checks pass within the70-node
+selection (pytest1.74s/wall2.18s), not real DB/file acceptance. File-token recovery
+remains unresolved. See `docs/guard-recovery.md`; external review pending.

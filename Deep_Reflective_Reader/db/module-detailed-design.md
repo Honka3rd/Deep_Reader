@@ -1447,3 +1447,18 @@ Open questions for Phase 1 logical schema are listed in section 16.8. No additio
 3. Referenced artifacts remain interaction memory only. They do not become source text, hierarchy truth, parser authority, or a replacement for hierarchy-aware target validation. **[From HLD] + [Maintainer-Provided]**
 4. Hard reparse cleanup still invalidates/deletes both generated artifacts and their reference relationships because all referenced artifacts are derived from the replaced hierarchy. **[Maintainer-Provided] + [From HLD]**
 5. Absence or pruning of lower-level artifact references must not make a higher-level artifact invalid when the primary source context is sufficient. **[Maintainer-Provided] + [Future Direction]**
+
+## RECOVERY-01 scoped restoration (2026-11-29; partial)
+
+`document_backup_identity.py` restores historical blob9f2319410e484b0fd69fdcd41a44bf0fbac8f346
+(v2), with only psycopg loading deferred to the external `_connect` boundary.
+The default connection/row factory, repeatable-read/read-only SQL, cluster/catalog
+identity, namespace-scoped capture, exact pristine-workspace normalization, raw
+source hash/stat/recheck and opaque token format remain unchanged.
+PostgresStructuredDocumentArtifactRepository delegates with store.dsn/namespace;
+no configured DSN string substitutes for actual catalog identity.
+No migration, backup creation, repair or acceptance scripts are restored.
+
+Nine memory read/identity controls and static adapter checks pass within the70-node
+selection (pytest1.74s/wall2.18s), not real DB/file acceptance. File-token recovery
+remains unresolved. See `docs/guard-recovery.md`; external review pending.

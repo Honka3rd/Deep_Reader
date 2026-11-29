@@ -25,6 +25,12 @@ class PostgresStructuredDocumentArtifactRepository(StructuredDocumentArtifactRep
     def resolve_document_name(self, doc_name: str) -> str:
         return self.store.resolve_document_name(doc_name)
 
+    def get_backup_delete_token(self, doc_name, *, raw_root, derived_root):
+        """Opaque read-only identity for explicitly backed-up acceptance deletion."""
+        from db.document_backup_identity import delete_token
+        return delete_token(self.store.dsn, self.store.namespace, doc_name,
+                            raw_root=raw_root, derived_root=derived_root)
+
     def delete_document(self, doc_name: str) -> bool:
         """Delete current structured data using the store's namespace policy."""
         return self.store.delete(self.store.target_for_doc_name(self.resolve_document_name(doc_name)))

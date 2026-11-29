@@ -319,3 +319,22 @@ No coding task should be considered complete unless the corresponding module che
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+## Unit24 lightweight preparation boundary
+
+- [ ] Review the minimal preparation route/import boundary and default wiring.
+  Evidence: /tmp/deep-reader-unit24-20261129/; scoped24/24 then affected6/6
+  (4overlap,2added). Full preparation, storage and main startup remain unverified.
+  No broader module/deployment completion; Unit25 not started.
+  Timestamp: 2026-11-29
+
+
+## Unit25 scoped API boundary
+
+- [ ] External review of manual/reparse/source-review router extraction and lightweight guard.
+  Evidence: /tmp/deep-reader-unit25-20261129/; initial fixture setup failure retained,
+  corrected34/34 (30 Unit25 +4 adjacent),pytest3.19s,wall4.26s. AST-normalized
+  moved bodies/default wiring checked; no main startup or actual parse/commit.
+  Unit24 has since received scoped external approval; its earlier pending note is
+  historical. Unit25 does not elevate broader module or deployment acceptance.
+  Timestamp: 2026-11-29

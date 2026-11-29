@@ -396,3 +396,13 @@ def get_batch_task_unit_content(
         raise HTTPException(status_code=404, detail=str(error))
     except Exception as error:
         raise HTTPException(status_code=500, detail=str(error))
+
+
+@router.get("/documents/{doc_name}/source-review/{region_id}/image")
+def preview_reading_source(doc_name: DocumentName, region_id: str, *, service: ContentService):
+    from fastapi.responses import Response
+    try:
+        return Response(service.preview(doc_name,region_id),media_type="image/png",
+                        headers={"Cache-Control":"no-store"})
+    except Exception as error:
+        raise _reading_content_error(error) from error

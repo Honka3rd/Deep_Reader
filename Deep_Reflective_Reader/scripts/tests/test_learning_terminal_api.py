@@ -72,6 +72,8 @@ def expected_key(text):
 
 @pytest.fixture
 def terminal_api():
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create(*, durable='succeeded', missing=False, lost_slot=False, empty=False, read_failure=False):
             scope = WorkspaceScope('learning-terminal-api-test')
@@ -213,7 +215,7 @@ def terminal_api():
                     'document_structure.learning_file_repository',
                     'document_structure.structured_document_artifact_repository',
                     'document_structure.structured_document_store')
-                assert not [name for name in sys.modules if any(
+                assert not [name for name in (sys.modules.keys() - modules_before) if any(
                     name == prefix or name.startswith(prefix + '.') for prefix in forbidden_imports)]
 
             stack.callback(cleanup)

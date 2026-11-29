@@ -429,3 +429,11 @@ No DB coding task should be considered complete unless the corresponding module 
 - It does not replace `proposal.md`, `high-level-design.md`, or storage contract documents.
 - It does not replace future tests or schema validation evidence.
 - It intentionally keeps implementation tasks unchecked until implemented.
+
+## RECOVERY-01 backup identity restoration
+
+- [ ] Review restored PostgreSQL identity and explicit repository port; retain the
+  unresolved file implementation gap. Memory controls/static wiring do not close
+  real storage, deletion or integration acceptance. Evidence: recovery record and
+  `/tmp/deep-reader-recovery-final-20261129/`; selected70/70, exit0, wall2.18s.
+  Timestamp: 2026-11-29

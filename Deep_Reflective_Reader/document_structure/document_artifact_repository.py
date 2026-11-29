@@ -145,6 +145,15 @@ class DocumentArtifactRepository(ABC):
         """Persist a parser-level replacement of the current structured document."""
         self.save_document(document, doc_name=doc_name)
 
+    def get_backup_delete_token(self, doc_name, *, raw_root, derived_root):
+        """Read-only, opaque deletion admission identity for the selected storage.
+
+        Bind the actual storage scope, namespace, source generation and protected
+        data, not just a document name. Unsupported backends must fail closed;
+        callers must re-read and compare before any deletion side effect.
+        """
+        raise NotImplementedError("backup_identity_unavailable")
+
     def delete_document(self, doc_name: str) -> bool:
         """Permanently delete owned structured data; return False if absent.
 

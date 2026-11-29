@@ -180,6 +180,8 @@ class MemoryRepository:
 
 @pytest.fixture
 def summary_api(monkeypatch):
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create(*, existing=True, mode='modern', raw=None, failure=None):
             repository = MemoryRepository(existing)
@@ -240,7 +242,7 @@ def summary_api(monkeypatch):
                     'document_structure.structured_document_artifact_repository',
                     'section_tasks.analysis_interaction_llm_generator', 'section_tasks.quiz_interaction_llm_generator',
                     'section_tasks.critical_thinking_llm_generator')
-                assert not [n for n in sys.modules if any(n == p or n.startswith(p+'.') for p in forbidden)]
+                assert not [n for n in (sys.modules.keys() - modules_before) if any(n == p or n.startswith(p+'.') for p in forbidden)]
 
             stack.callback(cleanup)
             client = stack.enter_context(TestClient(app))

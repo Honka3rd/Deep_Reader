@@ -16,6 +16,8 @@ from document_library_routes import router,get_library_ports
 
 @pytest.fixture
 def library_api(monkeypatch):
+    # Observe only imports added by this case, not other guards during collection.
+    modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
         def create(empty=False,failure=False):
             rows=[] if empty else [DocumentListItem(doc_name='Book.pdf',title='Book',source='structured')]
@@ -50,7 +52,7 @@ def library_api(monkeypatch):
                 banned += ('db','psycopg','psycopg2','reading_preferences.file_repository',
                                     'document_structure.learning_file_repository','document_structure.structured_document_store',
                                     'document_structure.structured_document_artifact_repository')
-                assert not [n for n in sys.modules if any(n==p or n.startswith(p+'.') for p in banned)]
+                assert not [n for n in (sys.modules.keys() - modules_before) if any(n==p or n.startswith(p+'.') for p in banned)]
             stack.callback(cleanup);client=stack.enter_context(TestClient(app))
             return SimpleNamespace(client=client,repo=repository,root=root,activity=activity,streams=streams)
         yield create
