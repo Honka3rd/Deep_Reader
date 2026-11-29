@@ -2654,3 +2654,29 @@ Recommended implementation decomposition:
 5. Add note payload validation and storage semantics with explicit length limits.
 6. Add app and route exposure only after service contracts are covered by regressions.
 7. Add frontend handoff only after backend route contracts are stable.
+
+## EDGE-04/05 persisted summary boundary (2026-11-29)
+
+Batch C checks the persisted public_summary record against the complete resolved
+identity (interaction type, document, level/id and all parent/unit/block IDs),
+independently of its map key and policy metadata. Completed payloads must pass
+the existing SummaryPayload validator before read or generate reuse; validation
+does not normalize or replace stored values. Invalid identities/content are storage
+corruption, not missing data or legitimate freshness expiry. They raise a fixed
+SummaryStorageError, mapped only by the modern summary routes to HTTP503 with
+{"detail":"summary_storage_invalid"}. Raw validation diagnostics are never sent.
+Legitimate old source/prompt/language policies retain existing stale behavior.
+Read/generate do not repair or regenerate corrupt records. Explicit refresh still
+replaces valid/stale records through normal validation/publication, but also fails
+closed on corrupt persisted identity/content before provider or mutation; no new
+repair workflow is introduced. Shared interaction error helpers and legacy section/
+chapter routes remain unchanged. Verification is scoped memory API evidence, not
+file/SQL integrity or deployment acceptance. External review pending.
+
+Local evidence: original3 external controls gave2 failures/1 pass (pytest0.66s,
+wall1.07s,exit1); corrected selection35 passed (pytest0.87s,wall1.23s,exit0,
+zero skip/xfail).30 summary nodes,2 note regressions,3 overlapping external nodes.
+Full original output and scoped diff: /tmp/deep-reader-edge-c-20261129/.
+Only stored-summary and modern summary response validation receive the fixed503;
+shared helper and legacy error behavior remain outside this correction. Pending
+external review; no persistence, full startup or deployment approval.

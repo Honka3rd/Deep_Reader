@@ -90,3 +90,27 @@ Verification: `scripts/test_reading_preferences_service.py` 64 tests（33 file�
 `language` 提供 codes/proficiency；`shared` 僅共享純資料契約；`app` 將消費本模組服務。禁止依賴 UI、routes、provider 或其他模組私有 SQL。File port 已有專測；LLRN-07 SQL adapter 另以 36 項真 DB tests 驗證相同語義、bounded reads、migration/recovery、rollback/concurrency。File/SQL 共用 `commands.py` 的 receipt signature/replay/CAS helpers，無 SQL 私有方法跨模組呼叫。SQL schema 與有效設定服務已交付但尚無 API/runtime wiring，既有 file 資料不自動遷移；完整 document lifecycle 仍待後續任務。
 
 Canonical requirements/data lifecycle: [learning design](../section_tasks/module-detailed-design.md#language-learning-reading-mode-plan-2026-10-28)。唯一 tasks：LLRN-02 契約/file adapter、LLRN-09 驗證服務；SQL 由 db 的 LLRN-07 負責，不重複勾選。
+
+## EDGE-03: read-side identity boundary (2026-11-29)
+
+Batch B only: each book-read observation must belong to the requested exact
+document and the repository's server scope (workspace and book). An incompatible
+port reply is a PreferenceStorageError, mapped by the existing API boundary to
+503/unavailable/preference_storage_unavailable, without identity or payload data.
+Check initial identities before profile/source resolution and check the later
+observations before snapshot comparison. Keep bounded reads and the existing
+short-circuit conflict for legitimate snapshot changes; no retry, repair or write.
+Unknown saved modes/versions and deleted tombstones remain readable with their
+existing eligibility reasons. resolve_snapshot and save contracts are unchanged.
+Verification planned: original wrong-book API red control, isolated document/book
+scope/workspace scope mismatches at both observations, revision conflicts and
+legacy data; adjacent apply and two learning-read cases. Memory ports use formal
+codecs and declared interfaces. This does not validate real repository isolation.
+
+EDGE-03 local evidence: original external wrong-book control failed with200/other.txt
+(exit1,pytest0.89s,wall1.27s). Corrected selected API/memory regression:31 passed,
+exit0,pytest1.04s,wall1.42s,zero skip/xfail; one existing dependency warning.
+18 book-read,10 book-apply,2 learning-read and1 external control; the earlier red
+case overlaps this selection. Evidence: /tmp/deep-reader-edge-b-20261129/.
+Only read_book body and its required error import changed; seven original read
+test bodies retained. External review pending; no file/SQL/backend acceptance.

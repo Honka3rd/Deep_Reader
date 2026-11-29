@@ -77,7 +77,7 @@ def qa_api():
                 assert not [n for n in (sys.modules.keys() - modules_before) if any(n==p or n.startswith(p+'.') for p in banned)]
             stack.callback(cleanup);client=stack.enter_context(TestClient(app))
             return SimpleNamespace(client=client,sessions=sessions,prepare=prepare,provider=provider,search=search,
-                normalized=normalizations,answers=answers,loader=loader,path=path)
+                normalized=normalizations,answers=answers,loader=loader,path=path,coordinator=coordinator)
         yield create
 
 
@@ -135,3 +135,51 @@ def test_low_value_uses_formal_relevance_rejection(qa_api):
     c=qa_api('low');r=post(c);assert r.status_code==201
     assert r.json()=={'doc_name':DOC,'query':QUERY,'answer':'Not found','session_id':'session'}
     assert len(c.normalized)==1 and not c.answers;c.provider.count_input_tokens.assert_not_called()
+
+
+def assert_no_question_work(c, before):
+    c.prepare.assert_not_called()
+    c.search.assert_not_called()
+    c.provider.complete_text.assert_not_called()
+    c.provider.count_input_tokens.assert_not_called()
+    c.loader.source_path.assert_not_called()
+    assert c.normalized == [] and c.answers == []
+    assert c.sessions.session_store == before
+
+
+@pytest.mark.parametrize('query', ['', ' \n\t\u3000 '], ids=['empty', 'whitespace'])
+def test_blank_query_api_rejected_before_session_and_external_work(qa_api, query):
+    c = qa_api()
+    # An existing session bound to another document must not be switched/reset.
+    c.sessions.get_or_create_session('existing', 'protected.txt')
+    before = deepcopy(c.sessions.session_store)
+    for session_id in ('existing', None):
+        response = post(c, query=query, session_id=session_id)
+        assert response.status_code == 422
+        assert response.json() == {'detail': [{'type': 'value_error',
+            'loc': ['body', 'query'], 'msg': 'Value error, question_empty',
+            'input': query, 'ctx': {'error': {}}}]}
+        assert_no_question_work(c, before)
+
+
+@pytest.mark.parametrize('query', ['', ' \n\t\u3000 '], ids=['empty', 'whitespace'])
+def test_blank_query_direct_service_rejected_before_side_effects(qa_api, query):
+    c = qa_api()
+    c.sessions.get_or_create_session('existing', 'protected.txt')
+    before = deepcopy(c.sessions.session_store)
+    for session_id in ('existing', 'new-session'):
+        with pytest.raises(ValueError, match='^question_empty$'):
+            c.coordinator.ask(question=query, doc_name=DOC, session_id=session_id)
+        assert_no_question_work(c, before)
+
+
+def test_valid_unicode_question_keeps_original_whitespace(qa_api):
+    c = qa_api(); question = '  What does the whole book say about 照顧？ 🐈\n  '
+    response = post(c, query=question)
+    assert response.status_code == 200
+    assert response.json() == {'doc_name': DOC, 'query': question, 'answer': ANSWER, 'session_id': 'session'}
+    assert c.sessions.get_session('session').recent_questions == [question]
+    assert len(c.normalized) == 1 and f'User query: {question}\n' in c.normalized[0]
+    assert len(c.answers) == 1
+    c.prepare.assert_called_once_with(DOC)
+    c.search.assert_called_once_with(QUERY, 8)

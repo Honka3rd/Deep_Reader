@@ -720,3 +720,11 @@ delivery, not evidence that these new PDF fragmentation cases work.
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+- [ ] EDGE-04/05: Persisted summary identity/content and safe API rejection.
+  Status: implemented; selected35 passed, external review pending.
+  Preserve freshness, independent target identity, complete payload validation,
+  zero implicit repair and existing valid refresh/publication behavior.
+  Evidence: red2 failed/1 passed; green35 passed,exit0,pytest0.87s,wall1.23s;
+  zero skip/xfail. /tmp/deep-reader-edge-c-20261129/.
+  Timestamp: 2026-11-29

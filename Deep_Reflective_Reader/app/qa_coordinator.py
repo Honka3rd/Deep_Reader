@@ -187,6 +187,11 @@ class QACoordinator:
         Returns:
             Ask execution result with answer text and low-value marker.
         """
+        # Direct callers have the same precondition as the public request schema.
+        # Check before even creating/switching an in-memory session.
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question_empty")
+
         session: ReadingSession | None = None
         session_active_chunk_index: int | None = None
         if session_id is not None:

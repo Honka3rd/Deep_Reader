@@ -11,7 +11,8 @@ from reading_preferences.effective import (
     EffectiveBookPreferences, PreferenceValidationError, issue, project_preferences,
 )
 from reading_preferences.models import (
-    BookPreferences, BookSettings, PreferenceConflict, PreferenceError, WorkspacePreferences,
+    BookPreferences, BookSettings, PreferenceConflict, PreferenceError, PreferenceStorageError,
+    WorkspacePreferences,
     identifier, language, list_modes, revision,
 )
 from reading_preferences.profile_source import ExistingProfileLanguageReader, SourceLanguage
@@ -64,12 +65,24 @@ class ReadingPreferencesService:
     def read_book(self, document_id: str) -> EffectiveBookPreferences:
         identifier(document_id)
         workspace = self._repository.read_workspace()
+        if workspace.scope != self.scope:
+            raise PreferenceStorageError("preference_identity_mismatch")
         book = self._repository.read_book(document_id)
+        if book.scope != self.scope or book.document_id != document_id:
+            raise PreferenceStorageError("preference_identity_mismatch")
         source = self._source(document_id, book.settings)
         # Read-only optimistic snapshot: no locks/files/default writes, no retry
-        # loop under contention. Both revisions are monotonic, including ABA.
-        if (workspace != self._repository.read_workspace()
-                or book != self._repository.read_book(document_id)):
+        # loop under contention. Validate port identities before comparing data;
+        # a foreign reply is a storage fault, not a legitimate snapshot change.
+        current_workspace = self._repository.read_workspace()
+        if current_workspace.scope != self.scope:
+            raise PreferenceStorageError("preference_identity_mismatch")
+        if workspace != current_workspace:
+            raise PreferenceConflict("preference_snapshot_changed")
+        current_book = self._repository.read_book(document_id)
+        if current_book.scope != self.scope or current_book.document_id != document_id:
+            raise PreferenceStorageError("preference_identity_mismatch")
+        if book != current_book:
             raise PreferenceConflict("preference_snapshot_changed")
         return project_preferences(workspace, book, source)
 

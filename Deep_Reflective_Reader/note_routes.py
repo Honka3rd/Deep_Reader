@@ -2,11 +2,12 @@
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request
 from api_schemas import NoteReadRequest, NoteSaveRequest, NoteDeleteRequest, NoteResponse
+from api_validation import UnicodeSafeValidationRoute
 from reading_interaction_route_support import (
     _reading_target_kwargs, _raise_reading_interaction_http_exception,
 )
 
-router = APIRouter()
+router = APIRouter(route_class=UnicodeSafeValidationRoute)
 
 
 def get_note_coordinator(request: Request):

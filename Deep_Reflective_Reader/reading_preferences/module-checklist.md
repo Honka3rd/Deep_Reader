@@ -23,3 +23,12 @@
   Acceptance: 學習語言必須為有效原文且異於母語；非法 registry/scheme/level 拒絕。改原文後不沿用其它語言 level；母語變更使同語書暫停學習投影，不批量改書或刪除 cache。 Backend 回傳 mode eligibility；active mode 與該模式設定一次 CAS 保存，未知 mode/錯配型別拒絕；讀未知 persisted mode 不補寫預設。
   Evidence: `service.py`、`effective.py`、`profile_source.py`；`scripts/test_reading_preferences_service.py` 64 tests passed（33 file、31 real PostgreSQL），另 82 項既有 file/SQL/proficiency 回歸通過。涵蓋中文母語/中文書禁用、英文書可用、19 registry 語言、缺/錯/失敗 profile 的明確校正、未知舊設定保留、模式往返、普通模式獨立驗證、read-only catalog、設定並行與原子拒絕、重複命令、unknown commit 對帳。既有 profile JSON bytes 不變、提交後無 IO、無 LLM/prepare/profile mutation。Profile/document 與生成提交協調仍待 LLRN-12/13/15；未接 API/UI，未更新使用者 DB。
   Timestamp: 2026-10-28
+
+- [ ] EDGE-03: Reject incompatible book-read port identities.
+  Status: implemented; 31 selected API/memory nodes passed; external review pending.
+  Verify first/later document and scope mismatches, safe storage error, bounded
+  reads, unchanged legitimate snapshot conflicts and legacy read-only semantics.
+  Evidence: retained original wrong-book red (1 failed); selected green31 passed,
+  exit0,pytest1.04s,wall1.42s,zero skip/xfail. /tmp/deep-reader-edge-b-20261129/.
+  No real file/SQL isolation or deployment acceptance claimed.
+  Timestamp: 2026-11-29

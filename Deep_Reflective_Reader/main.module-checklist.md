@@ -338,3 +338,21 @@ No coding task should be considered complete unless the corresponding module che
   Unit24 has since received scoped external approval; its earlier pending note is
   historical. Unit25 does not elevate broader module or deployment acceptance.
   Timestamp: 2026-11-29
+
+
+## Edge-data batch A
+
+- [ ] External review: EDGE-02 shared production note request-validation serialization boundary.
+  Evidence: /tmp/deep-reader-edge-a-20261129/;6 red controls, corrected31/31
+  (14 QA,15 note,2 forbidden-call controls),exit0,pytest0.74s/wall1.09s.
+  Prior failure output retained; zero skip/xfail. Memory/API scope only; no
+  broader module, real storage/model or deployment acceptance. B/C not started.
+  Timestamp: 2026-11-29
+
+- [ ] EDGE-04/05: Persisted summary identity/content and safe API rejection.
+  Status: implemented; selected35 passed, external review pending.
+  Preserve freshness, independent target identity, complete payload validation,
+  zero implicit repair and existing valid refresh/publication behavior.
+  Evidence: red2 failed/1 passed; green35 passed,exit0,pytest0.87s,wall1.23s;
+  zero skip/xfail. /tmp/deep-reader-edge-c-20261129/.
+  Timestamp: 2026-11-29

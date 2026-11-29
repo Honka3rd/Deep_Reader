@@ -1,5 +1,7 @@
 """Production modern/legacy summary endpoints with explicit coordinator dependency."""
 from typing import Annotated
+from pydantic import ValidationError
+from section_tasks.summary_interaction_service import SummaryStorageError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from api_schemas import (
     SummaryInteractionReadRequest, SummaryInteractionGenerateRequest,
@@ -31,6 +33,10 @@ def _summary_route(operation, request, response, coordinator):
                                              payload=result.payload if result.status == "completed" else None)
         response.status_code = _reading_interaction_http_status(result.status)
         return mapped
+    except (SummaryStorageError, ValidationError):
+        # Stored domain/response failures are not client request errors. Never
+        # serialize ValidationError input values or another document's payload.
+        raise HTTPException(status_code=503, detail="summary_storage_invalid") from None
     except Exception as error:
         _raise_reading_interaction_http_exception(error)
 

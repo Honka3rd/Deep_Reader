@@ -883,3 +883,9 @@ No known legacy compatibility responsibility（僅 DTO 契約層）。 **[Code-C
 | FE-INT-04 | Define critical-thinking session payload schema | Add session-oriented request/response schemas for read, question generation, answer submission, failed evaluation, completed evaluation, and retry eligibility. | Implemented by `CriticalThinkingSessionReadRequest`, `CriticalThinkingQuestionGenerateRequest`, `CriticalThinkingAnswerSubmitRequest`, `CriticalThinkingEvaluationRetryRequest`, `CriticalThinkingEvaluationResponse`, `CriticalThinkingSessionPayloadResponse`, and `CriticalThinkingSessionResponse`; schema tests cover `session_id`, question, submitted answer, evaluation feedback/score/refinement, status transitions, answer preservation on evaluation failure, and invalid missing-answer payloads. |
 
 Schema-owned tasks must not expand `/documents/task-layout`, expose raw target content by default, accept frontend UI state as backend truth, or use title fields as target locators. **[From HLD] + [Maintainer-Provided]**
+
+
+## EDGE-A boundary correction (2026-11-29)
+
+AskDocumentRequest must reject blank query and preserve valid original Unicode/whitespace. NoteSaveRequest keeps its 10000 Unicode code-point validation including lone-surrogate rejection; HTTP error serialization must not echo invalid Unicode/private body.
+Implemented with scoped local evidence:6 red controls before correction;31 passed afterward (pytest0.74s/wall1.09s), external review pending. No integration/deployment claim.

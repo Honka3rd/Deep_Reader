@@ -183,8 +183,14 @@ def summary_api(monkeypatch):
     # Observe only imports added by this case, not other guards during collection.
     modules_before = frozenset(sys.modules)
     with ExitStack() as stack:
-        def create(*, existing=True, mode='modern', raw=None, failure=None):
+        def create(*, existing=True, mode='modern', raw=None, failure=None, stored=None, readonly=False):
             repository = MemoryRepository(existing)
+            if stored is not None:
+                data = repository.state['document'].to_dict()
+                data['document_task_artifacts']['metadata']['public_summary'][KEY] = deepcopy(stored)
+                # Metadata accepts raw JSON; only the formal summary domain service
+                # may decide whether its persisted payload/identity is reusable.
+                repository.state['document'] = StructuredDocument.from_dict(data)
             expected_state = deepcopy(repository.state)
             profile = DocumentProfile('literature', 'A book about patient care.', LanguageCode.EN)
             profile_before = deepcopy(profile)
@@ -218,6 +224,12 @@ def summary_api(monkeypatch):
             provider = SimpleNamespace(complete_text=Mock(side_effect=complete),
                 get_model_capabilities=Mock(return_value=capacity), effective_output_budget=2000,
                 count_input_tokens=Mock(return_value=100))
+            if readonly:
+                def forbidden_provider(*args, **kwargs):
+                    pytest.fail('read/reuse of stored summary attempted provider work')
+                provider.complete_text.side_effect = forbidden_provider
+                provider.get_model_capabilities.side_effect = forbidden_provider
+                provider.count_input_tokens.side_effect = forbidden_provider
             repository.fail_commit = failure == 'storage'
             modern = SummaryInteractionService(repository, provider)
             common = SectionTaskPromptCommon(TopicGuidanceRegistry(semantic_match_enabled=False))
@@ -231,6 +243,12 @@ def summary_api(monkeypatch):
 
             def cleanup():
                 app.dependency_overrides.clear()
+                if readonly:
+                    assert repository.state == expected_state, 'stored summary read changed memory data'
+                    assert repository.attempts == repository.commits == 0
+                    provider.complete_text.assert_not_called()
+                    provider.get_model_capabilities.assert_not_called()
+                    provider.count_input_tokens.assert_not_called()
                 assert protected(repository.state, mode) == protected(expected_state, mode)
                 assert profile == profile_before and not accesses
                 assert config_factory.call_args_list == [call(namespace=DOC,
@@ -413,3 +431,93 @@ def test_legacy_generate_reuse_and_explicit_refresh(summary_api, level):
     c.provider.count_input_tokens.assert_not_called()
     assert len(c.prompts) == 2 and all(BODY in p and OTHER_BODY not in p for p in c.prompts)
     assert all('Task Type: summary' in p and 'English' in p for p in c.prompts)
+
+
+@pytest.mark.parametrize('field,value,action', [
+    ('document_id', 'private-other-document.txt', 'read'),
+    ('target_id', 'private-other-target', 'generate'),
+    ('chapter_id', 'private-other-parent', 'generate'),
+    ('interaction_type', 'analysis', 'read'),
+    ('target_level', 'section', 'read'),
+    ('section_id', 'private-unexpected-section', 'read'),
+    ('task_unit_id', 'private-unexpected-unit', 'generate'),
+    ('content_block_id', 'private-unexpected-block', 'read'),
+], ids=['wrong-book', 'wrong-target-reuse', 'wrong-parent-reuse', 'wrong-kind',
+        'wrong-level', 'unexpected-section', 'unexpected-unit-reuse', 'unexpected-block'])
+def test_saved_summary_identity_is_independent_of_policy(summary_api, field, value, action):
+    original = stored_summary()
+    record = deepcopy(original)
+    record[field] = value
+    assert [key for key in original if original[key] != record[key]] == [field]
+    assert record['metadata']['interaction_policy'] == policy()
+    assert record['payload'] == OLD
+    c = summary_api(stored=record, readonly=True)
+    assert_corrupt_summary(c, action)
+
+
+def assert_corrupt_summary(c, action):
+    reply = post(c, action)
+    assert reply.status_code == 503
+    assert reply.json() == {'detail': 'summary_storage_invalid'}
+    assert 'private' not in reply.text and 'stored-only-value' not in reply.text
+    assert OTHER not in reply.text and BODY not in reply.text
+    assert c.repository.state == c.before
+    assert_counts(c, requests=1, models=0, attempts=0, commits=0)
+
+
+@pytest.mark.parametrize('field,value,action', [
+    ('body', {'private': 'stored-only-value'}, 'read'),
+    ('body', '  \n ', 'generate'),
+    ('headline', None, 'read'),
+    ('body', 'x' * 12001, 'read'),
+    ('key_points', ['valid', {'private': 'stored-only-value'}], 'generate'),
+    ('key_points', ['point'] * 13, 'read'),
+], ids=['wrong-type', 'blank-reuse', 'missing-headline', 'body-over-limit',
+        'wrong-point-reuse', 'too-many-points'])
+def test_saved_summary_payload_uses_domain_validation(summary_api, field, value, action):
+    original = stored_summary()
+    record = deepcopy(original)
+    if value is None:
+        del record['payload'][field]
+    else:
+        record['payload'][field] = value
+    assert {k: v for k, v in record.items() if k != 'payload'} == {
+        k: v for k, v in original.items() if k != 'payload'}
+    c = summary_api(stored=record, readonly=True)
+    assert_corrupt_summary(c, action)
+
+
+def test_corrupt_summary_refresh_does_not_implicitly_repair(summary_api):
+    record = stored_summary()
+    record['payload']['body'] = {'private': 'stored-only-value'}
+    c = summary_api(stored=record, readonly=True)
+    assert_corrupt_summary(c, 'refresh')
+
+
+def test_saved_summary_response_validation_does_not_leak_metadata(summary_api):
+    record = stored_summary()
+    record['metadata']['generated_at'] = {'private': 'stored-only-value'}
+    c = summary_api(stored=record, readonly=True)
+    # Payload and identity are valid; the real response schema rejects this field.
+    assert_corrupt_summary(c, 'read')
+
+
+@pytest.mark.parametrize('policy_field,old_value', [
+    ('prompt', 'summary_interaction_prompt_previous'),
+    ('artifact_generation_epoch', 'artifact-previous'),
+], ids=['old-prompt', 'old-source-generation'])
+def test_valid_but_old_summary_remains_stale_without_repair(summary_api, policy_field, old_value):
+    record = stored_summary()
+    record['metadata']['interaction_policy'][policy_field] = old_value
+    c = summary_api(stored=record, readonly=True)
+    reply = post(c, 'read')
+    assert reply.status_code == 409
+    assert reply.json() == {'envelope': {
+        'target': TARGET_REPLY, 'interaction_type': 'summary', 'status': 'stale_target',
+        'artifact_id': None, 'session_id': None, 'generated_at': None, 'updated_at': None,
+        'source_structure_version': 1, 'source_hash': sha256(BODY.encode()).hexdigest(),
+        'schema_version': 'summary_interaction_v1',
+        'prompt_instruction_version': 'summary_interaction_prompt_v1',
+        'reason': 'summary_source_stale', 'artifact_context_metadata': None}, 'payload': None}
+    assert c.repository.state == c.before
+    assert_counts(c, requests=1, models=0, attempts=0, commits=0)

@@ -388,3 +388,171 @@ unverified. RECOVERY-01 remains a separately tracked product gap.
 
 This closeout changed only these two documentation files; no code/test changes,
 test reruns, progress update, staging, commit, push or deployment were performed.
+
+
+## EDGE-01/02 batch A delivery — 2026-11-29
+
+Base is e8a4bbb05471a32a000c771203cd112794cbfbd7 with pre-existing environment
+changes retained. Only batch A is implemented; EDGE-03/04/05 remain pending
+separate approval and are not fixed or tested by this delivery.
+
+EDGE-01: AskDocumentRequest now rejects empty/whitespace query with422 before
+the route runs. QACoordinator.ask independently rejects with question_empty
+before session creation/switch or preparation/retrieval/provider activity, protecting
+direct callers. Valid input is returned unchanged by the validator; a mixed Unicode
+question with leading/trailing spaces/newline reaches the standardizer and session
+history unchanged. The fixed provider still only supplies external outputs; real
+context, scope/relevance, prompt, capacity and session logic execute.
+
+EDGE-02: note routes opt into production UnicodeSafeValidationRoute. Only a
+RequestValidationError containing surrogate code points in body/error data is
+converted to a constant safe422 detail with type invalid_unicode, loc body and
+message Request contains invalid Unicode. It omits input/ctx/private text entirely.
+Other validation errors are re-raised to the original FastAPI handler. main and
+TestClient include the same note router; no app-only test exception handler,
+raise_server_exceptions override, swallowed arbitrary exception or model bypass.
+Note schema, service and Unicode code-point limit are unchanged. Ordinary invalid
+note/revision response comparisons and successful text/tokens/revisions remain.
+
+Local red run:6 failed,23 deselected,exit1; pytest1.08s,wall1.52s. Two API blank
+queries returned200; two direct-service controls failed to raise; two escaped
+high/low surrogate requests raised UnicodeEncodeError while serializing the
+validation response. These failures are retained in red.log. No setup/environment
+repair was involved. External earlier evidence is also retained separately.
+
+Corrected selection:31 passed,exit0,zero skip/xfail; pytest0.74s,wall1.09s.
+Counts:14 QA nodes (including2 direct service controls),15 note nodes,2 existing
+forbidden-dependency controls. Nine new nodes:QA API2/direct2/validUnicode1,
+note surrogate2/code-point limit2. The six red nodes are included in the31; do not
+sum them as37 unique coverage. The note10000-emoji save/read succeeds;10001
+rejects before repository access. Existing Chinese/emoji/newline/whitespace CRUD,
+mutation conflict, stale token/revision and failure-preservation assertions pass.
+Both new and existing sessions are unchanged after invalid QA requests.
+One existing Starlette/httpx warning remains; no dependencies changed.
+
+Commands:
+
+```sh
+/usr/bin/time -p scripts/python_local.sh -m pytest -q --tb=short --durations=10 Deep_Reflective_Reader/scripts/tests/test_qa_api.py Deep_Reflective_Reader/scripts/tests/test_note_api.py -k 'blank_query or unpaired_surrogate'
+/usr/bin/time -p scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_qa_api.py Deep_Reflective_Reader/scripts/tests/test_note_api.py Deep_Reflective_Reader/scripts/tests/test_guard_dependency_boundaries.py
+```
+
+Evidence: /tmp/deep-reader-edge-a-20261129/ (raw red/green output, limited diff,
+static/source checks). Validation is in-process API and memory business logic;
+no UI, real repository/database, model/network, OCR/FAISS, complete startup,
+transaction/concurrency or deployment acceptance. Case-local import observation
+is retained; it does not certify dependencies already loaded at collection.
+No staging, commit, push, environment repair, progress update or B/C work.
+External review pending.
+
+
+## Batch B / EDGE-03 — repository reply identity (2026-11-29)
+
+Base HEAD: e8a4bbb05471a32a000c771203cd112794cbfbd7 plus retained Batch A and
+existing environment changes. Batch A subsequently passed the supervisor's
+independent scoped review:34 passed in0.84s (31 formal regressions plus3 external
+controls). That is separate historical evidence, not rerun in Batch B.
+
+ReadingPreferencesService.read_book now checks each observed workspace scope,
+book scope and exact requested document identity against the server-bound port.
+Initial mismatches stop before source/profile resolution; later mismatches stop
+before success projection. Existing LearningRoute safely maps PreferenceStorageError
+to503 with detail unavailable/preference_storage_unavailable and no-store. No
+foreign identity, scope or settings are returned. Legitimate revision changes
+retain409 conflict/preference_snapshot_changed and the original workspace-change
+short circuit. There is no retry, repair, implicit write or extra profile lookup.
+Save/resolve_snapshot, routes, projections and repository implementations are unchanged.
+
+New tests use decode_workspace/decode_book over fixed schema-valid JSON, including
+legal but incompatible identities. Each mismatch changes only document, book scope
+or workspace scope, at either the first or second observation; independent field
+comparisons verify that isolation. A spec_set ReadingPreferencesRepository supplies
+prepared DTO sequences, without deciding identity or snapshot validity. Assertions
+check exact ordered calls and stopping points, complete error JSON, safe output,
+zero writes and preserved memory, with existing case-local import checks retained.
+Three full-response legacy controls retain tombstone, unknown mode and unsupported
+settings-version reasons and stored data; two revision controls retain409 behavior.
+The original seven book-read test bodies are unchanged.
+
+Original external wrong-book control, before the fix:1 failed,exit1; pytest0.89s,
+wall1.27s. API returned200 with doc_name=other.txt. Raw red.log is retained.
+After the fix:31 passed,exit0,zero skip/xfail; pytest1.04s,wall1.42s.
+Selection:18 book-read nodes (7 existing+6 identity+2 revision+3 legacy),10 book-apply,
+2 adjacent learning-read,1 original external wrong-book control. The red node is
+included in31; these runs are not32 unique cases. One existing Starlette/httpx
+warning remains. No dependency changes were made.
+
+```sh
+/usr/bin/time -p scripts/python_local.sh -m pytest -c pytest.ini -q --tb=short /tmp/deep-reader-edge-data-review-20261129/test_external_edges.py::test_storage_wrong_book_reply_is_not_exposed_as_success
+/usr/bin/time -p scripts/python_local.sh -m pytest -c pytest.ini -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_book_preferences_read_api.py Deep_Reflective_Reader/scripts/tests/test_book_preferences_apply_api.py Deep_Reflective_Reader/scripts/tests/test_learning_read_api.py::test_normal_two_blocks_preserve_order_and_repeatability Deep_Reflective_Reader/scripts/tests/test_learning_read_api.py::test_learning_without_native_language_retains_saved_settings /tmp/deep-reader-edge-data-review-20261129/test_external_edges.py::test_storage_wrong_book_reply_is_not_exposed_as_success
+```
+
+Evidence: /tmp/deep-reader-edge-b-20261129/ (native red/green output, batch-only diff,
+source identity and preservation checks). Memory API tests demonstrate rejection
+of an incompatible port reply, not an observed real-database cross-book incident
+or real repository isolation/authorization, persistence, transactions or concurrency.
+No UI, database, model/network, OCR/FAISS, complete startup or deployment tested.
+Batch B awaits external review; EDGE-04/05 remain unimplemented. No staging,
+commit, push, environment changes, progress update or Batch C work.
+
+
+## Batch C / EDGE-04/05 — persisted summary safety (2026-11-29)
+
+HEAD e8a4bbb05471a32a000c771203cd112794cbfbd7 plus retained A/B/environment work.
+Batch B received independent scoped external approval:31 passed,pytest1.01s,
+wall1.38s,exit0. This historical evidence is separate from Batch C's selection.
+
+SummaryInteractionService._load now validates the stored record's complete identity
+against the resolved target independently of the map key/policy: interaction_type,
+document_id,target_level,target_id,chapter_id,section_id,task_unit_id,content_block_id.
+Completed payloads pass the existing SummaryPayload validator; original persisted
+values are returned unchanged, without trimming, coercion or repair. Outer
+StructuredDocument metadata can legally contain JSON that fails this domain check.
+Invalid records raise content-free SummaryStorageError. Modern summary routes map
+this error and response ValidationError to503 with exact detail summary_storage_invalid.
+The fault belongs to stored/server data, not request validation (422). No raw
+ValidationError/input/foreign identity is returned. Shared helpers and legacy routes
+are unchanged; valid not-found/conflict and request error mappings are preserved.
+
+Read and generate reuse reject corrupt data before provider/capacity/mutation.
+Explicit refresh also fails closed for corrupt persisted records; it does not
+automatically repair them. Valid/stale records retain normal explicit refresh and
+source/publication checks. Legitimate old prompt/source-generation records remain
+409/stale_target, distinct from503 corruption. No backend persistence repair added.
+
+New controls:8 isolated identity fields (read or generate, not a Cartesian product),
+6 persisted payload shapes (object body,blank,missing headline,12001-char body,
+invalid point,13 points),1 corrupt refresh,1 metadata response-validation privacy,
+2 legitimate stale controls. Fixed JSON uses StructuredDocument.from_dict; each
+identity precondition proves only its selected field changed. Memory repository
+only copies data/executes formal mutation callbacks, never decides freshness or
+validity. Readonly fixtures compare the entire state, including corrupt artifact,
+other book,notes/preferences, and profile in finally; provider accesses fail
+immediately and zero mutation/capacity calls plus exact read counts are asserted.
+Original12 summary node assertions remain unchanged.
+
+Original external red:2 failed/1 passed,exit1,pytest0.66s,wall1.07s. Wrong-book was
+200/completed; wrong-type body leaked stored-only-value. Blank body was already
+rejected. Corrected selection:35 passed,exit0,pytest0.87s,wall1.23s,zero skip/xfail.
+30 summary nodes (12 prior+18 new),2 note regressions (CRUD and missing-document),
+3 original external controls. These overlap the red run; not38 unique cases.
+One existing Starlette/httpx warning retained; no package changes.
+
+Commands from repository root:
+
+```sh
+/usr/bin/time -p scripts/python_local.sh -m pytest -c pytest.ini -q --tb=short /tmp/deep-reader-edge-data-review-20261129/test_external_edges.py::test_storage_abnormal_summary_is_not_a_completed_success
+/usr/bin/time -p scripts/python_local.sh -m pytest -c pytest.ini -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_summary_api.py Deep_Reflective_Reader/scripts/tests/test_note_api.py::test_note_crud_preserves_text_and_other_data Deep_Reflective_Reader/scripts/tests/test_note_api.py::test_missing_document_keeps_existing_error_contract /tmp/deep-reader-edge-data-review-20261129/test_external_edges.py::test_storage_abnormal_summary_is_not_a_completed_success
+```
+
+Evidence: /tmp/deep-reader-edge-c-20261129/ (native logs, batch-only diff, source
+identity and preservation checks). Only _load and modern _summary_route changed
+in existing product methods; original test bodies, main router registration and
+shared interaction helper remain unchanged. No progress/global instruction edits.
+
+Batch C awaits external review. Scope is real API/coordinator/service/domain logic
+against schema-valid memory ports, not file/SQL integrity, authorization, concurrency,
+model quality, complete startup, UI or deployment. Case-local imports cannot certify
+modules already loaded during collection. General errors in other routes and legacy
+transport boundaries were not redesigned or fully audited. No staging/commit/push,
+container operations, environment repair, whole-suite run or further batch work.

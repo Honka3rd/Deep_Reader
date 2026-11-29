@@ -27,6 +27,10 @@ from section_tasks.interaction_policy_identity import (
 logger = logging.getLogger(__name__)
 
 
+class SummaryStorageError(RuntimeError):
+    """Persisted summary violates its domain contract; never expose its contents."""
+
+
 class SummaryInteractionService:
     def __init__(self, repository, llm_provider):
         self.repository = repository
@@ -59,8 +63,31 @@ class SummaryInteractionService:
 
     def _load(self, request, document):
         artifacts = document.document_task_artifacts
-        data = artifacts.metadata.get("public_summary", {}).get(self._key(request.target)) if artifacts else None
-        return ReadingInteractionArtifact(**data) if data else None
+        if artifacts is None:
+            return None
+        try:
+            records = artifacts.metadata.get("public_summary", {})
+            if not isinstance(records, dict):
+                raise ValueError("invalid summary map")
+            key = self._key(request.target)
+            if key not in records:
+                return None
+            data = records[key]
+            target = request.target
+            identity = {"interaction_type": "summary", "document_id": target.document_id,
+                        "target_level": target.target_level, "target_id": target.target_id,
+                        "chapter_id": target.chapter_id, "section_id": target.section_id,
+                        "task_unit_id": target.task_unit_id, "content_block_id": target.content_block_id}
+            if not isinstance(data, dict) or any(data.get(name) != value for name, value in identity.items()):
+                raise ValueError("invalid summary identity")
+            artifact = ReadingInteractionArtifact(**data)
+            if artifact.status == "completed":
+                # Validate using the domain contract, but return the original
+                # persisted values: no read-time trimming, defaults or repair.
+                SummaryPayload.from_dict(artifact.payload)
+            return artifact
+        except (ValueError, TypeError, AttributeError):
+            raise SummaryStorageError("summary_storage_invalid") from None
 
     def _fresh(self, artifact, request):
         return artifact and artifact.status == "completed" and policy_matches(artifact, request) and all(

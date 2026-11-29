@@ -1041,3 +1041,41 @@ Thirty new nodes plus four adjacent controls pass (34/34,pytest3.19s,wall4.26s).
 Initial invalid empty hierarchy fixture failed setup and remains recorded; it was
 corrected through the existing validator without product relaxation. Unit24 scoped
 approval is recorded separately; Unit25 remains pending external review.
+
+
+## EDGE-A boundary correction (2026-11-29)
+
+The note router needs a narrowly scoped production RequestValidationError boundary for unencodable surrogate input. It must preserve ordinary error mapping, successful output, and main/TestClient wiring; no test-only handler or global error rewrite.
+Implemented with scoped local evidence:6 red controls before correction;31 passed afterward (pytest0.74s/wall1.09s), external review pending. No integration/deployment claim.
+
+Implementation: api_validation.UnicodeSafeValidationRoute is installed on the
+production note APIRouter, already included by main. It catches only request
+validation errors with surrogate input and returns a constant safe422 issue.
+Ordinary validation and all note endpoint bodies remain unchanged. It is opt-in,
+not a blanket promise that every other API family now handles invalid Unicode.
+
+## EDGE-04/05 persisted summary boundary (2026-11-29)
+
+Batch C checks the persisted public_summary record against the complete resolved
+identity (interaction type, document, level/id and all parent/unit/block IDs),
+independently of its map key and policy metadata. Completed payloads must pass
+the existing SummaryPayload validator before read or generate reuse; validation
+does not normalize or replace stored values. Invalid identities/content are storage
+corruption, not missing data or legitimate freshness expiry. They raise a fixed
+SummaryStorageError, mapped only by the modern summary routes to HTTP503 with
+{"detail":"summary_storage_invalid"}. Raw validation diagnostics are never sent.
+Legitimate old source/prompt/language policies retain existing stale behavior.
+Read/generate do not repair or regenerate corrupt records. Explicit refresh still
+replaces valid/stale records through normal validation/publication, but also fails
+closed on corrupt persisted identity/content before provider or mutation; no new
+repair workflow is introduced. Shared interaction error helpers and legacy section/
+chapter routes remain unchanged. Verification is scoped memory API evidence, not
+file/SQL integrity or deployment acceptance. External review pending.
+
+Local evidence: original3 external controls gave2 failures/1 pass (pytest0.66s,
+wall1.07s,exit1); corrected selection35 passed (pytest0.87s,wall1.23s,exit0,
+zero skip/xfail).30 summary nodes,2 note regressions,3 overlapping external nodes.
+Full original output and scoped diff: /tmp/deep-reader-edge-c-20261129/.
+Only stored-summary and modern summary response validation receive the fixed503;
+shared helper and legacy error behavior remain outside this correction. Pending
+external review; no persistence, full startup or deployment approval.

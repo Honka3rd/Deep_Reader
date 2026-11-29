@@ -312,3 +312,41 @@ def test_precommit_failure_preserves_old_note(note_api, action):
     assert_note(c, request(c, 'read'), TEXT, 1, previous=first)
     assert_counts(c, 2, 1, 1, [('load', DOC), ('mutation', DOC, 'save'),
                              ('mutation', DOC, action), ('load', DOC)])
+
+
+@pytest.mark.parametrize('surrogate', ['\ud800', '\udfff'], ids=['high', 'low'])
+def test_unpaired_surrogate_returns_safe_validation_error(note_api, surrogate):
+    c = note_api
+    fields = {'target': deepcopy(TARGET), 'text': 'private-note-marker' + surrogate,
+        'expected_revision': 0, 'mutation_id': 'edge-unicode', 'target_token': token()}
+    response = c.client.post(BASE + 'save', content=json.dumps(fields, ensure_ascii=True),
+        headers={'content-type': 'application/json'})
+    assert response.status_code == 422
+    assert response.json() == {'detail': [{'type': 'invalid_unicode', 'loc': ['body'],
+        'msg': 'Request contains invalid Unicode'}]}
+    assert response.headers['content-type'] == 'application/json'
+    assert 'cache-control' not in response.headers
+    assert 'private-note-marker' not in response.text and 'edge-unicode' not in response.text
+    assert '\\ud800' not in response.text and '\\udfff' not in response.text
+    assert c.repository.state == c.before
+    assert_counts(c, 0, 0, 0, [])
+
+
+@pytest.mark.parametrize('size,status', [(10000, 200), (10001, 422)])
+def test_note_unicode_codepoint_limit_preserves_exact_text(note_api, size, status):
+    c = note_api
+    # Emoji is one Unicode code point, four UTF-8 bytes and two UTF-16 code units.
+    text = '🐈' * size
+    response = request(c, 'save', text=text, expected_revision=0,
+        mutation_id='edge-length', target_token=token())
+    assert response.status_code == status
+    if status == 200:
+        saved = assert_note(c, response, text, 1)
+        assert_note(c, request(c, 'read'), text, 1, previous=saved)
+        assert_counts(c, 1, 1, 1, [('mutation', DOC, 'save'), ('load', DOC)])
+    else:
+        assert response.json() == {'detail': [{'type': 'string_too_long',
+            'loc': ['body', 'text'], 'msg': 'String should have at most 10000 characters',
+            'input': text, 'ctx': {'max_length': 10000}}]}
+        assert c.repository.state == c.before
+        assert_counts(c, 0, 0, 0, [])

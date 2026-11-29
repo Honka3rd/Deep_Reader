@@ -486,3 +486,13 @@ Existing preparation language-cache tasks are not duplicated.
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+
+## Edge-data batch A
+
+- [ ] External review: EDGE-01 direct QA precondition before session/preparation, preserving valid original text.
+  Evidence: /tmp/deep-reader-edge-a-20261129/;6 red controls, corrected31/31
+  (14 QA,15 note,2 forbidden-call controls),exit0,pytest0.74s/wall1.09s.
+  Prior failure output retained; zero skip/xfail. Memory/API scope only; no
+  broader module, real storage/model or deployment acceptance. B/C not started.
+  Timestamp: 2026-11-29

@@ -3,7 +3,7 @@ from api_document_name import DocumentName
 
 from typing import Annotated, Any, ClassVar, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from api_learning_schemas import (
     ReadingBookReadRequest, ReadingWorkspaceSaveRequest, ReadingBookApplyRequest,
     NormalModeSelection, LearningModeSelection, ReadingOptionsResponse,
@@ -364,6 +364,14 @@ class AskDocumentRequest(BaseModel):
     query: str = Field(..., description="User question")
     top_k: int = Field(3, ge=1, le=20)
     session_id: str | None = Field(None, description="Reading session id")
+
+    @field_validator("query")
+    @classmethod
+    def _require_question(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("question_empty")
+        # Validate without normalizing the user's original question.
+        return value
 
 
 class AskDocumentResponse(BaseModel):

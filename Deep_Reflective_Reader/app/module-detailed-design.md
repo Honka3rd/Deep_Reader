@@ -1926,3 +1926,9 @@ Git commit created. Scope is this recovery track, not all repository future task
 | Route dispatch vertical slice | Dispatch public insight, quiz, and critical-thinking routes through app orchestration methods. | `main.py` routes call the corresponding `SectionTaskCoordinator` methods for read/write operations, and route regressions prove route mapping without moving target resolution, prompt construction, service validation, or persistence internals into the route layer. |
 
 App-owned tasks must preserve hierarchy-only target resolution, fail-fast parent-id consistency checks, no title-primary lookup, no route-owned prompt/context logic, and no task-layout/profile hidden mutation. **[From HLD] + [Maintainer-Provided]**
+
+
+## EDGE-A boundary correction (2026-11-29)
+
+QA ask must reject empty/whitespace question before session creation or any preparation/retrieval/provider work. Valid original input is preserved; transport and direct-service callers both need protection.
+Implemented with scoped local evidence:6 red controls before correction;31 passed afterward (pytest0.74s/wall1.09s), external review pending. No integration/deployment claim.
