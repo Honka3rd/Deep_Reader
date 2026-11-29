@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from llm.llm_provider import LLMProvider
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from llm.llm_provider import LLMProvider
 from section_tasks.interaction_source_sufficiency import SOURCE_SUFFICIENCY_INSTRUCTION
 from section_tasks.interaction_output_language import language_instruction, request_language
 from section_tasks.reading_interaction_service_contracts import (

@@ -15,6 +15,22 @@ POLICY_METADATA_KEY = "interaction_policy"
 
 
 def prompt_version(interaction_type: str) -> str:
+    if interaction_type == "summary":
+        from section_tasks.summary_note_contracts import SUMMARY_PROMPT_VERSION
+        return SUMMARY_PROMPT_VERSION
+
+    if interaction_type == "quiz":
+        from section_tasks.quiz_interaction_llm_generator import QUIZ_INTERACTION_PROMPT_VERSION
+        return QUIZ_INTERACTION_PROMPT_VERSION
+
+    if interaction_type == "analysis":
+        from section_tasks.analysis_interaction_llm_generator import ANALYSIS_INTERACTION_PROMPT_VERSION
+        return ANALYSIS_INTERACTION_PROMPT_VERSION
+
+    if interaction_type == "critical_thinking_session":
+        from section_tasks.critical_thinking_llm_generator import CRITICAL_THINKING_PROMPT_VERSION
+        return CRITICAL_THINKING_PROMPT_VERSION
+
     # Imported at call time to keep service/prompt policy dependencies acyclic.
     from section_tasks.analysis_interaction_llm_generator import ANALYSIS_INTERACTION_PROMPT_VERSION
     from section_tasks.quiz_interaction_llm_generator import QUIZ_INTERACTION_PROMPT_VERSION
@@ -23,7 +39,6 @@ def prompt_version(interaction_type: str) -> str:
         "analysis": ANALYSIS_INTERACTION_PROMPT_VERSION,
         "quiz": QUIZ_INTERACTION_PROMPT_VERSION,
         "critical_thinking_session": CRITICAL_THINKING_PROMPT_VERSION,
-        "summary": "summary_interaction_prompt_v1",
     }[interaction_type]
 
 

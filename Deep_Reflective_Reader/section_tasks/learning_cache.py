@@ -6,6 +6,12 @@ from typing import ClassVar
 
 from language.language_profile_registry import LanguageProfileRegistry
 from language.language_proficiency_registry import LanguageProficiencyRegistry
+from section_tasks.learning_translation_prompt import (
+    POLICY_VERSION as TRANSLATION_POLICY_VERSION, PROMPT_VERSION as TRANSLATION_PROMPT_VERSION,
+)
+from section_tasks.learning_hints_prompt import (
+    POLICY_VERSION as HINTS_POLICY_VERSION, PROMPT_VERSION as HINTS_PROMPT_VERSION,
+)
 from shared.learning_results import AlignedTranslation, LearningHints, LearningProficiencyRef
 from shared.learning_source import LearningDTO, SentenceResource, SentenceResourceRef, require, token
 
@@ -55,6 +61,21 @@ class HintsKey(TranslationKey):
         LanguageProficiencyRegistry.resolve_selection(language_code=self.source_language,
             scheme_id=self.proficiency.scheme_id, scheme_version=self.proficiency.scheme_version,
             level_id=self.proficiency.level_id)
+
+
+def translation_key_for(*, sentences: SentenceResource, source_language: str, explanation_language: str):
+    """Pure current-version identity for saved reads; no provider/tokenizer IO."""
+    require(sentences.segmentation_language == source_language, "learning_segmentation_language_mismatch")
+    key = TranslationKey(sentences.reference, source_language, explanation_language, TRANSLATION_POLICY_VERSION, TRANSLATION_PROMPT_VERSION)
+    key.validate_selection()
+    return key
+
+def hints_key_for(*, sentences: SentenceResource, source_language: str, explanation_language: str, proficiency: LearningProficiencyRef):
+    """Pure current-version identity for saved reads; no provider/tokenizer IO."""
+    require(sentences.segmentation_language == source_language, "learning_segmentation_language_mismatch")
+    key = HintsKey(sentences.reference, source_language, explanation_language, HINTS_POLICY_VERSION, HINTS_PROMPT_VERSION, proficiency)
+    key.validate_selection()
+    return key
 
 
 CacheKey = TranslationKey | HintsKey

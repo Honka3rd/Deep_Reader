@@ -1,12 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from llm.llm_provider import LLMProvider
+    from section_tasks.task_unit_resolver import TaskUnitResolver
+
 import json
 
 from document_structure.structured_document import StructuredDocument, StructuredSection
 from language.language_code import LanguageCode, LanguageCodeResolver
-from llm.llm_provider import LLMProvider
 from profile.document_profile import DocumentProfile
 from section_tasks.quiz_question import QuizQuestion
 from section_tasks.task_unit import TaskUnit
-from section_tasks.task_unit_resolver import TaskUnitResolver
 from section_tasks.section_task_context_builder import (
     SectionTaskContextBuilder,
 )

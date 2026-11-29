@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from retrieval.node_record import NodeRecord
+
 from typing import TYPE_CHECKING, List, Set
 
 from context.token_budget_manager import TokenBudgetManager
-from retrieval.node_record import NodeRecord
 from retrieval.search_metadata import SearchMetadata
 
 if TYPE_CHECKING:

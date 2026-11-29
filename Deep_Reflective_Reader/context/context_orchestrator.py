@@ -1,3 +1,9 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from retrieval.faiss_index_bundle import FaissIndexBundle
+
 import math
 from dataclasses import dataclass
 from typing import Any
@@ -7,7 +13,6 @@ from context.coverage_oriented_context_builder import CoverageOrientedContextBui
 from context.token_budget_manager import ContextCapacityError, TokenBudgetManager
 from evaluated_answer.answer_mode import AnswerMode
 from evaluated_answer.question_relevance import QuestionRelevanceEvaluator
-from retrieval.faiss_index_bundle import FaissIndexBundle
 from question.question_scope_resolver import QuestionScopeResolver, QuestionScopeResolution
 from question.qa_enums import AnswerLevel, ContextMode, PromptMode, QuestionScope
 from retrieval.search_metadata import SearchMetadata

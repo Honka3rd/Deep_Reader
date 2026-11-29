@@ -9,6 +9,7 @@ from section_tasks.learning_generation_policy import GenerationBinding
 from section_tasks.learning_sentence_segmenter import segment_learning_block
 from shared.learning_results import LearningProficiencyRef
 from shared.learning_source import LearningContractError, SentenceResource, require
+from .errors import LearningModeUnavailable
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,12 +40,6 @@ class LearningStatus:
     state: str
     source_current: bool
     settings_current: bool
-
-
-class LearningModeUnavailable(LearningContractError):
-    def __init__(self, reasons):
-        super().__init__('learning_mode_unavailable')
-        self.reasons = reasons
 
 
 class LearningContext:
@@ -132,6 +127,28 @@ class LearningContext:
         require(self.preferences.read_book(document_id) == settings, 'learning_settings_changed')
         return LearningPage(settings, tuple(LearningBlockView(block, resource, saved[index*2:index*2+2])
             for index, (block, resource) in enumerate(zip(blocks, resources))))
+
+    def source_binding(self, document_id, block_id):
+        """Server-resolved identity for comparison with opaque transport tokens."""
+        block, = self.repository.resolve_blocks(document_id, (block_id,))
+        return block.source
+
+    def lookup_command(self, document_id, command_id):
+        """Read-only reconciliation after a response/claim acknowledgement was lost."""
+        return self.repository.lookup_command(document_id, command_id)
+
+    def read_partial_snapshot(self, document_id, operation_id, *, offset=0, limit=50):
+        """Return coherent status/batches, rejecting concurrent checkpoint/settings changes.
+
+        Both observations are read-only; no locks across requests or repair/retry.
+        This is optimistic consistency, not a cross-profile/storage transaction.
+        """
+        status = self.status(document_id, operation_id)
+        require(status.snapshot is not None and status.source_current and status.settings_current,
+                'learning_binding_stale')
+        batches = self.repository.read_checkpoints(document_id, operation_id, offset=offset, limit=limit)
+        require(self.status(document_id, operation_id) == status, 'learning_operation_conflict')
+        return status, batches
 
     def status(self, document_id, operation_id):
         identifier(document_id)

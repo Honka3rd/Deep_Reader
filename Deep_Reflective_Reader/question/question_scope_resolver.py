@@ -1,12 +1,17 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from embeddings.embedder import Embedder
+    from embeddings.embedding_similarity_service import EmbeddingSimilarityService
+    from llm.llm_provider import LLMProvider
+
 from dataclasses import dataclass
 
 import numpy as np
 
-from embeddings.embedder import Embedder
-from embeddings.embedding_similarity_service import EmbeddingSimilarityService
 from language.language_code import LanguageCode, LanguageCodeResolver
 from language.language_profile_registry import LanguageProfileRegistry
-from llm.llm_provider import LLMProvider
 from question.model_output import parse_scope_object
 from question.requested_extent import requested_extent
 from question.qa_enums import LocalSignalQuality, QuestionScope

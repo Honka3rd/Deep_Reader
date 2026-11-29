@@ -3,7 +3,7 @@ from time import time
 import asyncio
 
 from .context import LearningContext, LearningSubmission
-from .worker import LearningWorker
+from .book_preferences import BookPreferencesReader
 from document_structure.learning_repository import LearningCommitUnknown, OperationSnapshot
 from section_tasks.learning_generation_policy import GenerationBinding, GenerationCommand
 from section_tasks.learning_sentence_segmenter import segment_learning_block
@@ -12,11 +12,14 @@ from shared.learning_source import LearningContractError, require, integer
 
 class LearningService:
     def __init__(self, repository, preferences, translation, hints, *, lease_ms, max_workers=4,
-                 clock=None):
+                 clock=None, worker_factory=None):
         self.context = LearningContext(repository, preferences, translation, hints)
         self.repository, self.preferences = repository, preferences
         self.clock = clock or (lambda: int(time()*1000))
-        self.worker = LearningWorker(self.context, clock=self.clock, lease_ms=lease_ms, max_workers=max_workers)
+        if worker_factory is None:
+            from .worker import LearningWorker
+            worker_factory = LearningWorker
+        self.worker = worker_factory(self.context, clock=self.clock, lease_ms=lease_ms, max_workers=max_workers)
 
     def shutdown(self, *, wait=True):
         """Application lifecycle, not browser lifecycle. Accepted jobs are drained."""
@@ -31,13 +34,10 @@ class LearningService:
 
     def read_book_preferences(self, document_id):
         """Require a canonical existing book before exposing its settings."""
-        self.repository.read_sources(document_id, limit=1)
-        return self.preferences.read_book(document_id)
+        return BookPreferencesReader(self.repository, self.preferences).read_book_preferences(document_id)
 
     def source_binding(self, document_id, block_id):
-        """Server-resolved identity for comparison with opaque transport tokens."""
-        block, = self.repository.resolve_blocks(document_id, (block_id,))
-        return block.source
+        return self.context.source_binding(document_id, block_id)
 
     def status(self, document_id, operation_id):
         """Read-only status: no expiry, repair, scheduling or provider calls."""
@@ -68,7 +68,7 @@ class LearningService:
 
     def lookup_command(self, document_id, command_id):
         """Read-only reconciliation after a response/claim acknowledgement was lost."""
-        return self.repository.lookup_command(document_id, command_id)
+        return self.context.lookup_command(document_id, command_id)
 
     @staticmethod
     def _submission(decision):
@@ -210,14 +210,4 @@ class LearningService:
         return self.read_partial_snapshot(document_id, operation_id, offset=offset, limit=limit)[1]
 
     def read_partial_snapshot(self, document_id, operation_id, *, offset=0, limit=50):
-        """Return coherent status/batches, rejecting concurrent checkpoint/settings changes.
-
-        Both observations are read-only; no locks across requests or repair/retry.
-        This is optimistic consistency, not a cross-profile/storage transaction.
-        """
-        status = self.status(document_id, operation_id)
-        require(status.snapshot is not None and status.source_current and status.settings_current,
-                'learning_binding_stale')
-        batches = self.repository.read_checkpoints(document_id, operation_id, offset=offset, limit=limit)
-        require(self.status(document_id, operation_id) == status, 'learning_operation_conflict')
-        return status, batches
+        return self.context.read_partial_snapshot(document_id, operation_id, offset=offset, limit=limit)

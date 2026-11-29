@@ -11,8 +11,7 @@ from learning import LearningModeUnavailable, LearningBusy
 from document_structure.learning_repository import LearningCommitUnknown, LearningStorageError
 from reading_preferences.effective import PreferenceValidationError
 from reading_preferences.models import PreferenceCommitUnknown, PreferenceConflict, PreferenceError, PreferenceStorageError
-from section_tasks.learning_translation_service import LearningTranslationError
-from section_tasks.learning_hints_output import LearningHintsError
+from section_tasks.learning_errors import LearningTranslationError, LearningHintsError
 from shared.learning_source import LearningContractError
 
 logger = logging.getLogger(__name__)

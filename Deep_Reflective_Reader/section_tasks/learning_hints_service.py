@@ -11,7 +11,7 @@ from time import monotonic
 from document_structure.learning_repository import BatchPayload
 from llm.llm_model_capabilities import LLMModelCapabilities
 from llm.llm_provider import LLMProvider
-from section_tasks.learning_cache import HintsKey, validate_complete_result
+from section_tasks.learning_cache import HintsKey, validate_complete_result, hints_key_for
 from section_tasks.learning_generation_policy import BatchPlan, GenerationOperation
 from section_tasks.learning_generation_capacity import LearningGenerationCapacity
 from section_tasks.learning_hints_prompt import POLICY_VERSION, PROMPT_VERSION, build_prompt
@@ -49,10 +49,8 @@ class LearningHintsService:
     @staticmethod
     def key_for(*, sentences: SentenceResource, source_language: str, explanation_language: str, proficiency: LearningProficiencyRef):
         """Pure current-version identity for saved reads; no provider/tokenizer IO."""
-        require(sentences.segmentation_language == source_language, "learning_segmentation_language_mismatch")
-        key = HintsKey(sentences.reference, source_language, explanation_language, POLICY_VERSION, PROMPT_VERSION, proficiency)
-        key.validate_selection()
-        return key
+        return hints_key_for(sentences=sentences, source_language=source_language,
+            explanation_language=explanation_language, proficiency=proficiency)
 
     def prepare(self, *, sentences: SentenceResource, effective_text: str,
                 source_language: str, explanation_language: str,

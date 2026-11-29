@@ -1,8 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from retrieval.faiss_index_bundle import FaissIndexBundle
+
 from dataclasses import dataclass, replace
 from threading import Lock
 from typing import Dict
 
-from retrieval.faiss_index_bundle import FaissIndexBundle
 from session.reading_session import ReadingSession
 from retrieval.search_metadata import SearchMetadata
 

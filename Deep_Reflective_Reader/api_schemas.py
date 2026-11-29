@@ -748,6 +748,12 @@ class DocumentRenameContextResponse(BaseModel):
     source_token: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
+class DocumentDeleteContextResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doc_name: DocumentName
+    backup_token: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class DocumentLifecycleActionRequest(BaseModel):
     """Explicit request DTO for future document lifecycle mutation routes."""
 
@@ -759,6 +765,7 @@ class DocumentLifecycleActionRequest(BaseModel):
     new_doc_name: DocumentName | None = None
     command_id: UUID | None = None
     expected_source_token: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    expected_backup_token: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     expected_source_hash: str | None = None
     expected_structure_version: str | None = None
     confirm: bool = False
@@ -792,6 +799,9 @@ class DocumentLifecycleActionRequest(BaseModel):
         self.expected_structure_version = self._normalize_optional_text(
             self.expected_structure_version
         )
+
+        if self.expected_backup_token is not None and self.action != "delete":
+            raise ValueError("backup identity is only valid for delete action")
 
         if self.action == "rename":
             if self.new_doc_name is None:

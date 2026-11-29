@@ -5,6 +5,7 @@ import logging
 from threading import BoundedSemaphore, Lock
 from time import monotonic
 from .completion import LearningCompletion
+from .errors import LearningBusy
 
 from document_structure.learning_repository import (
     LearningCommitUnknown, LearningStorageError, OperationSnapshot, OperationWrite, MAX_READ_ITEMS,
@@ -16,10 +17,6 @@ from section_tasks.learning_hints_output import LearningHintsError
 from shared.learning_source import LearningContractError, integer, require
 
 logger = logging.getLogger(__name__)
-
-
-class LearningBusy(RuntimeError):
-    pass
 
 
 class LearningWorker:

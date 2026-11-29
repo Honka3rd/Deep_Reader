@@ -1,9 +1,20 @@
+from __future__ import annotations
+
 import hashlib
 import logging
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from dataclasses import dataclass, replace
-from typing import Any, Protocol
+from typing import Any, Protocol, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from document_preparation.document_preparation_pipeline import (
+        DocumentPreparationPipeline, ManualStructureSourceEvidence,
+    )
+    from profile.document_profile_store import DocumentProfileStore
+    from section_tasks.chapter_quiz_service import ChapterQuizService
+    from section_tasks.chapter_summary_service import ChapterSummaryService
+    from section_tasks.task_unit_resolver import TaskUnitResolver
 
 from document_structure.generated_artifact_source import (
     BINDING_KEY, capture_generation_source, generation_source_matches,
@@ -21,13 +32,7 @@ from doc_loaders.document_load_errors import (
     RawTextRequiresOcrError,
 )
 from doc_loaders.pdf_page_evidence import PdfPageTextBoundary
-from document_preparation.document_preparation_pipeline import (
-    DocumentPreparationPipeline,
-    ManualStructureSourceEvidence,
-)
-from document_preparation.preparation_mode import PreparationMode
 from document_structure.document_artifact_repository import DocumentArtifactRepository
-from section_tasks.reading_interaction_artifact_store import DocumentReadingInteractionArtifactStore
 from document_structure.document_hierarchy_index import (
     find_chapter_by_id_effective,
     find_chapters_by_title_effective,
@@ -52,7 +57,6 @@ from document_structure.manual_structure_document_builder import (
     build_manual_structure_document_draft,
 )
 from document_structure.section_split_plan import SectionParserMode
-from document_structure.section_splitter_selector import SectionSplitterMode
 from document_structure.structure_anchor_evidence import (
     StructureAnchorEvidence,
     project_structure_anchor_evidence,
@@ -63,9 +67,6 @@ from document_structure.structured_document import (
     StructuredSection,
 )
 from profile.document_profile import DocumentProfile
-from profile.document_profile_store import DocumentProfileStore
-from section_tasks.chapter_quiz_service import ChapterQuizService
-from section_tasks.chapter_summary_service import ChapterSummaryService
 from section_tasks.document_task_layout import (
     AnchorEvidenceDTO,
     ArtifactAvailabilityDTO,
@@ -93,7 +94,6 @@ from section_tasks.reparse_document_structure_result import ReparseDocumentStruc
 from section_tasks.section_task_result import SectionTaskResult
 from section_tasks.task_unit import TaskUnit
 from section_tasks.task_unit_id_normalizer import TaskUnitIdNormalizer
-from section_tasks.task_unit_resolver import TaskUnitResolver
 from section_tasks.task_unit_split_mode import TaskUnitSplitMode
 from shared.task_artifacts import QuizArtifact, SummaryArtifact, TaskArtifacts
 from shared.task_unit_model import TaskUnitContentBlock
@@ -1854,6 +1854,7 @@ class SectionTaskCoordinator:
         profile = self._load_existing_document_profile(doc_name)
         document_language = ((profile.document_language_code if profile else None)
                              or structured_document.language)
+        from section_tasks.reading_interaction_artifact_store import DocumentReadingInteractionArtifactStore
         availability_store = DocumentReadingInteractionArtifactStore.from_snapshot(
             structured_document, doc_name.strip())
 
@@ -2528,6 +2529,7 @@ class SectionTaskCoordinator:
                 error="doc_name cannot be empty",
             )
 
+        from document_structure.section_splitter_selector import SectionSplitterMode
         resolved_splitter_mode = SectionSplitterMode.resolve(str(parser_mode))
         resolved_parser_mode = SectionParserMode.resolve(resolved_splitter_mode.value)
         if resolved_splitter_mode.value == "llm_enhanced":
@@ -2584,6 +2586,7 @@ class SectionTaskCoordinator:
             f"parser_mode={resolved_parser_mode.value}",
         )
 
+        from document_preparation.preparation_mode import PreparationMode
         preparation_result = self.document_preparation_pipeline.prepare_and_load(
             doc_name=normalized_doc_name,
             force_rebuild=True,

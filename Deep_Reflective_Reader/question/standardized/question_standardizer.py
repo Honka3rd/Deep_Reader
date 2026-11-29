@@ -1,8 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from llm.llm_provider import LLMProvider
+
 from question.model_output import parse_model_object
 
 from language.language_code import LanguageCode, LanguageCodeResolver
 from question.standardized.standardized_question import StandardizedQuestion
-from llm.llm_provider import LLMProvider
 
 class QuestionStandardizer:
     """Detect and align question language to document language."""

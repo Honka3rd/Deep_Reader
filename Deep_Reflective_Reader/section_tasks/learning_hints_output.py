@@ -11,14 +11,9 @@ from language.language_profile_registry import LanguageProfileRegistry
 from language.language_proficiency_registry import LanguageProficiencyRegistry
 from language.language_script_registry import LanguageScriptRegistry
 from section_tasks.interaction_output_language import validate_output_language
+from section_tasks.learning_errors import LearningHintsError
 from shared.learning_results import VocabularyHint
 from shared.learning_source import SourceSpan, require, text_value
-
-
-class LearningHintsError(ValueError):
-    def __init__(self, code, *, outcome_known=True):
-        self.code, self.outcome_known = code, outcome_known
-        super().__init__(code)
 
 
 def _unique(pairs):
