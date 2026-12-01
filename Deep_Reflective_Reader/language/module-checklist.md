@@ -126,3 +126,11 @@ No coding task should be considered complete unless the corresponding module che
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+- [ ] PREP-RELIABILITY: Preparation language detection: one attempt.
+  Implemented detector single-attempt port; real SDK + mock transport covers timeout,
+  valid responses and unknown output without guessing a language. Combined selection
+  44 passed / pytest 2.59s / wall 3.43s / exit 0; no live provider acceptance.
+  Evidence: /tmp/deep-reader-prepare-fix-20261201-w5aUHr/.
+  Pending external review and deployment; configured timeout unchanged.
+  Timestamp: 2026-12-01

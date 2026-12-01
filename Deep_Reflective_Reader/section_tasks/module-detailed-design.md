@@ -2680,3 +2680,33 @@ Full original output and scoped diff: /tmp/deep-reader-edge-c-20261129/.
 Only stored-summary and modern summary response validation receive the fixed503;
 shared helper and legacy error behavior remain outside this correction. Pending
 external review; no persistence, full startup or deployment approval.
+
+
+## Preparation semantic scoring without redundant requests (2026-12-01, planned repair)
+
+Preserve hard-kind priority, top-k selection, per-section/window budget consumption, terminal normalization and all source text. Skip remote scoring only when the chosen hard-kind winner is provably invariant for every score in the formal scorer bounds (or is the only eligible candidate). Otherwise execute original scoring. Preserve ambiguous comparisons and negative weights. Batch embedding failure must not fan out into per-snippet retries; invalid/missing vectors use existing optional-scoring failure handling, not invented semantic evidence. Compare actual book text offline against the unpruned path with identical fixed external embeddings.
+
+Evidence motivating repair: /tmp/deep-reader-pipeline-20261201-eD86jb/diagnosis.md. New evidence will distinguish controlled regressions from live-provider and deployment acceptance. No deployment, source-data writes or environment changes in this unit.
+
+Implemented: hard-kind order is shared with selection; optional scorer bounds are
+queried only to prove a strict winning margin. Exact ties and unknown bounds still
+score. The original top-k budget reservation is consumed even when remote scoring
+is skipped, preserving later-window eligibility. No split-policy/version changes.
+Batch errors no longer trigger per-snippet retries; the formal resolver's existing
+optional-scoring fallback remains covered, including an ambiguous window failure.
+
+Final bounded preparation selection: 44 passed (20 new + 24 existing), pytest 2.59s,
+wall 3.43s, exit 0, one existing warning. Separately, a protected copy of the supplied
+Madame Bovary TXT (SHA-256
+`0c90228bd5eda79be9a16706e961b3b50ee2cf58720e4e7466741761e3780f33`)
+was processed with formal common parsing/progressive splitting, given `en`, and
+fixed local embeddings: 36 sections, 425 complete TaskUnit dictionaries identical
+between unpruned and optimized paths; embedding batches 136 → 10, singles 0 → 0.
+Source/hierarchy unchanged; total offline command 2.9907s. This does not measure live
+network latency, embedding quality, real language detection or database writes.
+
+Preserved evidence includes initial test fixture correction (terminal normalization
+includes following whitespace: cut 101, not 100), and a comparison-harness constructor
+keyword correction; neither required a product behavior relaxation. Initial timeout
+transport/fanout failures and all intermediate logs remain in
+`/tmp/deep-reader-prepare-fix-20261201-w5aUHr/`. Pending external review/deployment.

@@ -393,3 +393,20 @@ special-token handling configuration and failure fallback; no live API evaluatio
 2. If target content exceeds model capability or configured budget, orchestration should use compact semantic context rather than forcing oversized prompts. **[Maintainer-Provided] + [Future Direction]**
 3. The LLM provider should remain a completion/capability boundary. It should not own reading target resolution, prompt business wording, artifact persistence, permission policy, or quiz count defaults. **[Code-Confirmed] + [Future Direction]**
 4. Interaction artifacts should record the effective model/capability context used by upper layers where available, but provider metadata itself must not become parser or hierarchy authority. **[From HLD] + [Future Direction]**
+
+
+## Preparation single-attempt completion (2026-12-01, planned repair)
+
+Expose complete_text_once using existing once-with-budget implementation. Keep ordinary completion behavior, model selection, output reserve and completion admission unchanged. Test SDK attempts/close and detector propagation without network or real waits.
+
+Evidence motivating repair: /tmp/deep-reader-pipeline-20261201-eD86jb/diagnosis.md. New evidence will distinguish controlled regressions from live-provider and deployment acceptance. No deployment, source-data writes or environment changes in this unit.
+
+Implemented `complete_text_once` delegates to the existing single-attempt SDK
+adapter; ordinary consumers retain their original retry settings. The base port's
+compatibility method invokes legacy providers once; only adapters implementing the
+no-retry transport can guarantee one external attempt. The production OpenAI path is
+covered with the actual SDK and `httpx.MockTransport`, including timeout propagation,
+client close, unchanged model/output budget/ordinary retries, and both API modes.
+Combined preparation selection: 44 passed, pytest 2.59s / wall 3.43s, exit 0; no live
+model or network/deployment acceptance. Logs in
+`/tmp/deep-reader-prepare-fix-20261201-w5aUHr/`; pending external review.

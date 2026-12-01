@@ -125,7 +125,7 @@ Return only one short language code from this list: {supported_codes}.
 Document:
 {text[:4000]}
 """
-        result = self.llm_provider.complete_text(prompt)
+        result = self.llm_provider.complete_text_once(prompt)
         normalized = LanguageProfileRegistry.normalize_detector_output(result)
         if normalized == LanguageCode.UNKNOWN:
             print(

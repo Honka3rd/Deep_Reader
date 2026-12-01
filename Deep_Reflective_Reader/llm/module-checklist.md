@@ -128,3 +128,11 @@ No coding task should be considered complete unless the corresponding module che
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+- [ ] PREP-RELIABILITY: Preparation single-attempt completion.
+  Implemented narrow operation reusing the existing no-retry SDK adapter; ordinary
+  completion policy unchanged. Combined selection 44 passed / pytest 2.59s /
+  wall 3.43s / exit 0, including SDK timeout/client cleanup and both API modes.
+  Evidence: /tmp/deep-reader-prepare-fix-20261201-w5aUHr/.
+  Pending external review; no live network/model or deployment acceptance.
+  Timestamp: 2026-12-01

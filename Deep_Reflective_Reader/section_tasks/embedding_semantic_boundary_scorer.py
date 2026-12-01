@@ -32,6 +32,12 @@ class EmbeddingSemanticBoundaryScorer(SemanticBoundaryScorer):
         self.embedding_batch_size = max(1, int(embedding_batch_size))
         self._embedding_cache: "OrderedDict[str, np.ndarray]" = OrderedDict()
 
+    def score_bounds(self) -> tuple[float, float]:
+        """Cosines are clamped to [-1, 1]: (1-context)-continuity is in [-1, 3]."""
+        if not np.isfinite(self.score_weight):
+            raise ValueError("invalid_semantic_score_weight")
+        return tuple(sorted((-self.score_weight, 3.0 * self.score_weight)))
+
     def score_boundary(
         self,
         *,
@@ -188,13 +194,11 @@ class EmbeddingSemanticBoundaryScorer(SemanticBoundaryScorer):
 
         for start in range(0, len(missing_texts), self.embedding_batch_size):
             chunk = missing_texts[start:start + self.embedding_batch_size]
-            try:
-                vectors = embedder.get_text_embedding_batch(chunk)
-            except Exception:
-                for snippet in chunk:
-                    self._embedding_for_text(snippet)
-                continue
-
+            # A failed batch is not permission to retry each snippet separately.
+            # The resolver owns the existing optional-scoring fallback.
+            vectors = embedder.get_text_embedding_batch(chunk)
+            if len(vectors) != len(chunk):
+                raise ValueError("invalid_embedding_batch_length")
             for snippet, vector in zip(chunk, vectors):
                 normalized = self._normalize_vector(vector)
                 self._embedding_cache[snippet] = normalized
@@ -211,6 +215,8 @@ class EmbeddingSemanticBoundaryScorer(SemanticBoundaryScorer):
         if left_vector.shape[0] != right_vector.shape[0]:
             return 0.0
         similarity = float(np.dot(left_vector, right_vector))
+        if not np.isfinite(similarity):
+            raise ValueError("invalid_embedding_similarity")
         if similarity < -1.0:
             return -1.0
         if similarity > 1.0:

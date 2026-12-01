@@ -257,6 +257,10 @@ Returns:
         """Return current model static capability metadata."""
         return self.model_capabilities
 
+    def complete_text_once(self, prompt: str) -> str:
+        """Bound preparation detection to the existing single-attempt transport."""
+        return self.complete_text_once_with_output_budget(prompt, self.get_default_output_budget())
+
     def complete_text_once_with_output_budget(self, prompt: str, output_tokens: int) -> str:
         """One paid attempt after durable dispatch; no SDK or adapter retries.
 

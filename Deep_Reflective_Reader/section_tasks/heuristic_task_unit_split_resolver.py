@@ -1,3 +1,4 @@
+import math
 import re
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -481,6 +482,8 @@ class HeuristicTaskUnitSplitResolver(AbstractTaskUnitSplitResolver):
             text=text,
             candidate_indices=candidate_indices,
             heuristic_scores=heuristic_scores,
+            boundary_kind_by_index=candidate_map,
+            ideal_cut=ideal_cut,
             semantic_context=semantic_context,
             semantic_top_k_candidates=semantic_top_k_candidates,
         )
@@ -548,6 +551,57 @@ class HeuristicTaskUnitSplitResolver(AbstractTaskUnitSplitResolver):
             )
         return candidates
 
+    def _boundary_kind_priority(self) -> tuple[BoundaryKind, ...]:
+        if self.split_mode == TaskUnitSplitMode.SEMANTIC_SAFE:
+            return (
+                BoundaryKind.PARAGRAPH_END,
+                BoundaryKind.SENTENCE_END,
+                BoundaryKind.STRONG_PUNCT,
+                BoundaryKind.CLAUSE_END,
+            )
+        else:
+            return (
+                BoundaryKind.SENTENCE_END,
+                BoundaryKind.STRONG_PUNCT,
+                BoundaryKind.CLAUSE_END,
+                BoundaryKind.PARAGRAPH_END,
+            )
+
+    def _semantic_winner_is_fixed(
+        self,
+        *,
+        candidate_indices: list[int],
+        boundary_kind_by_index: dict[int, BoundaryKind],
+        heuristic_scores: dict[int, float],
+        rerank_indices: list[int],
+        ideal_cut: int,
+    ) -> bool:
+        """Skip only when every permitted semantic score yields the same hard-kind cut."""
+        eligible = []
+        for kind in self._boundary_kind_priority():
+            eligible = [i for i in candidate_indices if boundary_kind_by_index[i] == kind]
+            if eligible:
+                break
+        if len(eligible) <= 1:
+            return True
+        bounds = getattr(self.semantic_boundary_scorer, "score_bounds", None)
+        if not callable(bounds):
+            return False
+        try:
+            low, high = bounds()
+            if not (math.isfinite(low) and math.isfinite(high) and low <= 0 <= high):
+                return False
+        except (TypeError, ValueError):
+            return False
+        winner = max(eligible, key=lambda i: (heuristic_scores[i], -abs(i - ideal_cut)))
+        selected = set(rerank_indices)
+        worst_winner = heuristic_scores[winner] + (low if winner in selected else 0)
+        # Strict inequality deliberately leaves exact ties to original scoring.
+        return all(
+            worst_winner > heuristic_scores[i] + (high if i in selected else 0)
+            for i in eligible if i != winner
+        )
+
     def _apply_hard_boundary_policy(
         self,
         *,
@@ -559,20 +613,7 @@ class HeuristicTaskUnitSplitResolver(AbstractTaskUnitSplitResolver):
         semantic_context: _SemanticRerankContext | None,
     ) -> int:
         """Apply mode-specific priority to avoid mid-sentence boundary selection."""
-        if self.split_mode == TaskUnitSplitMode.SEMANTIC_SAFE:
-            kind_priority = (
-                BoundaryKind.PARAGRAPH_END,
-                BoundaryKind.SENTENCE_END,
-                BoundaryKind.STRONG_PUNCT,
-                BoundaryKind.CLAUSE_END,
-            )
-        else:
-            kind_priority = (
-                BoundaryKind.SENTENCE_END,
-                BoundaryKind.STRONG_PUNCT,
-                BoundaryKind.CLAUSE_END,
-                BoundaryKind.PARAGRAPH_END,
-            )
+        kind_priority = self._boundary_kind_priority()
 
         for kind in kind_priority:
             typed = [candidate for candidate in candidates if candidate.kind == kind]
@@ -655,6 +696,8 @@ class HeuristicTaskUnitSplitResolver(AbstractTaskUnitSplitResolver):
         text: str,
         candidate_indices: list[int],
         heuristic_scores: dict[int, float],
+        boundary_kind_by_index: dict[int, BoundaryKind],
+        ideal_cut: int,
         semantic_context: _SemanticRerankContext | None,
         semantic_top_k_candidates: int,
     ) -> dict[int, float]:
@@ -684,6 +727,15 @@ class HeuristicTaskUnitSplitResolver(AbstractTaskUnitSplitResolver):
 
         rerank_indices = ranked_by_heuristic[:rerank_cap]
         semantic_context.remaining_section_budget -= rerank_cap
+        # Preserve the original reservation so later windows have identical budgets.
+        if self._semantic_winner_is_fixed(
+            candidate_indices=candidate_indices,
+            boundary_kind_by_index=boundary_kind_by_index,
+            heuristic_scores=heuristic_scores,
+            rerank_indices=rerank_indices,
+            ideal_cut=ideal_cut,
+        ):
+            return {}
         semantic_context.semantic_windows_reranked += 1
 
         try:

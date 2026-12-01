@@ -4672,3 +4672,23 @@ counts/times must not be added to outer ones. All owned outputs and symlink/cont
 directory removed; global/Node caches untouched. No 52-suite/browser/backend rerun.
 Evidence: /tmp/deep-reader-ui-f03-followup-20261201/verification.log and changes.patch.
 External red and first delivery logs remain unchanged. Pending external review.
+
+
+## Library preferences require reader readiness (2026-12-01, planned repair)
+
+Visible rows only read/open book preferences when current readiness permits opening the canonical reader. Pending/not-prepared/stale/unknown rows display a preparation-required status, not a default mode or a retrying missing-document request. Abort/fence the existing observation when eligibility changes. Keep backend canonical-existence guard unchanged. Use limited pure and mounted mock controls; no deployed-backend changes.
+
+Evidence motivating repair: /tmp/deep-reader-pipeline-20261201-eD86jb/diagnosis.md. New evidence will distinguish controlled regressions from live-provider and deployment acceptance. No deployment, source-data writes or environment changes in this unit.
+
+Implementation/validation: `ReadingModeLabel` and the reading-mode action now use
+the existing `canOpenDocument` readiness predicate; no new preparation policy or
+backend bypass. The existing hook abort/generation checks remain unchanged.
+`scripts/preparation-readiness-browser.html` is an opt-in StrictMode/App fixture,
+with fixed management/preference JSON and all other fetches rejected. Mounted
+checks observed zero preference reads for not_prepared/building/failed, one after
+ready, and a held second read ignored after readiness became failed. Six management
+reads, two intentional preference reads, zero unexpected requests/errors; the page
+was closed afterwards. This is controlled UI evidence, not real preparation.
+Typecheck exit 0 (wall 2.07s); build exit 0 (wall 2.68s, existing chunk-size warning).
+Evidence: `/tmp/deep-reader-prepare-fix-20261201-w5aUHr/`.
+No mobile/keyboard/full-App or deployed-backend acceptance is claimed. Pending review.

@@ -619,11 +619,15 @@ export function FileManagementView({
                           <Stack className="file-management-reading-mode" alignItems="start" sx={{ minWidth: 110 }}>
                             <Button className="file-management-reading-mode-action" size="small"
                               autoFocus={readingSettings.returnFocus === item.docName}
-                              disabled={operationPending || renaming || deleting || item.preparationStatus === "building"}
-                              onClick={() => readingSettings.openBook(item.docName, getDocumentManagementTitle(item))}>
+                              disabled={operationPending || renaming || deleting || !canOpenDocument(item.docName)}
+                              onClick={() => {
+                                if (canOpenDocument(item.docName)) {
+                                  readingSettings.openBook(item.docName, getDocumentManagementTitle(item));
+                                }
+                              }}>
                               Reading mode
                             </Button>
-                            <ReadingModeLabel doc={item.docName} active={open && !loading} read={readMode} />
+                            <ReadingModeLabel doc={item.docName} active={open && !loading} ready={canOpenDocument(item.docName)} read={readMode} />
                           </Stack>
                           <Button
                             className="file-management-open-action"

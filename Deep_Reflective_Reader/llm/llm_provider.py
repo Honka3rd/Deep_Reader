@@ -18,6 +18,14 @@ class LLMProvider(ABC):
         """Ordinary completion allowance; None retains legacy configured budgeting."""
         return None
 
+    def complete_text_once(self, prompt: str) -> str:
+        """One invocation for legacy providers; transport adapters must disable retries.
+
+        OpenAI overrides this with its request-local no-retry SDK operation.
+        This default retains non-network/custom provider compatibility.
+        """
+        return self.complete_text(prompt)
+
     def count_input_tokens(self, text: str) -> int | None:
         """Optional local count; None requests conservative budgeting fallback."""
         return None

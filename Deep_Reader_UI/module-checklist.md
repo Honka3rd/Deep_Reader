@@ -1179,3 +1179,11 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
   real mode checks; external red retained. Evidence:
   /tmp/deep-reader-ui-f03-followup-20261201/. Pending external review.
   Timestamp: 2026-12-01
+
+- [ ] PREP-RELIABILITY: Library preferences require reader readiness.
+  Implemented readiness gating with existing abort/fencing. StrictMode mock Library
+  checks passed for not_prepared/building/failed/ready and ignored late response;
+  zero unexpected requests. Typecheck/build exit 0 (wall 2.07s/2.68s respectively).
+  Evidence: /tmp/deep-reader-prepare-fix-20261201-w5aUHr/.
+  Pending external review; no real backend/deployment acceptance.
+  Timestamp: 2026-12-01

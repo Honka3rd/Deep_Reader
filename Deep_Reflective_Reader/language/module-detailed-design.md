@@ -197,3 +197,20 @@ P：產品自定義 beginner、elementary、intermediate、advanced、proficient
 ## 13. Suggested Next Documentation Improvements
 
 1. 補各 registry consumer matrix。
+
+
+## Preparation language detection: one attempt (2026-12-01, planned repair)
+
+Add a narrow complete_text_once provider operation; OpenAI delegates to its existing request-local max_retries=0 path with unchanged model/budget/timeout/envelope validation. Detector uses it. No guessed language, transport retry or longer timeout. Other ordinary completion consumers retain their policy. Legacy provider base compatibility makes one invocation; production guarantee is tested against the real SDK with mock HTTP transport.
+
+Evidence motivating repair: /tmp/deep-reader-pipeline-20261201-eD86jb/diagnosis.md. New evidence will distinguish controlled regressions from live-provider and deployment acceptance. No deployment, source-data writes or environment changes in this unit.
+
+Implemented in the detector and provider port. Final bounded selection:
+`scripts/python_local.sh -m pytest -q --durations=5 Deep_Reflective_Reader/scripts/tests/test_preparation_reliability.py Deep_Reflective_Reader/scripts/tests/test_preparation_api.py`
+returned 44 passed (20 new reliability cases + 24 preparation cases), pytest 2.59s,
+wall 3.43s, exit 0, no skips/xfails; one existing dependency warning. Actual SDK with
+mock HTTP transport proves one timeout attempt/client close and valid Responses/Chat
+language handling; unknown output remains unknown. No live provider was invoked.
+The existing configured timeout is unchanged; one attempt is not a guarantee of a
+successful network call or an overall 60-second deadline. The running backend image
+has not been rebuilt. Evidence: `/tmp/deep-reader-prepare-fix-20261201-w5aUHr/`.

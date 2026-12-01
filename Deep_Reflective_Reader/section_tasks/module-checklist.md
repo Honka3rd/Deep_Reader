@@ -728,3 +728,12 @@ delivery, not evidence that these new PDF fragmentation cases work.
   Evidence: red2 failed/1 passed; green35 passed,exit0,pytest0.87s,wall1.23s;
   zero skip/xfail. /tmp/deep-reader-edge-c-20261129/.
   Timestamp: 2026-11-29
+
+- [ ] PREP-RELIABILITY: Preparation semantic scoring without redundant requests.
+  Implemented invariant-winner pruning with original top-k budgets; batch failures
+  do not fan out. Combined selection 44 passed / pytest 2.59s / wall 3.43s / exit 0.
+  Offline supplied-book comparison: 425 identical units, 136 → 10 embedding batches,
+  source unchanged; fixed embeddings and given language, not live preparation.
+  Evidence: /tmp/deep-reader-prepare-fix-20261201-w5aUHr/; initial failures preserved.
+  Pending external review and deployment; no persistence/network performance claim.
+  Timestamp: 2026-12-01
