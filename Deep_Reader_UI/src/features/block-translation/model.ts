@@ -15,6 +15,9 @@ export function profileFrom(data: TranslationReadResponse): string | null {
   return data.default_source_language && data.language_codes.includes(data.default_source_language)
     ? data.default_source_language : null;
 }
+export function nativeTranslationTarget(codes: string[], from: string | null, native: string | null): string | null {
+  return native && native !== from && codes.includes(native) ? native : null;
+}
 export function validLanguages(codes: string[], from: string | null, to: string | null) {
   return Boolean(from && to && from !== to && codes.includes(from) && codes.includes(to));
 }

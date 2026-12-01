@@ -824,8 +824,13 @@ Add Translate only to the normal content-block interactive menu, not parent-leve
 or source-review repair menus. Open a titled MUI Dialog/Modal with searchable
 Autocomplete controls labelled Translate from/to. From uses the server's existing
 profile language; missing/unknown leaves it empty, requiring selection. To is required
-and empty on a fresh open; re-entry may prefill an unresolved command's language pair
-for retry. No locale/profile default is invented for To.
+and a new language-selection session reads the saved workspace native language through
+ReadingPreferencesService.workspace. Preselect it only when included in the translation
+read catalog and distinct from the current From. Null/unsupported/same-language or
+failed preference reads leave manual selection available. No locale or profile language
+is invented for To. Unresolved command languages take priority over this default;
+manual selection or explicit clearing cannot be overwritten by a late workspace read.
+Historical rule (2026-10-26, superseded 2026-12-01): fresh To was always empty.
 Both inputs are selection-only, not freeSolo, searchable by language name or code.
 Options come from backend registry codes, never an independent frontend allowlist.
 Disable submit while identity/options/selections are missing or a submit is active.
@@ -4692,3 +4697,68 @@ was closed afterwards. This is controlled UI evidence, not real preparation.
 Typecheck exit 0 (wall 2.07s); build exit 0 (wall 2.68s, existing chunk-size warning).
 Evidence: `/tmp/deep-reader-prepare-fix-20261201-w5aUHr/`.
 No mobile/keyboard/full-App or deployed-backend acceptance is claimed. Pending review.
+
+## Saved workspace native language for block translation (2026-12-01)
+
+Implemented, pending exact-SHA external review: connect only the ordinary block-translation language session to the existing
+read-only workspace port. Each Translate/Add translation session owns one fresh
+workspace read, concurrent with its saved-translation read; the latter remains usable
+without waiting for preferences. View saved translations alone does not need preferences.
+The typed service validates the workspace DTO; settings drafts are never consulted.
+Reopen/remount reads again rather than keeping another authoritative preference cache.
+
+The translation controller owns abort, session generation, target/source identity and
+manual-choice precedence. Unconfirmed commands retain their language pair/mutation ID.
+Changing From retains the existing equal-language clearing rule and protects the user's
+choice from late defaults. Close, switch and unmount suppress stale preference results.
+No automatic generation, preference writes, polling, backend/schema or App ownership
+change. Read failures keep manual translation and saved-result reuse working.
+
+Acceptance planned: isolated StrictMode real hook/view/typed services with fixed JSON;
+saved zh/en source, latest confirmed save/reopen/remount, unsaved/cancel/failed save,
+null/unsupported/equal source, late manual/clear/source choice, close/book/block/unmount,
+unconfirmed mutation and saved reuse, failed preferences. Preserve independent expected
+values and zero external network calls; run bounded keyboard/select checks, UI type/build.
+New local review SHA requires external approval before deployment; no paid translation.
+
+### TRUI-NATIVE-01 limited verification
+
+Initial mounted red: saved workspace zh plus profile source en still produced To=null.
+After the controller change, 9 isolated StrictMode scenario groups pass (22.9 ms of
+fixture execution; not browser/tool wall time). They execute the real translation and
+settings hooks plus typed services with fixed JSON; only the HTTP boundary is replaced.
+The external response stub resolves JSON without browser stream scheduling so React act
+can drain it deterministically. It does not implement eligibility, CAS, language policy
+or command replay. Two fixture setup issues (workspace owner and stream scheduling),
+and fixture-only missing DTO fields, were corrected without changing product assertions.
+
+Fresh CommonJS compilation plus standard node:test: 4 new pure/adapter controls and
+12 existing reading-settings methods pass, 16/16, zero failed/skipped/cancelled/todo;
+121.093125 ms native / 0.169 s process. Project noEmit (2.092 s), strict fixture typecheck
+(1.328 s), and npm run build (0.939 s) exit 0; existing large-bundle warning remains.
+The actual MUI dialog preselects Chinese from English, supports keyboard French selection,
+explicit clear disables submit, Escape closes and reopening rereads zh, with zero generation.
+Desktop screenshot inspected. A requested 390px capture was produced but the browser image
+was scaled/partial; no reliable narrow-layout or real-device acceptance is claimed.
+HMR warnings during fixture/source editing are retained; final checks used full page reload.
+
+Reproduction from Deep_Reader_UI (existing Node/TypeScript, no installation):
+
+```sh
+build_dir=$(mktemp -d)
+node node_modules/typescript/bin/tsc --target ES2022 --module commonjs --moduleResolution node --jsx react-jsx --esModuleInterop --skipLibCheck --strict --rootDir src --outDir "$build_dir" src/features/block-translation/model.ts src/features/reading-settings/model.ts
+TRANSLATION_DEFAULT_BUILD_DIR="$build_dir" READING_SETTINGS_BUILD_DIR="$build_dir" node --test --test-concurrency=1 scripts/test-translation-default.mjs scripts/test-reading-settings.mjs
+node node_modules/typescript/bin/tsc --noEmit
+node node_modules/typescript/bin/tsc --noEmit --strict --skipLibCheck --jsx react-jsx --target ES2022 --module ESNext --moduleResolution Bundler --esModuleInterop --resolveJsonModule scripts/translation-default-browser.tsx
+npm run build
+node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5178 --strictPort
+```
+
+The build directory must be new; CommonJS output must not inherit a type:module parent
+(the verification wrote its own package.json with type:commonjs). The mounted opt-in page
+is `/scripts/translation-default-browser.html`; click Run mounted checks, then use the
+real Translate fixture block controls. All fetch calls are intercepted, unknown routes
+fail immediately, no user preference or model is touched. This fixture is not part of a
+full aggregate. Evidence: `/tmp/deep-reader-translation-default-20261201/`.
+No backend/schema/App/view change; preparation fixes and deployed real-book data remain
+untouched. Mock confirmation is not real DB persistence or translation-quality evidence.

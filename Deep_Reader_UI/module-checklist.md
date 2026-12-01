@@ -200,7 +200,7 @@ Backend 6/6 is tracked by its owners, not counted as UI completion.
 - [x] TRUI-08: Add block Translate menu action and searchable language Modal.
   Depends on: TRUI-07. Acceptance: Normal block menu only; profile-default From, required To, selection-only searchable combos from registry codes, disabled invalid submit, Cancel and View translations. Stable classes/labels and existing MUI/notification conventions; no parent-level/review-menu leakage.
   Evidence required: Defaults, search by name/code, arbitrary text rejection, empty/unknown language, loading/failure/cancel, keyboard/focus and desktop/mobile fit.
-  Evidence: Normal block menu owns Translate/View translations; MUI Autocomplete is selection-only with backend profile defaults and no To default. Real App checks reject free-form input, exercise cancel and capture fitted Modal screenshots at 1280/390; parent/review menus are unchanged.
+  Historical evidence (2026-10-26): Normal block menu owns Translate/View translations; MUI Autocomplete is selection-only with backend profile defaults and no To default. The fresh-To rule is superseded by TRUI-NATIVE-01 below; historical execution evidence remains unchanged. Real App checks reject free-form input, exercise cancel and capture fitted Modal screenshots at 1280/390; parent/review menus are unchanged.
   Distinct-language correction: To excludes From; changing From clears a conflicting To. Controller/model/DTO guards block equal-code submission before saved reuse or HTTP. Mounted controller tests and actual MUI recovery tests at 1280/390 pass, including disabled submission and restored options; npm run check passes.
   Timestamp: 2026-10-26
 - [x] TRUI-09: Implement request ownership and lifecycle-safe result delivery.
@@ -1186,4 +1186,11 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
   zero unexpected requests. Typecheck/build exit 0 (wall 2.07s/2.68s respectively).
   Evidence: /tmp/deep-reader-prepare-fix-20261201-w5aUHr/.
   Pending external review; no real backend/deployment acceptance.
+  Timestamp: 2026-12-01
+
+## Saved native language translation default (2026-12-01)
+
+- [ ] TRUI-NATIVE-01: Preselect a valid saved workspace native language in new ordinary Translate/Add translation sessions.
+  Scope: real typed workspace read; preserve From, unresolved commands, manual choices, saved reuse and abort/session/target guards. No draft-as-default, persistence cache or automatic generation.
+  Evidence: original mounted To=null red; 9/9 StrictMode fixed-JSON hook/service scenario groups green (22.9 ms), including actual settings save versus cancelled/failed/unknown drafts, late-reply/manual/unconfirmed-command priority and saved reuse. New 4 + existing settings 12 pure/adapter methods pass (121.093125 ms native); noEmit, fixture types and build exit 0. Desktop MUI keyboard/select/clear/Escape/reopen checks preserve zero generation. Narrow capture is inconclusive; no real-device/backend/model/persistence acceptance. Evidence directory /tmp/deep-reader-translation-default-20261201. Pending exact-SHA external review.
   Timestamp: 2026-12-01

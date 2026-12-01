@@ -1,15 +1,17 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { translationService, type TranslationGenerateRequest, type TranslationReadResponse } from "../../services/TranslationService";
+import { readingPreferencesService, type ReadingPreferencesService } from "../../services/ReadingPreferencesService";
 import type { ReadingRefresh } from "../../services/ReadingContentService";
 import type { AppNotificationState } from "../../shared/components/AppNotification";
 import type { ReaderContentBlock } from "../reader-content/model";
 import { useInlineTranslations } from "./useInlineTranslations";
-import { blockSourceIdentity, profileFrom, replaceSaved, savedTranslation, translationCommandKey, translationKey, validLanguages, targetLanguages,
+import { blockSourceIdentity, profileFrom, nativeTranslationTarget, replaceSaved, savedTranslation, translationCommandKey, translationKey, validLanguages, targetLanguages,
   type TranslationSelection, type TranslationStatus, type TranslationSurface } from "./model";
 
 const silent: AppNotificationState = { open: false, message: "", severity: "info" };
-export function useBlockTranslation({ docName, scopeKey, blocks, service = translationService }: {
+export function useBlockTranslation({ docName, scopeKey, blocks, service = translationService, preferences = readingPreferencesService }: {
   docName: string; scopeKey: string; blocks: ReaderContentBlock[]; service?: typeof translationService;
+  preferences?: Pick<ReadingPreferencesService, "workspace">;
 }) {
   const [selection, setSelection] = useState<TranslationSelection | null>(null);
   const [surface, setSurface] = useState<TranslationSurface>(null);
@@ -28,9 +30,10 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
   // Unknown HTTP outcomes retain their idempotency identity until a saved read reconciles them.
   const uncertain = useRef(new Map<string, { command: TranslationGenerateRequest; hash: string }>());
   const previousScope = useRef(scopeKey);
+  const languageChoice = useRef<{ from: string | null; protected: boolean } | null>(null);
   const inline = useInlineTranslations(docName, JSON.stringify([docName, scopeKey]), blocks, service);
 
-  function cancel() { ++generation.current; request.current?.abort(); request.current = null; busy.current = false; }
+  function cancel() { ++generation.current; request.current?.abort(); request.current = null; busy.current = false; languageChoice.current = null; }
   function close() {
     cancel(); selected.current = null; setSelection(null); setSurface(null); setStatus("idle");
     setData(null); setFrom(null); setTo(null); setNotification(silent); setFocusLanguage(null);
@@ -70,6 +73,23 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
     setData(null); setFrom(null); setTo(null); setFocusLanguage(retainedFocus); setNotification(silent);
     const controller = new AbortController(); request.current = controller;
     const id = generation.current;
+    const choice = { from: null as string | null, protected: false };
+    languageChoice.current = choice;
+    let readData: TranslationReadResponse | null = null;
+    let native: string | null = null;
+    function applyNative() {
+      if (currentRequest(target, id, controller) && readData && !choice.protected) {
+        setTo(nativeTranslationTarget(readData.language_codes, choice.from, native));
+      }
+    }
+    // Saved-only views remain independent of workspace preferences. A slow/failed
+    // preference read must not block saved translations or manual language input.
+    if (nextSurface === "languages") {
+      void preferences.workspace(controller.signal).then(workspace => {
+        native = workspace.native_language;
+        applyNative();
+      }).catch(() => { /* No guessed default; manual selection remains available. */ });
+    }
     try {
       const next = await service.read(target, controller.signal);
       if (!currentRequest(target, id, controller)) return;
@@ -82,9 +102,11 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
       }
       const nextFrom = unresolved?.source_language ?? profileFrom(next);
       const nextTo = unresolved?.target_language ?? null;
+      readData = next; choice.from = nextFrom; choice.protected = Boolean(unresolved);
       inline.reconcile(target, next.translations);
       setData(next); setFrom(nextFrom);
       setTo(nextTo === nextFrom ? null : nextTo); setStatus("ready");
+      applyNative();
       const nextFocus = savedTranslation(next, retainedFocus)?.target_language ?? null;
       setFocusLanguage(nextFocus); inline.focus(target, nextFocus);
       if (unresolved) notify("The earlier translation is unconfirmed. Retry it or choose different languages.", "warning");
@@ -178,8 +200,14 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
     targetLanguageCodes: targetLanguages(data?.language_codes ?? [], from),
     canSubmit: status === "ready" && Boolean(data) && from !== to
       && (Boolean(savedTranslation(data, to)) || validLanguages(data?.language_codes ?? [], from, to)),
-    setFrom: (value: string | null) => { setFrom(value); setTo(current => current === value ? null : current); },
-    setTo: (value: string | null) => setTo(value === from ? null : value),
+    setFrom: (value: string | null) => {
+      if (languageChoice.current) { languageChoice.current.from = value; languageChoice.current.protected = true; }
+      setFrom(value); setTo(current => current === value ? null : current);
+    },
+    setTo: (value: string | null) => {
+      if (languageChoice.current) languageChoice.current.protected = true;
+      setTo(value === from ? null : value);
+    },
     open, close, invalidate, submit,
     dismissNotification: () => setNotification(silent),
     retry: () => { if (selected.current) void read(selected.current, surface ?? "saved",
