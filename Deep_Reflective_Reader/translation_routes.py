@@ -12,6 +12,7 @@ from api_schemas import (
     ReadingInteractionTargetResponse, TranslationInteractionEnvelope, TranslationInteractionErrorResponse,
     TranslationInteractionPayload, TranslationInteractionRequest, TranslationInteractionResponse,
     TranslationReadRequest, TranslationReadResponse,
+    TranslationStatusRequest, TranslationStatusResponse,
 )
 from app.translation_action import TranslationAction
 from section_tasks.translation_contracts import TranslationError
@@ -31,6 +32,7 @@ _ERROR_STATUS = {
     "translation_service_unavailable": 503,
     "translation_outcome_unconfirmed": 503,
     "translation_mutation_conflict": 409, "translation_history_limit": 409,
+    "translation_retry_conflict": 409,
 }
 
 
@@ -88,7 +90,12 @@ def generate_translation(request: TranslationInteractionRequest,
                          service: Annotated[TranslationAction, Depends(get_translation_action)]):
     result = service.generate(doc_name=request.doc_name, content_block_id=request.content_block_id,
                               target_language=request.target_language,
-                              source_language=request.source_language, mutation_id=request.mutation_id)
+                              source_language=request.source_language, mutation_id=request.mutation_id,
+                              **({"retry_operation_id": request.retry_operation_id,
+                                  "acknowledge_possible_duplicate_cost": request.acknowledge_possible_duplicate_cost,
+                                  "expected_content_hash": request.expected_content_hash,
+                                  "expected_reading_revision": request.expected_reading_revision}
+                                 if request.retry_operation_id is not None else {}))
     target = result.target
     return TranslationInteractionResponse(
         envelope=TranslationInteractionEnvelope(
@@ -99,3 +106,10 @@ def generate_translation(request: TranslationInteractionRequest,
         payload=TranslationInteractionPayload(source_language=result.translation.source_language,
             target_language=result.translation.target_language, translated_text=result.translation.translated_text),
         record=result.record)
+
+
+@router.post("/documents/reading-interactions/translate/status", response_model=TranslationStatusResponse)
+def translation_status(request: TranslationStatusRequest,
+                       service: Annotated[TranslationAction, Depends(get_translation_action)]):
+    result = service.status(**request.model_dump())
+    return {**result, "target": _target(request.doc_name, result["target"])}

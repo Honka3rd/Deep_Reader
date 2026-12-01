@@ -1761,12 +1761,11 @@ class TranslationReadRequest(BaseModel):
         return self
 
 
-class TranslationInteractionRequest(TranslationReadRequest):
+class TranslationStatusRequest(TranslationReadRequest):
     target_language: str = Field(..., strict=True, max_length=32,
                                  description="Required registered language code, e.g. en or zh.")
     source_language: str | None = Field(None, strict=True, max_length=32,
         description="Translate from. Omitted/null uses the existing document profile language.")
-    mutation_id: str | None = Field(None, strict=True, min_length=1, max_length=100, pattern=r".*\S.*")
 
     @model_validator(mode="after")
     def _validate_languages(self):
@@ -1774,6 +1773,27 @@ class TranslationInteractionRequest(TranslationReadRequest):
         self.target_language = interactive_language(self.target_language, field="target_language")
         if self.source_language is not None:
             self.source_language = interactive_language(self.source_language, field="source_language")
+        return self
+
+
+class TranslationInteractionRequest(TranslationStatusRequest):
+    mutation_id: str | None = Field(None, strict=True, min_length=1, max_length=100, pattern=r".*\S.*")
+    retry_operation_id: str | None = Field(None, strict=True, min_length=1, max_length=255)
+    acknowledge_possible_duplicate_cost: bool = Field(False, strict=True)
+    expected_content_hash: str | None = Field(None, strict=True, min_length=1)
+    expected_reading_revision: int | None = Field(None, strict=True, ge=0)
+
+    @model_validator(mode="after")
+    def _retry_bundle(self):
+        if self.retry_operation_id is not None:
+            if (not self.retry_operation_id.strip() or not self.mutation_id
+                    or not self.source_language or not self.acknowledge_possible_duplicate_cost
+                    or not self.expected_content_hash or self.expected_reading_revision is None
+                    or 'translation:' + self.mutation_id == self.retry_operation_id):
+                raise ValueError('translation_retry_invalid')
+        elif (self.acknowledge_possible_duplicate_cost or self.expected_content_hash is not None
+              or self.expected_reading_revision is not None):
+            raise ValueError('translation_retry_invalid')
         return self
 
 
@@ -1813,6 +1833,34 @@ class TranslationReadResponse(BaseModel):
     effective_content_hash: str
     reading_revision: int = Field(ge=0)
     translations: list[TranslationSavedRecord]
+
+
+class TranslationStatusResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target: ReadingInteractionTargetResponse
+    source_language: str
+    target_language: str
+    effective_content_hash: str
+    reading_revision: int = Field(ge=0)
+    state: Literal['missing', 'ready', 'claimed', 'running', 'partial', 'unknown', 'failed', 'stale']
+    operation_id: str | None
+    outcome_uncertain: bool
+    retry_allowed: bool
+    record: TranslationSavedRecord | None
+
+    @model_validator(mode="after")
+    def _coherent(self):
+        if self.retry_allowed != (self.state in ('unknown', 'failed') and self.operation_id is not None):
+            raise ValueError('translation_status_invalid')
+        if (self.state == 'ready') != (self.record is not None):
+            raise ValueError('translation_status_invalid')
+        if self.state not in ('ready', 'missing') and not self.operation_id:
+            raise ValueError('translation_status_invalid')
+        if self.record and (self.record.source_language != self.source_language
+                or self.record.target_language != self.target_language
+                or self.record.effective_content_hash != self.effective_content_hash):
+            raise ValueError('translation_status_invalid')
+        return self
 
 
 class TranslationInteractionPayload(BaseModel):

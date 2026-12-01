@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { translationService, type TranslationGenerateRequest, type TranslationReadResponse } from "../../services/TranslationService";
+import { translationService, type TranslationGenerateRequest, type TranslationReadResponse, type TranslationOperationStatus } from "../../services/TranslationService";
 import { readingPreferencesService, type ReadingPreferencesService } from "../../services/ReadingPreferencesService";
 import type { ReadingRefresh } from "../../services/ReadingContentService";
 import type { AppNotificationState } from "../../shared/components/AppNotification";
@@ -21,6 +21,8 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
   const [to, setTo] = useState<string | null>(null);
   const [focusLanguage, setFocusLanguage] = useState<string | null>(null);
   const [notification, setNotification] = useState(silent);
+  const [recovery, setRecovery] = useState<TranslationOperationStatus | null>(null);
+  const [retryConsent, setRetryConsent] = useState(false);
   const selected = useRef<TranslationSelection | null>(null);
   const request = useRef<AbortController | null>(null);
   const generation = useRef(0);
@@ -37,6 +39,7 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
   function close() {
     cancel(); selected.current = null; setSelection(null); setSurface(null); setStatus("idle");
     setData(null); setFrom(null); setTo(null); setNotification(silent); setFocusLanguage(null);
+    setRecovery(null); setRetryConsent(false);
     if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true });
   }
   useLayoutEffect(() => {
@@ -71,6 +74,7 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
     cancel();
     selected.current = target; setSelection(target); setSurface(nextSurface); setStatus("loading");
     setData(null); setFrom(null); setTo(null); setFocusLanguage(retainedFocus); setNotification(silent);
+    setRecovery(null); setRetryConsent(false);
     const controller = new AbortController(); request.current = controller;
     const id = generation.current;
     const choice = { from: null as string | null, protected: false };
@@ -121,7 +125,37 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
     void read({ doc_name: docName, content_block_id: block.block_id, sourceIdentity: blockSourceIdentity(block) },
       mode === "translate" ? "languages" : "saved");
   }
-  async function submit() {
+  async function checkOperation() {
+    const target = selected.current;
+    if (!target || !data || busy.current || !validLanguages(data.language_codes, from, to)) return null;
+    busy.current = true; request.current?.abort();
+    const id = ++generation.current, controller = new AbortController(); request.current = controller;
+    setSurface("recovery"); setStatus("loading"); setRetryConsent(false); setRecovery(null); setNotification(silent);
+    try {
+      const result = await service.status({doc_name:target.doc_name,content_block_id:target.content_block_id,
+        source_language:from!,target_language:to!},controller.signal);
+      if (!currentRequest(target,id,controller)) return null;
+      if (result.effective_content_hash !== data.effective_content_hash || result.reading_revision !== data.reading_revision
+        || result.target.document_id !== data.target.document_id) throw new Error("The source changed. Close and reopen Translate.");
+      setStatus("ready"); setRecovery(result);
+      if (result.record) {
+        clearUncertain(target,result.target_language);
+        const records = replaceSaved(data.translations,result.record);
+        setData({...data,translations:records}); inline.reconcile(target,records);
+        setFocusLanguage(result.target_language); inline.focus(target,result.target_language);
+        setSurface("saved"); setRecovery(null);
+      } else if (result.state === "missing") {
+        setSurface("languages"); setRecovery(null);
+      }
+      return result;
+    } catch (error) {
+      if (currentRequest(target,id,controller)) {
+        setStatus("failed"); notify(error instanceof Error ? error.message : "Translation status could not be checked.","error","Check result");
+      }
+      return null;
+    } finally { if (currentRequest(target,id,controller)) busy.current = false; }
+  }
+  async function submit(confirmedRetry = false) {
     const target = selected.current;
     if (!target || !data || status !== "ready" || busy.current || (from && from === to)) return;
     const saved = savedTranslation(data, to);
@@ -132,10 +166,22 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
       return;
     }
     if (!validLanguages(data.language_codes, from, to)) return;
+    const approved = recovery;
+    if (confirmedRetry) {
+      if (!approved?.retry_allowed || !approved.operation_id || !retryConsent
+        || approved.source_language !== from || approved.target_language !== to) return;
+    } else {
+      const current = await checkOperation();
+      if (!current || current.state !== "missing" || selected.current !== target) return;
+    }
     const key = translationCommandKey(target, from!, to!), pending = uncertain.current.get(key);
     busy.current = true;
-    const command = pending?.command ?? { doc_name: target.doc_name, content_block_id: target.content_block_id,
-      source_language: from!, target_language: to!, mutation_id: crypto.randomUUID() };
+    const retryFields = confirmedRetry && approved ? {retry_operation_id:approved.operation_id!,
+      acknowledge_possible_duplicate_cost:true, expected_content_hash:approved.effective_content_hash,
+      expected_reading_revision:approved.reading_revision} : {};
+    const reusable = pending && (!confirmedRetry || pending.command.retry_operation_id === approved?.operation_id);
+    const command = (reusable ? pending.command : undefined) ?? { doc_name: target.doc_name, content_block_id: target.content_block_id,
+      source_language: from!, target_language: to!, mutation_id: crypto.randomUUID(), ...retryFields };
     uncertain.current.set(key, { command, hash: data.effective_content_hash });
     request.current?.abort();
     const id = ++generation.current, controller = new AbortController(); request.current = controller;
@@ -156,6 +202,7 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
         return;
       }
       clearUncertain(target, result.record.target_language);
+      setRecovery(null); setRetryConsent(false);
       const nextRecords = replaceSaved(data.translations, result.record);
       inline.reconcile(target, nextRecords);
       setData({ ...data, translations: nextRecords });
@@ -167,7 +214,7 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
       if (!currentRequest(target, id, controller)) return;
       if (error instanceof Error && error.name === "TranslationRequestRejected") uncertain.current.delete(key);
       setStatus("failed");
-      notify(error instanceof Error ? error.message : "Translation could not be confirmed. Please retry.", "error", "Try again");
+      notify(error instanceof Error ? error.message : "Translation could not be confirmed. Check the original result.", "error", "Check result");
     } finally {
       if (currentRequest(target, id, controller)) busy.current = false;
     }
@@ -182,6 +229,7 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
     }
   }
   return { selection, surface, status, data, from, to, focusLanguage, notification,
+    recovery, retryConsent, setRetryConsent, checkOperation, confirmRetry: () => submit(true),
     getInlineTranslations: inline.recordsFor,
     getInlineTranslationState: (block: ReaderContentBlock) => ({ records: inline.recordsFor(block),
       status: inline.statusFor(block), onRetry: () => inline.retry(block),
@@ -214,7 +262,7 @@ export function useBlockTranslation({ docName, scopeKey, blocks, service = trans
       surface === "saved" ? focusLanguage : null); },
     add: () => { if (selected.current) void read(selected.current, "languages"); },
     notificationAction: () => { if (status === "generating") close();
-      else if (selected.current) void read(selected.current, "languages"); },
+      else if (selected.current) void checkOperation(); },
   };
 }
 export type BlockTranslationController = ReturnType<typeof useBlockTranslation>;

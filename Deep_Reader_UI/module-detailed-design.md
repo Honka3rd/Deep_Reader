@@ -820,6 +820,37 @@ backend data/test-books/persisted-translation/20261026T113558Z-5d5c71b0.
 
 ### Interaction
 
+Recovery correction (2026-12-01, implemented; external review pending): before generating a missing language
+pair, query formal translate/status. A current unknown/failed operation opens a
+dedicated recovery dialog; running/claimed/partial only offer Check result and
+Cancel. Unknown retry requires an explicit checkbox acknowledging possible duplicate
+charges and a separately labelled Retry translation action. Bind consent to the
+server operation, language pair and source revision/hash; mint one new retry ID,
+retain it across unknown acknowledgments, and never automatically dispatch.
+Check result reads only; saved success is adopted without generation. Fresh page
+sessions also discover durable unknown work instead of relying on the local map.
+Cancel, source/target changes and unmount abort/fence status replies; late status
+cannot reopen a closed dialog. Existing native-language default, language guards,
+saved reuse and inline ownership remain unchanged. This supersedes the historical
+unknown-outcome same-ID-only Try again UI, not the safe server replay semantics.
+
+Limited evidence: four new typed-adapter controls plus four native-default controls
+passed 8/8 (final named adapter entry: Node 114.937458 ms; process 0.29s). A fresh isolated StrictMode fixture
+using the actual hook/view/service passed eight recovery scenarios (1162.2 ms);
+the original native-default fixture passed all nine scenarios (35.9 ms), with only
+a fixed missing-status port added for its simulated pre-acceptance transport loss.
+Actual MUI controls confirmed disabled retry without consent, Space to consent,
+Enter to issue exactly one source-bound mock retry and display the saved Unicode
+result. No real API/provider was contacted. Full build/typecheck and strict fixture
+typecheck passed. HMR emitted one duplicate-createRoot warning during fixture
+editing; the recorded final runs follow a reload. The older opt-in recovery
+browser script retains its original assertions, with a missing-status fixture and
+Check result selectors updated for the new read-only recovery action; syntax checked,
+not rerun as a browser suite. Its pre-acceptance transport-loss scenario is distinct
+from the new durable-unknown fixture. Narrow/mobile and live-network
+recovery remain unverified. Evidence and exact commands:
+`/tmp/deep-reader-translation-recovery-20261201/report.md`.
+
 Add Translate only to the normal content-block interactive menu, not parent-level
 or source-review repair menus. Open a titled MUI Dialog/Modal with searchable
 Autocomplete controls labelled Translate from/to. From uses the server's existing

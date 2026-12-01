@@ -32,6 +32,31 @@ export function BlockTranslationView({ controller: c }: { controller: BlockTrans
     : c.status === "failed" ? <Stack className="translation-failed" spacing={1}>
       <Typography>Translations unavailable.</Typography><Button startIcon={<RefreshIcon />} onClick={c.retry}>Retry</Button></Stack> : null;
   return <Box className="block-translation-feature">
+    <Dialog className="translation-recovery-dialog" open={c.surface === "recovery"} onClose={c.close}
+      fullWidth maxWidth="sm" aria-labelledby="translation-recovery-title">
+      <DialogTitle id="translation-recovery-title">Check translation result</DialogTitle>
+      <DialogContent sx={{overflowY:"auto"}}>
+        {loading ? <Typography role="status">Checking the saved result…</Typography> :
+          <Stack spacing={2}>
+            <Typography>{c.recovery?.state === "unknown"
+              ? "The earlier request timed out or lost its response. Its result and charge could not be confirmed."
+              : c.recovery?.state === "failed" ? "The earlier translation failed. No new translation has been requested."
+              : c.recovery?.state === "stale" ? "The original source changed. Close and reopen Translate."
+              : c.recovery ? "The original translation is still pending. Check its result without starting another request."
+              : "The result could not be checked. Try Check result again; no new translation will be started."}</Typography>
+            {c.recovery?.retry_allowed && <FormControlLabel className="translation-retry-consent"
+              control={<Checkbox checked={c.retryConsent} onChange={(_,checked)=>c.setRetryConsent(checked)} />}
+              label="I understand retrying may cause an additional model charge." />}
+          </Stack>}
+      </DialogContent>
+      <DialogActions sx={{flexWrap:"wrap",gap:1}}>
+        <Button onClick={c.close}>Cancel</Button>
+        <Button disabled={loading} onClick={()=>void c.checkOperation()}>Check result</Button>
+        {c.recovery?.retry_allowed && <Button variant="contained" disabled={loading || !c.retryConsent || c.status !== "ready"}
+          onClick={()=>void c.confirmRetry()}>Retry translation</Button>}
+      </DialogActions>
+      {notification}
+    </Dialog>
     <Dialog className="translation-language-dialog" open={c.surface === "languages"} onClose={c.close}
       fullWidth maxWidth="sm" aria-labelledby="translation-language-title">
       <DialogTitle id="translation-language-title">Translate block</DialogTitle>

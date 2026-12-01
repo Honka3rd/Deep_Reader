@@ -47,6 +47,10 @@ window.fetch=async(input,init)=>{
   if(holdTranslation){holdTranslation=false;await hold('translation');}return reply(value);
  }
  if(path==='/api/documents/reading-interactions/translate/generate'&&init?.method==='POST'&&allowGenerate)return reply({detail:'unknown-fixture-result'},503);
+ if(path==='/api/documents/reading-interactions/translate/status'&&init?.method==='POST')return reply({
+  target:{doc_name:body.doc_name,document_id:body.doc_name,target_type:'content_block',target_id:body.content_block_id,content_block_id:body.content_block_id},
+  source_language:body.source_language,target_language:body.target_language,effective_content_hash:'fixed-hash',reading_revision:7,
+  state:'missing',operation_id:null,outcome_uncertain:false,retry_allowed:false,record:null});
  violations.push(`Forbidden external request: ${path}`);throw Error(violations.at(-1));
 };
 const count=(suffix:string,method='GET')=>calls.filter(x=>x.path.endsWith(suffix)&&x.method===method).length;

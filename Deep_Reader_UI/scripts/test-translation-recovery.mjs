@@ -18,6 +18,14 @@ try {
       effective_content_hash: "hash", reading_revision: 1, translations: [...records] });
     await page.route("**/api/**", async route => {
       const path = new URL(route.request().url()).pathname;
+      if (path.endsWith("/translate/status")) {
+        if (failRead) { failRead = false; return route.fulfill({ status: 503, json: { detail: "translation_service_unavailable" } }); }
+        const pair = route.request().postDataJSON();
+        // This older fixture models transport loss before durable acceptance.
+        return route.fulfill({ json: { target, source_language: pair.source_language,
+          target_language: pair.target_language, effective_content_hash: "hash", reading_revision: 1,
+          state: "missing", operation_id: null, outcome_uncertain: false, retry_allowed: false, record: null } });
+      }
       if (path.endsWith("/translate/read")) {
         if (failRead) { failRead = false; return route.fulfill({ status: 503, json: { detail: "unavailable" } }); }
         return route.fulfill({ json: snapshot() });
@@ -66,7 +74,7 @@ try {
     };
     const submit = () => page.locator(".translation-submit").click();
     const recover = async () => {
-      await page.getByRole("button", { name: "Try again", exact: true }).click();
+      await page.getByRole("button", { name: "Check result", exact: true }).click();
       await ready();
     };
     await page.evaluate(() => window.translationRecovery.open());
@@ -101,10 +109,11 @@ try {
     assert.notEqual(writes[0].mutation_id, writes[1].mutation_id, "A definite rejection releases the old command");
     const uncertainId = writes[1].mutation_id;
     failRead = true;
-    await page.getByRole("button", { name: "Try again", exact: true }).click();
-    await page.locator(".translation-language-dialog .translation-failed").waitFor();
-    assert.equal(await page.getByRole("combobox", { name: "Translate to" }).isDisabled(), true);
-    await page.getByRole("button", { name: "Retry", exact: true }).click();
+    await page.getByRole("button", { name: "Check result", exact: true }).click();
+    await page.locator("#translation-recovery-title").waitFor();
+    assert.equal(await page.getByRole("combobox", { name: "Translate to" }).count(), 0);
+    assert.equal(writes.length, 2, "A failed status check must not dispatch");
+    await page.getByRole("button", { name: "Check result", exact: true }).click();
     await ready();
     assert.equal(writes.length, 2);
     await choose("from", "German (de)");

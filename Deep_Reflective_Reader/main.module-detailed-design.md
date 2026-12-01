@@ -138,6 +138,20 @@ and checks exact bytes/SHA-256; no OCR, paid LLM or production books are mutated
 
 ## Shared sentence translation (2026-11-09)
 
+Recovery addition (2026-12-01, implemented; external review pending): POST translate/status accepts the existing
+block/language selection, returns exact target/source revision/hash, safe operation
+state/handle and optional saved record, with no-store. It is strictly read-only.
+Generate gains an all-or-none explicit retry bundle: retry_operation_id,
+acknowledge_possible_duplicate_cost=true, expected_content_hash and
+expected_reading_revision, with an explicit new mutation_id. Invalid bundles are 422;
+changed source or retry identity is 409; storage/status failures remain safe 503.
+Unknown still means 503 translation_outcome_unconfirmed, not proof of a failed or
+successful charge. No automatic retry, polling or changes to learning routes.
+The existing main registration consumes this same translation router; no separate
+test endpoint or main bootstrap is used. Complete status/generate JSON, no-store,
+invalid consent, changed source/operation, safe read failure and replay are covered
+by the 26-case bounded run documented in app; external exact-SHA review pending.
+
 Ordinary translate/read and translate/generate retain their existing request and
 successful response schemas. Saved records can be read-only aggregates of canonical
 aligned results; persisted means the aligned result was durably committed, not that

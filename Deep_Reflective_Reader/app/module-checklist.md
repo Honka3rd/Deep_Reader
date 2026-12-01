@@ -496,3 +496,7 @@ Existing preparation language-cache tasks are not duplicated.
   Prior failure output retained; zero skip/xfail. Memory/API scope only; no
   broader module, real storage/model or deployment acceptance. B/C not started.
   Timestamp: 2026-11-29
+# Ordinary translation recovery (2026-12-01)
+
+- [ ] TR-RECOVERY-01: Source-bound read-only operation discovery and explicit consented retry through existing generation policy; preserve old unknown evidence, stable retry command and exact-key saved reuse. 16 new recovery cases + 10 adjacent cases pass (pytest 0.75s / wall 1.12s); external review pending. No real provider retry or persistence acceptance.
+  Timestamp: 2026-12-01

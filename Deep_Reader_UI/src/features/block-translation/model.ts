@@ -1,7 +1,7 @@
 import type { TranslationReadResponse, TranslationSavedRecord, TranslationTarget } from "../../services/TranslationService";
 import type { ReaderContentBlock } from "../reader-content/model";
 
-export type TranslationSurface = "languages" | "saved" | null;
+export type TranslationSurface = "languages" | "saved" | "recovery" | null;
 export type TranslationStatus = "idle" | "loading" | "ready" | "generating" | "failed";
 export interface TranslationSelection extends TranslationTarget { sourceIdentity: string }
 export function blockSourceIdentity(block: ReaderContentBlock) {

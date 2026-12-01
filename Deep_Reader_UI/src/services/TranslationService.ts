@@ -25,6 +25,22 @@ export interface TranslationGenerateRequest extends TranslationTarget {
   target_language: string;
   source_language?: string;
   mutation_id?: string;
+  retry_operation_id?: string;
+  acknowledge_possible_duplicate_cost?: boolean;
+  expected_content_hash?: string;
+  expected_reading_revision?: number;
+}
+export interface TranslationOperationStatus {
+  target: ReadingInteractionTargetResponse;
+  source_language: string;
+  target_language: string;
+  effective_content_hash: string;
+  reading_revision: number;
+  state: "missing" | "ready" | "claimed" | "running" | "partial" | "unknown" | "failed" | "stale";
+  operation_id: string | null;
+  outcome_uncertain: boolean;
+  retry_allowed: boolean;
+  record: TranslationSavedRecord | null;
 }
 export interface TranslationGenerateResponse {
   envelope: {
@@ -63,6 +79,34 @@ function assertRecord(record: TranslationSavedRecord) {
 export class TranslationService {
   constructor(private readonly client = new RestClient()) {}
 
+  async status(request: TranslationGenerateRequest, signal?: AbortSignal): Promise<TranslationOperationStatus> {
+    assertIdentity(request);
+    if (!nonempty(request.source_language) || !nonempty(request.target_language)
+      || request.source_language === request.target_language) throw invalid();
+    const result = await this.client.requestJsonWithStatus<TranslationOperationStatus>(
+      "/documents/reading-interactions/translate/status", { method: "POST", signal, cache: "no-store",
+        body: JSON.stringify({doc_name: request.doc_name, content_block_id: request.content_block_id,
+          source_language: request.source_language, target_language: request.target_language}) });
+    if (!result.ok || !result.payload) throw new Error("Translation status could not be checked. No new translation was requested.");
+    const data = result.payload;
+    assertTarget(request, data.target);
+    if (data.source_language !== request.source_language || data.target_language !== request.target_language
+      || !nonempty(data.effective_content_hash) || !revision(data.reading_revision)
+      || !["missing","ready","claimed","running","partial","unknown","failed","stale"].includes(data.state)
+      || typeof data.outcome_uncertain !== "boolean" || typeof data.retry_allowed !== "boolean"
+      || !(data.operation_id === null || nonempty(data.operation_id))
+      || (data.state !== "ready" && data.state !== "missing" && !data.operation_id)
+      || data.retry_allowed !== (["unknown","failed"].includes(data.state) && data.operation_id !== null)
+      || (data.state === "ready") !== (data.record !== null)
+      || (data.state === "unknown" && !data.outcome_uncertain)) throw invalid();
+    if (data.record) {
+      assertRecord(data.record);
+      if (data.record.source_language !== data.source_language || data.record.target_language !== data.target_language
+        || data.record.effective_content_hash !== data.effective_content_hash) throw invalid();
+    }
+    return data;
+  }
+
   async read(target: TranslationTarget, signal?: AbortSignal): Promise<TranslationReadResponse> {
     assertIdentity(target);
     const result = await this.client.requestJsonWithStatus<TranslationReadResponse>(
@@ -94,11 +138,21 @@ export class TranslationService {
     if (request.source_language === request.target_language) {
       throw new TranslationRequestRejected("Choose a target language different from the source language.");
     }
+    if (request.retry_operation_id !== undefined) {
+      if (!nonempty(request.retry_operation_id) || !nonempty(request.mutation_id)
+        || request.retry_operation_id === `translation:${request.mutation_id}`
+        || request.acknowledge_possible_duplicate_cost !== true || !nonempty(request.expected_content_hash)
+        || !revision(request.expected_reading_revision)) throw invalid();
+    } else if (request.acknowledge_possible_duplicate_cost || request.expected_content_hash !== undefined
+      || request.expected_reading_revision !== undefined) throw invalid();
     const result = await this.client.requestJsonWithStatus<TranslationGenerateResponse>(
       "/documents/reading-interactions/translate/generate", { method: "POST", signal,
         body: JSON.stringify({ doc_name: request.doc_name, content_block_id: request.content_block_id,
           target_language: request.target_language, ...(request.source_language ? { source_language: request.source_language } : {}),
-          ...(request.mutation_id ? { mutation_id: request.mutation_id } : {}) }) });
+          ...(request.mutation_id ? { mutation_id: request.mutation_id } : {}),
+          ...(request.retry_operation_id ? {retry_operation_id:request.retry_operation_id,
+            acknowledge_possible_duplicate_cost:request.acknowledge_possible_duplicate_cost,
+            expected_content_hash:request.expected_content_hash, expected_reading_revision:request.expected_reading_revision} : {}) }) });
     if (!result.ok) {
       const detail = (result.payload as unknown as { detail?: unknown } | null)?.detail;
       const providerRejected = result.status === 502

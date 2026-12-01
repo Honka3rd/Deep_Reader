@@ -1194,3 +1194,7 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
   Scope: real typed workspace read; preserve From, unresolved commands, manual choices, saved reuse and abort/session/target guards. No draft-as-default, persistence cache or automatic generation.
   Evidence: original mounted To=null red; 9/9 StrictMode fixed-JSON hook/service scenario groups green (22.9 ms), including actual settings save versus cancelled/failed/unknown drafts, late-reply/manual/unconfirmed-command priority and saved reuse. New 4 + existing settings 12 pure/adapter methods pass (121.093125 ms native); noEmit, fixture types and build exit 0. Desktop MUI keyboard/select/clear/Escape/reopen checks preserve zero generation. Narrow capture is inconclusive; no real-device/backend/model/persistence acceptance. Evidence directory /tmp/deep-reader-translation-default-20261201. Pending exact-SHA external review.
   Timestamp: 2026-12-01
+# Ordinary translation recovery (2026-12-01)
+
+- [ ] TRUI-RECOVERY-01: Explicit read/check and duplicate-cost retry confirmation, durable unknown discovery, single-flight stable command, late-response fencing and saved-success adoption. Preserve native defaults and no implicit generation. 8/8 pure adapter/default tests, 8/8 mounted recovery scenarios and 9/9 native-default regressions pass; type/build pass. Keyboard consent and saved mock result verified. External review pending; no live paid retry, narrow/mobile or real storage acceptance.
+  Timestamp: 2026-12-01

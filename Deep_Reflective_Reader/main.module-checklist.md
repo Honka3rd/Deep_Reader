@@ -356,3 +356,7 @@ No coding task should be considered complete unless the corresponding module che
   Evidence: red2 failed/1 passed; green35 passed,exit0,pytest0.87s,wall1.23s;
   zero skip/xfail. /tmp/deep-reader-edge-c-20261129/.
   Timestamp: 2026-11-29
+# Ordinary translation recovery transport (2026-12-01)
+
+- [ ] TR-RECOVERY-API-01: Formal status DTO and all-or-none retry request; fixed safe errors, no-store, source/identity rejection before dispatch. Limited memory API validation: 26/26 pass, including full JSON and zero-dispatch controls. External exact-SHA review pending; no deployment or real storage acceptance.
+  Timestamp: 2026-12-01

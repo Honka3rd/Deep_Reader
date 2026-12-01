@@ -429,6 +429,34 @@ exercise journal, repository, each move, receipt and acknowledgement boundaries.
 
 ## Shared sentence translation (2026-11-09)
 
+### Ordinary unknown-outcome recovery (2026-12-01, implemented; external review pending)
+
+The live network timeout left a durable unknown operation. Replaying its command
+correctly avoids duplicate billing, but the ordinary API/UI lacked an explicit
+recovery path. Preserve that evidence and the existing learning policy.
+Add a read-only current language-pair status query: resolve canonical source,
+validate the exact key and current operation slot, return saved output or a safe
+state; never reconcile, expire, claim or dispatch during this read.
+Explicit retry binds the original operation, current content hash/revision and
+language pair; it requires a NEW mutation ID and duplicate-cost acknowledgment.
+Validate these before preparation, reuse existing GenerationCommand retry and
+repository policy/validator, and compare the complete retry command on replay.
+Never clear unknown state or infer failure from a network timeout. Existing
+ordinary calls and known-failure recovery remain compatible. No persistence or
+worker policy changes; memory-port tests cannot establish real transaction safety.
+TranslationAction keeps annotation-only repository/profile/generator imports under
+TYPE_CHECKING and imports the same LearningTranslationError from its lightweight
+definition. No generator implementation or default runtime wiring changed.
+
+Limited evidence: formal router/action/SharedTranslation/LearningService and
+LearningRepositoryBehavior with cloned memory contexts: 16 recovery cases plus
+10 existing-operation regressions, 26 passed in 0.75s (wall 1.12s), exit 0.
+The memory context executes the real claim/write policy; fixed worker handoff
+commits validated aligned output through that policy, without executor/provider.
+Original missing-status 404 and fixture/comparison mistakes remain in
+`/tmp/deep-reader-translation-recovery-20261201/`; no live retry, real storage
+transaction, provider availability or billing reconciliation is certified.
+
 Ordinary TranslationAction now delegates production generation to SharedTranslation,
 using the existing learning runtime, aligned generator and canonical repository.
 Its internal translation-purpose binding has zero preference revisions and keeps

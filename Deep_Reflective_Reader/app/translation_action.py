@@ -1,20 +1,23 @@
 """Block/profile orchestration; model work never holds a repository transaction."""
+from __future__ import annotations
 
 from dataclasses import dataclass
 from uuid import uuid4
+from typing import TYPE_CHECKING
 
 from config.faiss_storage_config import FaissStorageConfig
-from document_structure.document_artifact_repository import DocumentArtifactRepository
-from profile.document_profile_store import DocumentProfileStore
+if TYPE_CHECKING:
+    from document_structure.document_artifact_repository import DocumentArtifactRepository
+    from profile.document_profile_store import DocumentProfileStore
+    from section_tasks.translation_service import TranslationService
 from section_tasks.reading_target_resolver import ResolvedReadingTarget
 from section_tasks.translation_contracts import TranslationError, TranslationResult, ensure_distinct_translation_languages
 from section_tasks.translation_records import (
     commit_translation, interactive_language, replay_record, translation_command,
     translation_languages, translation_snapshot,
 )
-from section_tasks.translation_service import TranslationService
 from section_tasks.translation_prompt import TRANSLATION_PROMPT_VERSION
-from section_tasks.learning_translation_service import LearningTranslationError
+from section_tasks.learning_errors import LearningTranslationError
 from shared.learning_source import LearningContractError
 
 
@@ -45,19 +48,27 @@ class TranslationAction:
                 if self._shared_factory is not None else self._shared_instance)
 
     def generate(self, *, doc_name: str, content_block_id: str, target_language: str,
-                 source_language: str | None = None, mutation_id: str | None = None) -> TranslationActionResult:
+                 source_language: str | None = None, mutation_id: str | None = None,
+                 retry_operation_id: str | None = None, acknowledge_possible_duplicate_cost: bool = False,
+                 expected_content_hash: str | None = None, expected_reading_revision: int | None = None) -> TranslationActionResult:
         shared = self._shared
         if shared is not None:
             try:
                 return shared.generate(doc_name=doc_name, content_block_id=content_block_id,
-                    target_language=target_language, source_language=source_language, mutation_id=mutation_id)
+                    target_language=target_language, source_language=source_language, mutation_id=mutation_id,
+                    retry_operation_id=retry_operation_id, acknowledge_possible_duplicate_cost=acknowledge_possible_duplicate_cost,
+                    expected_content_hash=expected_content_hash, expected_reading_revision=expected_reading_revision)
             except LearningTranslationError as error:
                 code = error.code.replace('learning_translation_', 'translation_')
                 raise TranslationError(code) from None
             except LearningContractError as error:
-                code = 'translation_source_changed' if str(error) in (
-                    'learning_source_changed', 'learning_block_missing', 'learning_binding_stale') else 'translation_service_unavailable'
+                code = ('translation_source_changed' if str(error) in (
+                    'learning_source_changed', 'learning_block_missing', 'learning_binding_stale') else
+                    'translation_retry_conflict' if str(error) in ('learning_retry_target_invalid', 'learning_command_conflict')
+                    else 'translation_service_unavailable')
                 raise TranslationError(code) from None
+        if retry_operation_id is not None or acknowledge_possible_duplicate_cost or expected_content_hash is not None or expected_reading_revision is not None:
+            raise TranslationError('translation_service_unavailable')
         target_language = interactive_language(target_language, field="target_language")
         snapshot = translation_snapshot(self._repository.load_document(doc_name), content_block_id)
         if source_language is not None:
@@ -102,6 +113,16 @@ class TranslationAction:
         result = TranslationResult(record["source_language"], record["target_language"],
                                    record["status"], record["translated_text"])
         return TranslationActionResult(snapshot.target, result, snapshot.content_hash, record)
+
+    def status(self, **selection):
+        shared = self._shared
+        if shared is None:
+            raise TranslationError('translation_service_unavailable')
+        try:
+            return shared.status(**selection)
+        except LearningContractError as error:
+            raise TranslationError('translation_source_changed' if str(error) in (
+                'learning_source_changed', 'learning_block_missing') else 'translation_service_unavailable') from None
 
     def _default_language(self, doc_name):
         try:
