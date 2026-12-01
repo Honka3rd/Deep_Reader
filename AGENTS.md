@@ -6,13 +6,37 @@ This repository is the persistent engineering memory for Deep Reader.
 
 Agents must treat markdown files as controlled project memory, not casual notes.
 
+## Single Codex branch policy
+
+The only authorized Codex development branch for this repository is
+`codex/deep-reader`. Reuse it for every task, fix, review round and continuation.
+`main` remains the default branch; it is not an Agent implementation target.
+
+- Before editing or committing, verify the actual checkout, branch, HEAD and
+  existing changes. If the branch is missing, detached or different, preserve the
+  workspace and report the mismatch; do not invent a replacement branch or switch
+  branches automatically. Read-only investigation may continue.
+- Do not create task/fix/review/backup branches, rename or delete branches, create
+  worktrees/isolated checkouts, or rewrite branch history without the user's
+  explicit authorization for that specific Git operation. A coding task, review
+  finding, interruption or parallel work is not such authorization.
+- Keep authorized commits on `codex/deep-reader`. Before an authorized push,
+  verify the intended remote and target `codex/deep-reader` explicitly; an old
+  upstream configuration does not authorize publishing to a historical branch.
+- Do not merge into `main`, force-push, or delete remote branches as routine
+  delivery. A user-directed consolidation is a scoped exception, not ongoing
+  permission to create or reorganize branches.
+
+This policy supersedes older instructions to create an appropriate task branch.
+Effective: 2026-12-01.
+
 ## Delivery workflow
 
 For implementation delivery, follow [.codex/workflow.md](.codex/workflow.md).
 It defines the prompt-driven prototype: scope and clarification, documentation
 before implementation, tested units with developer confirmation before the next
 unit of a large task, local review commit, external quality-review/fix loop, then
-Docker rebuild, deployment acceptance and verified remote task-branch push.
+Docker rebuild, deployment acceptance and verified remote dedicated-branch push.
 
 External review must explicitly approve the latest candidate SHA before Docker
 work. Self-validation is not external approval. Subsequent changes return to the
@@ -27,7 +51,7 @@ not override architecture contracts, Markdown ownership or read-only skill limit
 
 Use `scripts/commit_review.sh --message-file <file>` for authorized local review
 commits after explicit staging. After exact-SHA approval, use
-`scripts/start_local_dev.sh --backend-only` for Docker rebuilds; do not recreate
+`scripts/start_local_dev.sh --build --backend-only` for Docker rebuilds; do not recreate
 its startup sequence in temporary scripts. See the workflow for isolation, data
 preservation and acceptance requirements. Neither script bypasses review gates.
 

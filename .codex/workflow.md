@@ -17,6 +17,16 @@ at their requested deliverable after appropriate validation. Editing this workfl
 does not itself authorize a commit, deployment or push. Read-only skills remain
 read-only; their completion returns control to the authorized task.
 
+## Permanent Codex branch
+
+All Codex work uses the existing `codex/deep-reader` branch, as required by
+[AGENTS.md](../AGENTS.md). This workflow grants no authority to create, rename,
+delete or switch branches, create worktrees/isolated checkouts, or rewrite history.
+Such operations require the user's explicit, operation-specific instruction.
+If the actual checkout is on another branch or detached, preserve it and report
+the mismatch before edits or commits. Do not create a branch as a workaround.
+`main` is preserved. Per-task branches are no longer part of this workflow.
+
 ## 1. Understand the request and route ownership
 
 1. Read applicable AGENTS instructions. Use the request, paths and focused read-only
@@ -31,8 +41,9 @@ read-only; their completion returns control to the authorized task.
    for the developer's answer. Do not answer on their behalf or proceed with work
    dependent on an unresolved decision. If the request is clear, continue without
    a mandatory interview or a separate routing approval.
-5. Inspect the branch and working tree. Record the task's base commit, intended
-   change scope and pre-existing changes before edits; do not absorb unrelated work.
+5. Verify the checkout is on `codex/deep-reader` and inspect the working tree.
+   Record the task's base commit, intended change scope and pre-existing changes
+   before edits; do not absorb unrelated work.
 
 ## 2. Define implementation units
 
@@ -85,9 +96,9 @@ the external-review stage; this is distinct from the next-unit confirmation gate
    only attributable changes. Preserve pre-existing work. If mixed changes cannot
    be separated reliably, resolve the scope with the developer before committing.
    Check for secrets, unintended data and generated artifacts.
-2. Create a local review commit on the task branch; do not push yet. Detect the
-   actual branch and remote instead of using a historical hardcoded branch. Use or
-   create an appropriate task branch without resetting existing work. Do not amend
+2. Create a local review commit on the existing `codex/deep-reader` branch; do not
+   push yet. Verify the actual branch and intended remote. Never create a new
+   task/fix/review branch or reset existing work. Do not amend
    or rewrite earlier review commits; fixes receive new commits.
    After explicit staging and diff inspection, use
    `scripts/commit_review.sh --message-file <file>`. Write the exact commit message
@@ -117,15 +128,17 @@ the external-review stage; this is distinct from the next-unit confirmation gate
 
 ## 6. Rebuild the local Docker runtime
 
-Run `scripts/start_local_dev.sh --backend-only` from the approved checkout to rebuild
-Docker through the existing environment loader, reviewed migrations, health waits
-and connectivity check. This preserves an already running host UI; omit
+Run `scripts/start_local_dev.sh --build --backend-only` from the approved checkout to rebuild
+Docker through the existing environment loader, mode-specific reviewed migrations
+and health waits. Ordinary starts without `--build` reuse installed images and do
+not probe the model network. This preserves an already running host UI; omit
 `--backend-only` only when also starting the UI. Do not copy this sequence into
 ad hoc Compose commands or temporary deployment scripts. Read-only inspection,
 backups and acceptance probes may use separate commands.
 
 Confirm that build inputs match the approved revision, including no untracked
-source files leaking into the Docker context. Use an isolated checkout if necessary;
+source files leaking into the Docker context. An isolated checkout requires the
+user's explicit authorization; do not create one automatically. If authorized,
 preserve the existing Compose project identity and absolute data/volume destinations
 through the supported local environment settings. Do not reset unrelated work or
 silently create a second database/empty data directory. If the existing script
@@ -151,14 +164,17 @@ with an explicit explanation linking it to the new revision.
 
 Required acceptance failures or unavailable checks block remote delivery.
 
-## 8. Push the verified task branch
+## 8. Push the verified dedicated branch
 
-1. Check that the intended branch tip matches the reviewed revision, has applicable
-   Docker acceptance evidence, and includes only the intended task commits relative
+1. Verify the actual branch is `codex/deep-reader`, its tip matches the reviewed
+   revision, it has applicable Docker acceptance evidence, and it includes only
+   the intended task commits relative
    to the remote. Resolve unrelated outgoing commits rather than pushing them
    accidentally. Check for uncommitted task changes that would invalidate evidence.
-2. Push the verified commits to the intended remote task branch. Do not create a PR,
-   merge into the default branch, force push, or perform production deployment.
+2. Push the verified commits explicitly to `codex/deep-reader` on the intended
+   remote. Check upstream configuration; never reuse an old task-branch target.
+   Do not create a PR, merge into the default branch, force push, or perform
+   production deployment.
    Do not create an empty final commit when the verified commits already exist.
 3. Verify the remote branch SHA matches the intended local tip. A failed/rejected
    push is not delivery. Preserve the work and report the failure; do not overwrite
@@ -179,7 +195,8 @@ At an interruption or human gate, leave a concise checkpoint in the handoff:
 - Latest review SHA, approved SHA if any, and Docker evidence revision.
 - Whether waiting for a next-unit confirmation or external audit result.
 
-On resume, verify the checkpoint against repository/runtime state and continue at
-the first unmet gate. Do not infer approval from silence or replay successful
+On resume, verify the checkpoint and `codex/deep-reader` branch against
+repository/runtime state and continue at the first unmet gate. Do not infer
+approval from silence or replay successful
 expensive operations without a reason. This prototype requires no new checkpoint
 database, CI platform, automatic external-review service or PR automation.

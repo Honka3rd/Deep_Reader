@@ -14,7 +14,7 @@ User request:
 {{USER_REQUEST}}
 ```
 
-Optional context: an existing task branch, base commit, current unit/checkpoint,
+Optional context: the `codex/deep-reader` checkout, base commit, current unit/checkpoint,
 test-data constraints, service-call limits or an external review result identifying
 the reviewed SHA. Discover repository facts locally rather than requiring the
 developer to supply information already available in the workspace.
@@ -24,6 +24,13 @@ developer to supply information already available in the workspace.
 - Read applicable [AGENTS.md](../../AGENTS.md) first, then the delivery workflow.
   Determine affected owners before loading module memory. Use
   `module-memory-loader` for targeted reading; no blanket read-all sequence.
+- Use only the existing `codex/deep-reader` branch. Verify the actual branch before
+  editing or committing. If missing, detached or different, preserve existing work
+  and report the mismatch; do not create or switch branches as a workaround.
+  Never create task/fix/review/backup branches, rename/delete branches, create
+  worktrees/isolated checkouts or rewrite history without the user's explicit
+  authorization for that specific operation. Routine task or fix authorization
+  does not grant branch-management permission. Keep `main` unchanged.
 - Preserve repository architecture and Markdown governance. This workflow does not
   override module contracts, skill permissions or the user's explicit task scope.
 - Resolve repository facts before asking questions. Invoke `grill-me` for unresolved
@@ -41,18 +48,20 @@ developer to supply information already available in the workspace.
   does not stage files, push, or establish test/review approval. Prompt the developer
   for external quality review of that exact SHA. Stop until results arrive. Iterate
   fixes, tests and new commits until the latest revision is explicitly approved.
-- Only after external approval, run `scripts/start_local_dev.sh --backend-only`
-  to rebuild Docker using the existing environment loader, migrations and health
+- Only after external approval, run `scripts/start_local_dev.sh --build --backend-only`
+  to rebuild Docker using the existing environment loader, mode-specific migrations and health
   checks; omit `--backend-only` only when also starting the host UI. Use the
   existing scripts instead of recreating their Compose/startup sequence in shell
   commands or temporary deployment scripts. Verify approved build inputs and
   preserve the current Compose project, data mounts and volumes. Then run
   deployment acceptance. If changes are needed, return to the review loop before
   rebuilding; keep review, build and test evidence tied to the delivered revision.
-- Push the verified task branch only after the gates pass, then verify its remote
+- Push the verified `codex/deep-reader` branch to that same explicitly verified
+  remote branch only after the gates pass, then verify its remote
   SHA. No PR, merge, force push or production deployment is part of this prototype.
-- Preserve unrelated work and detect the real branch/remote. Do not commit or push
-  unrelated changes. A read-only or explicitly limited documentation/planning task
+- Preserve unrelated work and verify the real branch/remote against this policy.
+  Historical task-branch names or inherited upstreams are not current targets.
+  Do not commit or push unrelated changes. A read-only or explicitly limited documentation/planning task
   ends at its requested deliverable; it does not automatically enter delivery.
 
 ## Reporting

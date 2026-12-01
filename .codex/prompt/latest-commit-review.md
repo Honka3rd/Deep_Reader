@@ -1,6 +1,10 @@
 # External Review of a Deep Reader Task Revision
 
 Perform a read-only code-quality review. Do not modify files, commit, deploy or push.
+Record the actual branch and expected dedicated branch `codex/deep-reader`.
+A mismatch is a workflow finding, not permission to create/switch/rename/delete
+branches or create a review worktree. Inspect the requested revision read-only
+without rewriting or reorganizing the repository.
 
 Inputs from the developer's review packet:
 
