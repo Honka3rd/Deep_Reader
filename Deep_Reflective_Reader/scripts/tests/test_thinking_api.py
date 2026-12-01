@@ -105,6 +105,7 @@ def thinking_api(monkeypatch):
                     saved=list(repo.state['document'].document_task_artifacts.metadata['reading_interaction_artifacts']['critical_thinking_session'].values())
                     assert any(v['status'] in ('answer_submitted','evaluation_failed') and v['payload']=={'question':QUESTION,'answer':ANSWER} for v in saved)
                     assert QUESTION in prompt and ANSWER in prompt
+                    if controls.get('on_evaluation'): controls['on_evaluation']()
                     if controls['failure']:raise RuntimeError('private evaluation failure')
                     return controls['evaluation']
                 qprompts.append(prompt);repo.events.append('question')
@@ -142,21 +143,28 @@ def post(c,action,**fields):
     return response
 
 
-def expected(status,sid=None,answer=None,evaluation=None,reason=None):
+def expected(status,sid=None,answer=None,evaluation=None,reason=None,revision=None):
     return {'envelope':{'target':TARGET_REPLY,'interaction_type':'critical_thinking_session','status':status,
       'artifact_id':None,'session_id':sid,'generated_at':None,'updated_at':None,'source_structure_version':None,'source_hash':None,
       'schema_version':None if status=='not_generated' else 'critical_thinking_session_v1',
       'prompt_instruction_version':None if status=='not_generated' else 'critical_thinking_prompt_v3',
       'reason':reason,'artifact_context_metadata':None},'payload':None if status=='not_generated' else {
       'question':QUESTION,'submitted_answer':answer,'evaluation':None if evaluation is None else {**evaluation,'suggested_refinement':None},
-      'retry_eligible':status=='evaluation_failed'}}
+      'retry_eligible':status=='evaluation_failed' or (status=='answer_submitted' and revision is not None),
+      'session_revision':revision,'retry_requires_confirmation':status=='answer_submitted'}}
+
+
+def revision(c, sid):
+    value=c.repo.state['document'].document_task_artifacts.metadata['reading_interaction_artifacts']['critical_thinking_session'][sid]['metadata']['session_revision']
+    UUID(value)  # Dynamic storage receipt, independently checked for shape and origin.
+    return value
 
 
 def generate(c):
     r=post(c,'generate-question');assert r.status_code==200
     sid=r.json()['envelope']['session_id'];assert sid.startswith('critical_thinking_session::thinking.txt::chapter::chapter-1::')
     UUID(sid.split('::')[-1]);c.repo.allowed.add(sid)
-    assert r.json()==expected('question_generated',sid)
+    assert r.json()==expected('question_generated',sid,revision=revision(c,sid))
     assert c.repo.events==['load','question','save']
     record=c.repo.state['document'].document_task_artifacts.metadata['reading_interaction_artifacts']['critical_thinking_session'][sid]
     assert record['target']=={'document_id':DOC,'target_level':'chapter','target_id':CHAPTER,'chapter_id':CHAPTER,'section_id':None,'task_unit_id':None,'content_block_id':None}
@@ -171,34 +179,34 @@ def test_missing_is_readonly(thinking_api):
 
 def test_question_saved_and_read(thinking_api):
     c=thinking_api();sid=generate(c);r=post(c,'read',session_id=sid)
-    assert r.status_code==200 and r.json()==expected('question_generated',sid)
+    assert r.status_code==200 and r.json()==expected('question_generated',sid,revision=revision(c,sid))
     assert len(c.qprompts)==1 and not c.eprompts and c.repo.commits==1
 
 
 def test_answer_saved_before_evaluation(thinking_api):
     c=thinking_api();sid=generate(c);r=post(c,'submit-answer',session_id=sid,answer=ANSWER)
-    assert r.status_code==200 and r.json()==expected('completed',sid,ANSWER,EVALUATION)
+    assert r.status_code==200 and r.json()==expected('completed',sid,ANSWER,EVALUATION,revision=revision(c,sid))
     assert c.repo.events==['load','question','save','load','load','save','evaluation','save']
-    read=post(c,'read',session_id=sid);assert read.json()==expected('completed',sid,ANSWER,EVALUATION)
+    read=post(c,'read',session_id=sid);assert read.json()==expected('completed',sid,ANSWER,EVALUATION,revision=revision(c,sid))
     assert (len(c.qprompts),len(c.eprompts),c.repo.commits)==(1,1,3)
 
 
 def test_failed_evaluation_retains_answer_and_retry_reuses_question(thinking_api):
     c=thinking_api();sid=generate(c);c.controls['failure']=True
     r=post(c,'submit-answer',session_id=sid,answer=ANSWER)
-    assert r.status_code==200 and r.json()==expected('evaluation_failed',sid,ANSWER,reason='evaluation_provider_failed')
+    assert r.status_code==200 and r.json()==expected('evaluation_failed',sid,ANSWER,reason='evaluation_provider_failed',revision=revision(c,sid))
     assert 'private' not in r.text
     c.controls['failure']=False;r=post(c,'retry-evaluation',session_id=sid)
-    assert r.status_code==200 and r.json()==expected('completed',sid,ANSWER,EVALUATION)
-    assert c.repo.events==['load','question','save','load','load','save','evaluation','save','load','load','evaluation','save']
-    assert (len(c.qprompts),len(c.eprompts),c.repo.commits)==(1,2,4)
+    assert r.status_code==200 and r.json()==expected('completed',sid,ANSWER,EVALUATION,revision=revision(c,sid))
+    assert c.repo.events==['load','question','save','load','load','save','evaluation','save','load','load','save','evaluation','save']
+    assert (len(c.qprompts),len(c.eprompts),c.repo.commits)==(1,2,5)
 
 
 @pytest.mark.parametrize('raw',['not JSON',json.dumps({**EVALUATION,'score':6})],ids=['invalid_json','invalid_score'])
 def test_invalid_evaluation_keeps_question_answer(thinking_api,raw):
     c=thinking_api();sid=generate(c);c.controls['evaluation']=raw
     r=post(c,'submit-answer',session_id=sid,answer=ANSWER)
-    assert r.status_code==200 and r.json()==expected('evaluation_failed',sid,ANSWER,reason='evaluation_invalid_output')
+    assert r.status_code==200 and r.json()==expected('evaluation_failed',sid,ANSWER,reason='evaluation_invalid_output',revision=revision(c,sid))
     record=c.repo.state['document'].document_task_artifacts.metadata['reading_interaction_artifacts']['critical_thinking_session'][sid]
     assert record['payload']=={'question':QUESTION,'answer':ANSWER} and record['status']=='evaluation_failed'
     assert (len(c.qprompts),len(c.eprompts),c.repo.commits)==(1,1,3)

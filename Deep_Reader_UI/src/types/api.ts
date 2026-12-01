@@ -523,6 +523,8 @@ export interface CriticalThinkingSessionPayloadResponse {
   submitted_answer?: string | null;
   evaluation?: CriticalThinkingEvaluationResponse | null;
   retry_eligible: boolean;
+  session_revision?: string | null;
+  retry_requires_confirmation?: boolean;
 }
 
 export interface CriticalThinkingSessionResponse {

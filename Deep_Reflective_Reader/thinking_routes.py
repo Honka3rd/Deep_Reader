@@ -40,6 +40,7 @@ def _map_critical_thinking_session_response(result) -> CriticalThinkingSessionRe
                 else str(submitted_answer)
             ),
             evaluation=raw_payload.get("evaluation"),
+            session_revision=result.metadata.get("session_revision"),
         )
     return CriticalThinkingSessionResponse(
         envelope=_map_reading_interaction_envelope(result),
@@ -140,6 +141,8 @@ def retry_critical_thinking_evaluation_interaction(
         result = coordinator.retry_critical_thinking_evaluation(
             **_reading_target_kwargs(request.target),
             session_id=request.session_id,
+            expected_session_revision=request.expected_session_revision,
+            acknowledge_possible_duplicate_cost=request.acknowledge_possible_duplicate_cost,
         )
         mapped_response = _map_critical_thinking_session_response(result)
         response.status_code = _reading_interaction_http_status(

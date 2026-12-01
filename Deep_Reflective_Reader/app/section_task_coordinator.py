@@ -892,6 +892,8 @@ class SectionTaskCoordinator:
         doc_name: str,
         target_level: str,
         session_id: str,
+        expected_session_revision: str | None = None,
+        acknowledge_possible_duplicate_cost: bool = False,
         chapter_id: str | None = None,
         section_id: str | None = None,
         task_unit_id: str | None = None,
@@ -919,11 +921,26 @@ class SectionTaskCoordinator:
             request=request,
             session_id=normalized_session_id,
         )
+        if (expected_session_revision is not None
+                and expected_session_revision != session.metadata.get("session_revision")):
+            raise ValueError("stale_critical_thinking_session")
+        if session.status not in {"answer_submitted", "evaluation_failed"}:
+            raise ValueError("critical_thinking_evaluation_not_retryable")
+        if session.status == "answer_submitted" and (
+            not expected_session_revision or not acknowledge_possible_duplicate_cost
+        ):
+            raise ValueError("critical_thinking_recovery_confirmation_required")
+        # Claim the observed revision before any paid work, using the existing
+        # source-checked mutation/CAS. An interrupted retry remains submitted;
+        # another explicit recovery must observe its NEW revision and consent.
+        accepted = self._require_critical_thinking_session_store().save_critical_thinking_session(
+            replace(session, status="answer_submitted", reason=None), expected_session=session,
+        )
         artifact = self._require_critical_thinking_session_service().evaluate_answer(
-            session
+            accepted.artifact
         )
         saved = self._require_critical_thinking_session_store().save_critical_thinking_session(
-            artifact, expected_session=session,
+            artifact, expected_session=accepted.artifact,
         )
         return self._build_reading_interaction_response(
             request=request,

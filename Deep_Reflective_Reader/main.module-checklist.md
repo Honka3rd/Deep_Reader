@@ -360,3 +360,7 @@ No coding task should be considered complete unless the corresponding module che
 
 - [ ] TR-RECOVERY-API-01: Formal status DTO and all-or-none retry request; fixed safe errors, no-store, source/identity rejection before dispatch. Limited memory API validation: 26/26 pass, including full JSON and zero-dispatch controls. External exact-SHA review pending; no deployment or real storage acceptance.
   Timestamp: 2026-12-01
+
+- [ ] CT-RECOVERY-01 — submitted-answer recovery with readback, revision and explicit unknown-cost consent.
+  Scope: Deep_Reflective_Reader/main; preserve source/CAS and zero automatic dispatch. Limited mock verification passed (backend18/18; UI4 pure/static +9 mounted scenarios; type/build). External exact-SHA review still required before deployment. Refresh excluded.
+  Timestamp: 2026-12-02

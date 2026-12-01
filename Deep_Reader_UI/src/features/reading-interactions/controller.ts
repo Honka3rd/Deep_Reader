@@ -1,4 +1,4 @@
-import type { ReadingInteractionTargetRequest, ReadingInteractionResponseEnvelope } from "../../types/api";
+import type { CriticalThinkingSessionResponse, ReadingInteractionTargetRequest, ReadingInteractionResponseEnvelope } from "../../types/api";
 import type { ReadingInteractionService } from "../../services/ReadingInteractionService";
 import { readOrGenerate, validateInteractionResponse } from "./activation";
 import { InteractionGenerationTasks } from "./generation-tasks";
@@ -55,10 +55,12 @@ export function useReadingInteractionMenuController() {
   const [criticalThinkingStateByTarget, setCriticalThinkingStateByTarget] =
     useState<CriticalThinkingStateByTarget>({});
   const requestIdRef = useRef(0);
+  const evaluationRequests = useRef(new Map<string, AbortController>());
   const [generationTasks] = useState(() => new InteractionGenerationTasks());
   const activationRef = useRef<{ controller: AbortController; targetKey: string; kind: ReadingInteractionKind } | null>(null);
   useEffect(() => () => {
     activationRef.current?.controller.abort();
+    evaluationRequests.current.forEach(controller => controller.abort());
     generationTasks.dispose();
     requestIdRef.current += 1;
   }, [generationTasks]);
@@ -338,6 +340,57 @@ export function useReadingInteractionMenuController() {
     });
   }
 
+  /** Explicit session action. A check never enters read-or-generate. */
+  async function performCriticalThinkingAction(
+    action: "submit" | "retry" | "check",
+    session: CriticalThinkingViewState,
+    target: ReadingInteractionTargetRequest,
+    service: Pick<ReadingInteractionService, "readCriticalThinkingSession" | "submitCriticalThinkingAnswer" | "retryCriticalThinkingEvaluation">,
+    options: { answer?: string; acknowledgePossibleDuplicateCost?: boolean;
+      onSavedAnswer?: (answer: string) => void; onError?: (message: string) => void;
+      onResult?: (response: CriticalThinkingSessionResponse, requestId: number) => void } = {},
+  ) {
+    const sessionId = session.metadata?.sessionId;
+    const key = session.targetKey;
+    const flightKey = JSON.stringify([action === "check" ? "read" : "write", key]);
+    if (!sessionId || evaluationRequests.current.has(flightKey)) return;
+    if (action === "submit" && (session.status !== "question_generated" || !options.answer?.trim())) return;
+    if (action === "retry" && !(session.retryEligible && session.sessionRevision
+      && (session.status === "evaluation_failed" || (session.status === "answer_submitted"
+        && options.acknowledgePossibleDuplicateCost === true)))) return;
+    cancelActivation();
+    const controller = new AbortController();
+    evaluationRequests.current.set(flightKey, controller);
+    const activation = { controller, targetKey: key, kind: "critical_thinking" as const };
+    activationRef.current = activation;
+    const epoch = generationTasks.sourceEpoch(target.doc_name);
+    const id = beginCriticalThinkingRequest(key, action === "check" ? "loading" : action === "submit" ? "submitting" : "retrying");
+    const current = () => !controller.signal.aborted && activationRef.current === activation
+      && generationTasks.sourceEpoch(target.doc_name) === epoch && isLatestInteractionRequest(id);
+    try {
+      const response = await (action === "check"
+        ? service.readCriticalThinkingSession(target, { sessionId, signal: controller.signal })
+        : action === "submit" ? service.submitCriticalThinkingAnswer(target, { sessionId, answer: options.answer!, signal: controller.signal })
+        : service.retryCriticalThinkingEvaluation(target, { sessionId, expectedSessionRevision: session.sessionRevision,
+          acknowledgePossibleDuplicateCost: options.acknowledgePossibleDuplicateCost, signal: controller.signal }));
+      if (!current()) return;
+      validateInteractionResponse(response, target, "critical_thinking_session");
+      // An explicit missing-ID read cannot authorize a fresh paid question.
+      if (response.envelope.session_id !== sessionId) throw new Error("Session result is unavailable.");
+      applyCriticalThinkingState(key, mapCriticalThinkingSessionResponseToViewState(session.target, response), id);
+      if (action !== "check") options.onResult?.(response, id);
+      if (response.payload?.submitted_answer) options.onSavedAnswer?.(response.payload.submitted_answer);
+    } catch {
+      if (!current()) return;
+      const message = "Evaluation could not be confirmed. Check the saved result before retrying; your answer is kept.";
+      failCriticalThinkingRequest(key, id, message, "evaluation_unknown");
+      options.onError?.(message);
+    } finally {
+      if (evaluationRequests.current.get(flightKey) === controller) evaluationRequests.current.delete(flightKey);
+      if (activationRef.current === activation) activationRef.current = null;
+    }
+  }
+
   function beginCriticalThinkingRequest(
     targetKey: ReadingInteractionTargetKey,
     status: "loading" | "generating" | "submitting" | "retrying",
@@ -386,6 +439,7 @@ export function useReadingInteractionMenuController() {
       | "generation_failed"
       | "validation_failed"
       | "evaluation_failed"
+      | "evaluation_unknown"
     > = "validation_failed",
   ) {
     if (!isLatestInteractionRequest(requestId)) {
@@ -471,6 +525,7 @@ export function useReadingInteractionMenuController() {
     beginQuizRequest,
     applyQuizState,
     failQuizRequest,
+    performCriticalThinkingAction,
     beginCriticalThinkingRequest,
     applyCriticalThinkingState,
     failCriticalThinkingRequest,

@@ -500,3 +500,7 @@ Existing preparation language-cache tasks are not duplicated.
 
 - [ ] TR-RECOVERY-01: Source-bound read-only operation discovery and explicit consented retry through existing generation policy; preserve old unknown evidence, stable retry command and exact-key saved reuse. 16 new recovery cases + 10 adjacent cases pass (pytest 0.75s / wall 1.12s); external review pending. No real provider retry or persistence acceptance.
   Timestamp: 2026-12-01
+
+- [ ] CT-RECOVERY-01 — submitted-answer recovery with readback, revision and explicit unknown-cost consent.
+  Scope: Deep_Reflective_Reader/app; preserve source/CAS and zero automatic dispatch. Limited mock verification passed (backend18/18; UI4 pure/static +9 mounted scenarios; type/build). External exact-SHA review still required before deployment. Refresh excluded.
+  Timestamp: 2026-12-02

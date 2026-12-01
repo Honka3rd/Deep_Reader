@@ -1093,3 +1093,30 @@ Full original output and scoped diff: /tmp/deep-reader-edge-c-20261129/.
 Only stored-summary and modern summary response validation receive the fixed503;
 shared helper and legacy error behavior remain outside this correction. Pending
 external review; no persistence, full startup or deployment approval.
+
+## Critical-thinking recovery transport (CT-RECOVERY-01, implemented; external review pending 2026-12-02)
+
+The existing thinking router remains the sole production/read-test implementation.
+Read by session ID is read-only. Forward retry revision and duplicate-cost consent to
+app; expose persisted session revision and confirmation requirement in typed payload.
+Keep paths and HTTP mapping: stale revision/source conflict 409, missing recovery
+confirmation 400, unconfirmed persistence failure remains failure (not acceptance).
+No request-time generation on read, no new endpoint, no main application startup in guards.
+
+Limited verification (2026-12-02):
+```bash
+scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_thinking_recovery_api.py Deep_Reflective_Reader/scripts/tests/test_thinking_api.py
+```
+18 passed (10 recovery +8 original), zero skip/xfail, one existing Starlette warning;
+pytest1.25s, command1.67s. Recovery tests execute formal source/CAS mutation callbacks,
+not a fake admission policy: final-save failure leaves the answer readable; consent
+and observed revision authorize one new attempt; same revision replay and stale source
+stop before provider; original late evaluation cannot publish over recovered result;
+acknowledgement loss confirms the exact saved revision without another evaluation.
+Original red: 1 failed (retry_eligible=false), pytest0.55s/command0.93s. Initial green
+selection stopped6passed/1failed because the new test expected session-conflict wording
+at a source-validation boundary; corrected to the existing exact source-conflict code,
+without changing that product logic. An intermediate17-pass run is overlapping evidence,
+not additional unique coverage. Reads remain zero-write; no database, concurrency,
+model quality, real paid dispatch or deployment acceptance. Legacy submitted artifacts
+without a persisted revision remain read/check-only; no implicit migration or repair.

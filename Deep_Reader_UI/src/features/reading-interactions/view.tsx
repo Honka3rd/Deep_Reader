@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Checkbox,
   Drawer,
   FormControlLabel,
   Radio,
@@ -120,14 +121,20 @@ export function CriticalThinkingDrawerCommands({
   onGenerateQuestion,
   onRetryEvaluation,
   onSubmitAnswer,
+  onCheckResult,
 }: {
   session: CriticalThinkingViewState;
   canSubmitAnswer?: boolean;
   onGenerateQuestion?: (targetKey: string) => void;
-  onRetryEvaluation?: (targetKey: string) => void;
+  onRetryEvaluation?: (targetKey: string, acknowledge: boolean) => void;
+  onCheckResult?: (targetKey: string) => void;
   onSubmitAnswer?: (targetKey: string) => void;
 }) {
   const statusView = getCriticalThinkingStatusView(session);
+  const [consentFor, setConsentFor] = useState<string | null>(null);
+  const consentKey = JSON.stringify([session.targetKey, session.metadata?.sessionId, session.sessionRevision, session.status]);
+  const acknowledged = consentFor === consentKey;
+  useEffect(() => { setConsentFor(null); }, [consentKey]);
 
   return (
     <Stack spacing={1.25} className="critical-thinking-command-panel">
@@ -138,8 +145,17 @@ export function CriticalThinkingDrawerCommands({
         Loads your saved session, or generates a question if none exists.
         Submit your answer when ready.
       </Typography>
+      {statusView.canRetryEvaluation && session.status === "answer_submitted" ? (
+        <FormControlLabel className="critical-thinking-recovery-consent"
+          control={<Checkbox checked={acknowledged} onChange={(_, checked) => setConsentFor(checked ? consentKey : null)} />}
+          label="The earlier evaluation may still finish. I agree to possible duplicate model cost to evaluate my saved answer again." />
+      ) : null}
       {statusView.showCommands ? (
         <Stack direction="row" spacing={1} className="critical-thinking-actions">
+          {statusView.canCheckResult && onCheckResult ? (
+            <Button className="critical-thinking-check-result" size="small" variant="outlined"
+              onClick={() => onCheckResult(session.targetKey)}>Check saved result</Button>
+          ) : null}
           {statusView.canGenerateQuestion && onGenerateQuestion ? (
             <Button
               className="critical-thinking-generate"
@@ -166,7 +182,8 @@ export function CriticalThinkingDrawerCommands({
               className="critical-thinking-retry"
               size="small"
               variant="outlined"
-              onClick={() => onRetryEvaluation(session.targetKey)}
+              disabled={session.status === "answer_submitted" && !acknowledged}
+              onClick={() => onRetryEvaluation(session.targetKey, acknowledged)}
             >
               Retry evaluation
             </Button>
@@ -245,6 +262,7 @@ export function CriticalThinkingDrawerContent({
             <TextField
               className="critical-thinking-answer-input"
               label="Draft answer"
+              disabled={["submitting", "retrying", "loading"].includes(session.status)}
               minRows={5}
               multiline
               placeholder="Write your answer"
@@ -762,6 +780,7 @@ function getCriticalThinkingStatusView(session: CriticalThinkingViewState): {
   canRetryEvaluation: boolean;
   canSubmitAnswer: boolean;
   showCommands: boolean;
+  canCheckResult: boolean;
 } {
   const statusMessages: Record<CriticalThinkingStatus, { label: string; message: string }> = {
     idle: {
@@ -790,7 +809,11 @@ function getCriticalThinkingStatusView(session: CriticalThinkingViewState): {
     },
     answer_submitted: {
       label: "Answer submitted",
-      message: "The submitted answer is waiting for evaluation feedback.",
+      message: "Your answer is saved. Check for feedback before explicitly evaluating it again.",
+    },
+    evaluation_unknown: {
+      label: "Evaluation not confirmed",
+      message: "Check the saved result. No new question or evaluation will be sent automatically.",
     },
     retrying: {
       label: "Retrying",
@@ -830,7 +853,9 @@ function getCriticalThinkingStatusView(session: CriticalThinkingViewState): {
   ].includes(session.status) || (session.status === "stale_target" && session.errorMessage === "interaction_policy_stale");
   const canSubmitAnswer = session.status === "question_generated";
   const canRetryEvaluation =
-    session.status === "evaluation_failed" && session.retryEligible !== false;
+    ["answer_submitted", "evaluation_failed"].includes(session.status) && session.retryEligible === true
+    && Boolean(session.sessionRevision);
+  const canCheckResult = ["answer_submitted", "evaluation_unknown", "evaluation_failed"].includes(session.status);
 
   return {
     ...statusMessages[session.status],
@@ -838,10 +863,11 @@ function getCriticalThinkingStatusView(session: CriticalThinkingViewState): {
       label: "Outdated session",
       message: "The generation policy has changed. Generate a new question explicitly; the previous session remains saved.",
     } : {}),
+    canCheckResult,
     canGenerateQuestion,
     canRetryEvaluation,
     canSubmitAnswer,
-    showCommands: canGenerateQuestion || canSubmitAnswer || canRetryEvaluation,
+    showCommands: canGenerateQuestion || canSubmitAnswer || canRetryEvaluation || canCheckResult,
   };
 }
 

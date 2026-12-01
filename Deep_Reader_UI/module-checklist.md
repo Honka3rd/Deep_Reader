@@ -1198,3 +1198,7 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
 
 - [ ] TRUI-RECOVERY-01: Explicit read/check and duplicate-cost retry confirmation, durable unknown discovery, single-flight stable command, late-response fencing and saved-success adoption. Preserve native defaults and no implicit generation. 8/8 pure adapter/default tests, 8/8 mounted recovery scenarios and 9/9 native-default regressions pass; type/build pass. Keyboard consent and saved mock result verified. External review pending; no live paid retry, narrow/mobile or real storage acceptance.
   Timestamp: 2026-12-01
+
+- [ ] CT-RECOVERY-01 — submitted-answer recovery with readback, revision and explicit unknown-cost consent.
+  Scope: Deep_Reader_UI; preserve source/CAS and zero automatic dispatch. Limited mock verification passed (backend18/18; UI4 pure/static +9 mounted scenarios; type/build). External exact-SHA review still required before deployment. Refresh excluded.
+  Timestamp: 2026-12-02

@@ -1960,3 +1960,39 @@ App-owned tasks must preserve hierarchy-only target resolution, fail-fast parent
 
 QA ask must reject empty/whitespace question before session creation or any preparation/retrieval/provider work. Valid original input is preserved; transport and direct-service callers both need protection.
 Implemented with scoped local evidence:6 red controls before correction;31 passed afterward (pytest0.74s/wall1.09s), external review pending. No integration/deployment claim.
+
+## Critical-thinking recovery admission (CT-RECOVERY-01, implemented; external review pending 2026-12-02)
+
+Keep resolve/load/policy checks and answer-before-evaluation ordering. Retry accepts
+an optional expected_session_revision for compatibility with known failed sessions;
+answer_submitted recovery requires the exact observed revision and explicit
+acknowledge_possible_duplicate_cost=true. An explicit stale revision rejects before
+writes/provider. No completed or question-only session can enter retry.
+Before any retry provider call, save an answer_submitted attempt through the existing
+formal store with expected_session=loaded_session. This advances its opaque revision
+and revalidates current source under the existing repository mutation callback.
+Only confirmed save permits evaluation. Publish against the accepted attempt snapshot;
+a late original evaluation cannot overwrite a newer recovery attempt. Repeated requests
+with the same expected revision reject, rather than dispatch again. The original
+question/answer/session ID remain unchanged. This is not an exactly-once external-model
+promise: explicit unknown recovery acknowledges possible duplicate provider cost.
+No new locks, worker, timeout/lease policy or read-time repair. Memory tests prove formal
+callback behavior and call ordering, not real storage transactions/concurrency.
+
+Limited verification (2026-12-02):
+```bash
+scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_thinking_recovery_api.py Deep_Reflective_Reader/scripts/tests/test_thinking_api.py
+```
+18 passed (10 recovery +8 original), zero skip/xfail, one existing Starlette warning;
+pytest1.25s, command1.67s. Recovery tests execute formal source/CAS mutation callbacks,
+not a fake admission policy: final-save failure leaves the answer readable; consent
+and observed revision authorize one new attempt; same revision replay and stale source
+stop before provider; original late evaluation cannot publish over recovered result;
+acknowledgement loss confirms the exact saved revision without another evaluation.
+Original red: 1 failed (retry_eligible=false), pytest0.55s/command0.93s. Initial green
+selection stopped6passed/1failed because the new test expected session-conflict wording
+at a source-validation boundary; corrected to the existing exact source-conflict code,
+without changing that product logic. An intermediate17-pass run is overlapping evidence,
+not additional unique coverage. Reads remain zero-write; no database, concurrency,
+model quality, real paid dispatch or deployment acceptance. Legacy submitted artifacts
+without a persisted revision remain read/check-only; no implicit migration or repair.

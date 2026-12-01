@@ -24,12 +24,16 @@ interface CriticalThinkingReadOptions {
 type CriticalThinkingGenerationOptions = AnalysisGenerationOptions;
 
 interface CriticalThinkingSubmitOptions {
+  signal?: AbortSignal;
   sessionId: string;
   answer: string;
 }
 
 interface CriticalThinkingRetryOptions {
+  signal?: AbortSignal;
   sessionId: string;
+  expectedSessionRevision?: string;
+  acknowledgePossibleDuplicateCost?: boolean;
 }
 
 export class ReadingInteractionService {
@@ -190,6 +194,7 @@ export class ReadingInteractionService {
       "/documents/reading-interactions/critical-thinking/submit-answer",
       {
         method: "POST",
+        signal: options.signal,
         body: JSON.stringify({
           target,
           session_id: options.sessionId,
@@ -208,9 +213,12 @@ export class ReadingInteractionService {
       "/documents/reading-interactions/critical-thinking/retry-evaluation",
       {
         method: "POST",
+        signal: options.signal,
         body: JSON.stringify({
           target,
           session_id: options.sessionId,
+          expected_session_revision: options.expectedSessionRevision,
+          acknowledge_possible_duplicate_cost: options.acknowledgePossibleDuplicateCost ?? false,
         }),
       },
     );

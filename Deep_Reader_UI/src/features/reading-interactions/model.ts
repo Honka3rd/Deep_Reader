@@ -68,7 +68,8 @@ export type CriticalThinkingStatus =
   | "stale_target"
   | "generation_failed"
   | "validation_failed"
-  | "evaluation_failed";
+  | "evaluation_failed"
+  | "evaluation_unknown";
 
 export type ReadingInteractionAvailabilityStatus =
   | InteractionStatus
@@ -159,6 +160,8 @@ export interface CriticalThinkingViewState {
   evaluation?: CriticalThinkingEvaluationView;
   metadata?: InteractionMetadataView;
   retryEligible?: boolean;
+  sessionRevision?: string;
+  retryRequiresConfirmation?: boolean;
   generatedAt?: string;
   evaluatedAt?: string;
   errorMessage?: string;
@@ -690,6 +693,8 @@ export function mapCriticalThinkingSessionResponseToViewState(
     evaluation: mapCriticalThinkingEvaluation(response),
     metadata: mapInteractionMetadata(target, response),
     retryEligible: payload?.retry_eligible ?? status === "evaluation_failed",
+    sessionRevision: payload?.session_revision || undefined,
+    retryRequiresConfirmation: payload?.retry_requires_confirmation === true,
     generatedAt: response.envelope.generated_at || undefined,
     evaluatedAt: hasEvaluationTimestamp
       ? response.envelope.updated_at || undefined
@@ -755,6 +760,8 @@ export function createInitialCriticalThinkingViewState(
     evaluation?: CriticalThinkingEvaluationView;
     metadata?: InteractionMetadataView;
     retryEligible?: boolean;
+    sessionRevision?: string;
+    retryRequiresConfirmation?: boolean;
     generatedAt?: string;
     evaluatedAt?: string;
     errorMessage?: string;
@@ -769,6 +776,8 @@ export function createInitialCriticalThinkingViewState(
     evaluation: options.evaluation,
     metadata: options.metadata,
     retryEligible: options.retryEligible,
+    sessionRevision: options.sessionRevision,
+    retryRequiresConfirmation: options.retryRequiresConfirmation,
     generatedAt: options.generatedAt,
     evaluatedAt: options.evaluatedAt,
     errorMessage: options.errorMessage,

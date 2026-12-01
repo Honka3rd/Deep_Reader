@@ -73,7 +73,6 @@ import {
   CriticalThinkingDrawerCommands,
   CriticalThinkingDrawerContent,
   mapAnalysisInteractionResponseToInsightViewState,
-  mapCriticalThinkingSessionResponseToViewState,
   mapQuizInteractionResponseToQuizViewState,
   QuizDrawerCommands,
   QuizDrawerContent,
@@ -194,9 +193,7 @@ export default function App() {
     beginQuizRequest,
     applyQuizState,
     failQuizRequest,
-    beginCriticalThinkingRequest,
-    applyCriticalThinkingState,
-    failCriticalThinkingRequest,
+    performCriticalThinkingAction,
     clearSelectedInteraction,
     resetInteractions,
     isLatestInteractionRequest,
@@ -742,73 +739,21 @@ export default function App() {
     if (target) selectReadingInteraction(target, "critical_thinking", true);
   }
 
-  async function submitCriticalThinkingAnswer(targetKey: string) {
+  function criticalThinkingAction(targetKey: string, action: "submit" | "retry" | "check", acknowledge = false) {
     const session = criticalThinkingStateByTarget[targetKey];
-    const answer = criticalThinkingDraftAnswersByTarget[targetKey]?.trim() || "";
-    const sessionId = session?.metadata?.sessionId;
-    if (!session || !sessionId) {
-      showNotification("Generate a critical-thinking question before submitting.", "warning");
-      return;
-    }
-    if (!answer) {
-      showNotification("Write an answer before submitting.", "warning");
-      return;
-    }
-
-    const requestId = beginCriticalThinkingRequest(targetKey, "submitting");
-    try {
-      const response = await readingInteractionService.submitCriticalThinkingAnswer(
-        toReadingInteractionTargetRequest(session.target),
-        {
-          sessionId,
-          answer,
-        },
-      );
-      applyCriticalThinkingState(
-        targetKey,
-        mapCriticalThinkingSessionResponseToViewState(session.target, response),
-        requestId,
-      );
-      if (!notifyInteractionResult(response, requestId, "Critical-thinking answer submitted.")) return;
-      setCriticalThinkingDraftAnswersByTarget((current) => ({
-        ...current,
-        [targetKey]: "",
-      }));
-      setCriticalThinkingDraftDirty(false);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      failCriticalThinkingRequest(targetKey, requestId, message);
-      showNotification(message, "error");
-    }
-  }
-
-  async function retryCriticalThinkingEvaluation(targetKey: string) {
-    const session = criticalThinkingStateByTarget[targetKey];
-    const sessionId = session?.metadata?.sessionId;
-    if (!session || !sessionId) {
-      showNotification("A submitted critical-thinking session is required for retry.", "warning");
-      return;
-    }
-
-    const requestId = beginCriticalThinkingRequest(targetKey, "retrying");
-    try {
-      const response = await readingInteractionService.retryCriticalThinkingEvaluation(
-        toReadingInteractionTargetRequest(session.target),
-        {
-          sessionId,
-        },
-      );
-      applyCriticalThinkingState(
-        targetKey,
-        mapCriticalThinkingSessionResponseToViewState(session.target, response),
-        requestId,
-      );
-      notifyInteractionResult(response, requestId, "Critical-thinking evaluation retried.");
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      failCriticalThinkingRequest(targetKey, requestId, message);
-      showNotification(message, "error");
-    }
+    if (!session) return;
+    void performCriticalThinkingAction(action, session, toReadingInteractionTargetRequest(session.target), readingInteractionService, {
+      answer: criticalThinkingDraftAnswersByTarget[targetKey]?.trim(),
+      acknowledgePossibleDuplicateCost: acknowledge,
+      onError: message => showNotification(message, "error"),
+      onResult: (response, requestId) => notifyInteractionResult(response, requestId,
+        action === "submit" ? "Critical-thinking answer submitted." : "Critical-thinking evaluation retried."),
+      onSavedAnswer: savedAnswer => {
+        setCriticalThinkingDraftAnswersByTarget(current => current[targetKey]?.trim() === savedAnswer.trim()
+          ? { ...current, [targetKey]: "" } : current);
+        if (criticalThinkingDraftAnswersByTarget[targetKey]?.trim() === savedAnswer.trim()) setCriticalThinkingDraftDirty(false);
+      },
+    });
   }
 
   function closeReadingInteractionDrawer() {
@@ -1157,8 +1102,9 @@ export default function App() {
               )}
               session={selectedCriticalThinking}
               onGenerateQuestion={generateCriticalThinkingQuestion}
-              onRetryEvaluation={retryCriticalThinkingEvaluation}
-              onSubmitAnswer={submitCriticalThinkingAnswer}
+              onRetryEvaluation={(key, acknowledge) => criticalThinkingAction(key, "retry", acknowledge)}
+              onSubmitAnswer={key => criticalThinkingAction(key, "submit")}
+              onCheckResult={key => criticalThinkingAction(key, "check")}
             />
           ) : undefined
         }

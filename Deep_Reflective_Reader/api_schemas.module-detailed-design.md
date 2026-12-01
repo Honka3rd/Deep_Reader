@@ -889,3 +889,31 @@ Schema-owned tasks must not expand `/documents/task-layout`, expose raw target c
 
 AskDocumentRequest must reject blank query and preserve valid original Unicode/whitespace. NoteSaveRequest keeps its 10000 Unicode code-point validation including lone-surrogate rejection; HTTP error serialization must not echo invalid Unicode/private body.
 Implemented with scoped local evidence:6 red controls before correction;31 passed afterward (pytest0.74s/wall1.09s), external review pending. No integration/deployment claim.
+
+## Critical-thinking recovery DTO (CT-RECOVERY-01, implemented; external review pending 2026-12-02)
+
+Session payload adds optional session_revision (opaque persisted revision) and
+retry_requires_confirmation. answer_submitted is retry_eligible only with an observed
+revision and requires confirmation; evaluation_failed remains explicitly retryable.
+Retry request adds optional strict nonblank expected_session_revision and strict boolean
+acknowledge_possible_duplicate_cost (default false). Business admission remains in app;
+response mapper exposes only these bounded fields, not all persisted metadata.
+Existing statuses, target/session identity and question/evaluation validation remain.
+
+Limited verification (2026-12-02):
+```bash
+scripts/python_local.sh -m pytest -q -x --durations=10 Deep_Reflective_Reader/scripts/tests/test_thinking_recovery_api.py Deep_Reflective_Reader/scripts/tests/test_thinking_api.py
+```
+18 passed (10 recovery +8 original), zero skip/xfail, one existing Starlette warning;
+pytest1.25s, command1.67s. Recovery tests execute formal source/CAS mutation callbacks,
+not a fake admission policy: final-save failure leaves the answer readable; consent
+and observed revision authorize one new attempt; same revision replay and stale source
+stop before provider; original late evaluation cannot publish over recovered result;
+acknowledgement loss confirms the exact saved revision without another evaluation.
+Original red: 1 failed (retry_eligible=false), pytest0.55s/command0.93s. Initial green
+selection stopped6passed/1failed because the new test expected session-conflict wording
+at a source-validation boundary; corrected to the existing exact source-conflict code,
+without changing that product logic. An intermediate17-pass run is overlapping evidence,
+not additional unique coverage. Reads remain zero-write; no database, concurrency,
+model quality, real paid dispatch or deployment acceptance. Legacy submitted artifacts
+without a persisted revision remain read/check-only; no implicit migration or repair.

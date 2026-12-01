@@ -2259,6 +2259,8 @@ class CriticalThinkingSessionPayloadResponse(BaseModel):
     submitted_answer: str | None = None
     evaluation: CriticalThinkingEvaluationResponse | None = None
     retry_eligible: bool = False
+    session_revision: str | None = Field(None, strict=True, min_length=1)
+    retry_requires_confirmation: bool = False
 
     @staticmethod
     def _normalize_optional_text(value: str | None) -> str | None:
@@ -2356,6 +2358,8 @@ class CriticalThinkingEvaluationRetryRequest(BaseModel):
 
     target: ReadingInteractionTargetRequest
     session_id: str
+    expected_session_revision: str | None = Field(None, strict=True, min_length=1)
+    acknowledge_possible_duplicate_cost: bool = Field(False, strict=True)
 
     @model_validator(mode="after")
     def _validate_session_id(self) -> "CriticalThinkingEvaluationRetryRequest":
@@ -2363,6 +2367,8 @@ class CriticalThinkingEvaluationRetryRequest(BaseModel):
         if not normalized:
             raise ValueError("session_id cannot be empty")
         self.session_id = normalized
+        if self.expected_session_revision is not None and not self.expected_session_revision.strip():
+            raise ValueError("expected_session_revision cannot be blank")
         return self
 
 
@@ -2434,6 +2440,8 @@ class CriticalThinkingSessionResponse(BaseModel):
                 )
             if payload.evaluation is not None:
                 raise ValueError("answer_submitted response must not include evaluation")
+            payload.retry_eligible = payload.session_revision is not None
+            payload.retry_requires_confirmation = True
             return self
 
         if status == "evaluation_failed":

@@ -4793,3 +4793,69 @@ fail immediately, no user preference or model is touched. This fixture is not pa
 full aggregate. Evidence: `/tmp/deep-reader-translation-default-20261201/`.
 No backend/schema/App/view change; preparation fixes and deployed real-book data remain
 untouched. Mock confirmation is not real DB persistence or translation-quality evidence.
+
+## Critical-thinking recovery (CT-RECOVERY-01, implemented; external review pending 2026-12-02)
+
+The earlier waiting-only `answer_submitted` UI is superseded for this unit. A submitted
+answer is durable but does not prove evaluation finished. Offer **Check saved result**
+(read only, explicit session ID). Network/response failures after submit or retry are
+local `evaluation_unknown`, never question-generation failures. Preserve question,
+answer draft and session identity; unknown permits readback only, not blind retry.
+A read returning `answer_submitted` with a revision offers explicit re-evaluation
+with acknowledgement that the prior provider call might still finish or incur cost.
+Known `evaluation_failed` can retry without this acknowledgement. Both paths send the
+observed session revision; no question regeneration or answer replacement. Completed
+readback shows saved feedback with zero evaluation. A missing explicit session does
+not automatically generate another question.
+
+Feature controller owns submit/retry/readback requests, per-session mutation single-flight,
+AbortSignal and document/source/request fencing. App composes callbacks; View owns
+consent UI and resets it on session/revision change. Close/switch detaches observation,
+never claims backend rollback. Late success/error/finally cannot change a new target,
+clear a newer request, discard a draft or notify it. No polling or automatic retry.
+Acceptance: fixed JSON/memory service plus formal mounted hook/view; lost final save,
+readback, explicit consent, duplicate click, late responses, source changes and saved
+completed reuse. Refresh recovery is a separate later review unit.
+
+Validation (2026-12-02): 4 Node model/adapter/static-render controls passed
+(native649.561166ms, command0.69s); actual StrictMode hook/view/service fixture
+8/8 scenarios (204ms in page). Keyboard consent/Enter/Escape, reopening resets
+consent, readonly Check (three reads across open/reopen/check), one explicitly
+confirmed retry and completed feedback verified with fixed JSON. 390px controls
+remain visible; no true-device/touch/full-App acceptance. A Vite HMR createRoot
+warning from fixture edit is retained; no fixture external-port violations.
+The later optional App success-notification callback restores existing notifications;
+mounted evidence covers recovery logic, not full App notification composition.
+Final type/build passed (build3.78s, Vite228ms); existing >500kB chunk warning remains.
+Backend selected18/18 below; no live model/storage or deployment acceptance.
+
+Scoped commands (UI cwd; fresh output, never reuse an old compiled directory):
+```bash
+build_dir=$(mktemp -d /tmp/deep-reader-thinking.XXXXXX)
+node node_modules/typescript/bin/tsc --target ES2020 --module commonjs --moduleResolution node --jsx react-jsx --esModuleInterop --strict --skipLibCheck --rootDir src --outDir "$build_dir" src/features/reading-interactions/view.tsx src/services/ReadingInteractionService.ts
+NODE_PATH="$PWD/node_modules" THINKING_BUILD_DIR="$build_dir" node --test scripts/test-thinking-recovery.mjs
+node node_modules/typescript/bin/tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --jsx react-jsx --esModuleInterop --strict --skipLibCheck scripts/thinking-recovery-browser.tsx
+npm run build
+```
+Opt-in mounted fixture: `scripts/thinking-recovery-browser.html` through existing
+Vite, isolated from live API; no addition to a full/automatic test gate.
+Original red: persisted answer_submitted had retry_eligible=false, zero command
+buttons (prior audit); new readback test failed before product changes, pytest0.55s.
+Initial mounted request expectation omitted the formal nullable target fields;
+corrected fixed expectations, never product serialization or business assertions.
+Refresh unknown recovery remains a separate, unimplemented unit.
+
+Readback has its own single-flight key: an aborted transport that ignores cancellation
+must not prevent an explicit readonly status check. Outstanding writes still prevent
+another evaluation within this owner; successful readback can display completion
+without waiting for the obsolete write response. No timeout/retry policy is added.
+
+Final follow-up: the same-target detached-write/readback control was added after
+inspection found that one shared in-flight key could suppress readonly checks.
+Final mounted run: **9/9 in374.600ms**, no console errors/warnings in the new page;
+includes current/stale result-notification callback fencing. This supersedes the
+8-scenario intermediate selection without adding overlapping counts. Full App
+notification presentation remains outside this fixture. Final current-source build
+exit0, command2.18s (Vite224ms), same chunk-size warning; fixture strict typecheck
+exit0/1.81s. Latest unchanged pure-group run4/4, native759.125541ms/command0.80s.
+Temporary pages and owned Vite stopped; no live backend/model/database used.
