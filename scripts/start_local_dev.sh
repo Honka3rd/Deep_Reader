@@ -1,114 +1,112 @@
 #!/usr/bin/env bash
-
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ENV_FILE="${ROOT_DIR}/.env.local"
-COMPOSE_FILE="${ROOT_DIR}/docker-compose.yml"
 UI_DIR="${ROOT_DIR}/Deep_Reader_UI"
-ENV_LOADER="${ROOT_DIR}/scripts/load_local_env.sh"
 BACKEND_ONLY=false
+BUILD=false
 
 show_help() {
   cat <<'HELP'
-Usage: scripts/start_local_dev.sh [--backend-only]
+Usage: scripts/start_local_dev.sh [--backend-only] [--build]
 
-Loads .env.local, waits for PostgreSQL, applies reviewed migrations, builds and
-waits for the API, then starts the UI. --backend-only leaves the host UI unchanged.
+Default: reuse the installed image, wait for API health, then start the host UI.
+No image pull/build or model connectivity request occurs during ordinary startup.
+--backend-only leaves the host UI unchanged.
+--build explicitly rebuilds the API first; use after changing backend source.
 
-Build network and API network are configured separately:
-  Image/frontend pulls: configure Docker Desktop Resources > Proxies, or the
-    Docker daemon/remote builder proxy. Check the actual builder's network.
-  RUN package/resource downloads: use the builder's supported network/proxy setup.
-  DEEP_READER_CONTAINER_PROXY: API outbound calls only; this does not configure
-    image/build downloads. This script never changes host proxy settings.
-
-BuildKit progress defaults to plain. Set BUILDKIT_PROGRESS=auto to override.
-First builds/new builders need downloads. CACHED means layer reuse; package
-download caches are separate, and network metadata checks may still occur.
-After fixing a network problem, rerun this command and retain caches/volumes.
-Do not routinely prune the builder, use --no-cache or delete data volumes.
-For a killed/137 build process, check Docker/host memory and daemon logs before
-retrying; do not assume every build failure is a proxy problem.
+.env.local selects the existing storage mode:
+  file:     docker-compose.runtime.yml, isolated volume, API port 18000 by default.
+  postgres: docker-compose.yml, existing SQL stack/migrations, API port 8000.
+No data is migrated between these modes. Missing images fail with instructions.
+Docker uses the current context (or the caller's DOCKER_CONTEXT).
+Builds still require Docker Hub/package network access. An API proxy does not
+configure Docker Desktop's image-pull proxy. Preserve existing caches and volumes.
 HELP
 }
+for arg in "$@"; do
+  case "${arg}" in
+    --backend-only) BACKEND_ONLY=true ;;
+    --build) BUILD=true ;;
+    --help|-h) show_help; exit 0 ;;
+    *) printf 'Unknown argument: %s\n' "${arg}" >&2; show_help >&2; exit 2 ;;
+  esac
+done
+command -v docker >/dev/null || { printf 'Docker is required.\n' >&2; exit 1; }
+source "${ROOT_DIR}/scripts/load_local_env.sh" "${ENV_FILE}"
 
-if [[ "$#" -gt 1 ]]; then
-  printf 'Usage: %s [--backend-only]\n' "$0" >&2
-  exit 2
-fi
-case "${1:-}" in
-  --backend-only) BACKEND_ONLY=true ;;
-  --help|-h) show_help; exit 0 ;;
-  '') ;;
-  *) printf 'Usage: %s [--backend-only]\n' "$0" >&2; exit 2 ;;
+case "${DEEP_READER_STRUCTURED_STORAGE_BACKEND:-file}" in
+  file)
+    COMPOSE_FILE="${ROOT_DIR}/docker-compose.runtime.yml"
+    API_IMAGE="${DEEP_READER_API_IMAGE:-deep-reader-recovery:20261129}"
+    API_PORT="${DEEP_READER_CONTAINER_API_PORT:-18000}"
+    ;;
+  postgres)
+    COMPOSE_FILE="${ROOT_DIR}/docker-compose.yml"
+    API_IMAGE="${DEEP_READER_API_IMAGE:-deep_reader-api:latest}"
+    API_PORT="${DEEP_READER_API_PORT:-8000}"
+    ;;
+  *) printf 'Unsupported storage mode; expected file or postgres.\n' >&2; exit 2 ;;
 esac
-
-if ! command -v docker >/dev/null 2>&1; then
-  printf 'Docker is required but was not found.\n' >&2
+COMPOSE=(docker compose --ansi never --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}")
+"${COMPOSE[@]}" config --quiet
+if ! docker info >/dev/null 2>&1; then
+  printf 'Docker Engine is unavailable in the selected context. Start it first.\n' >&2
   exit 1
 fi
+if [[ "${BACKEND_ONLY}" == false ]]; then
+  command -v npm >/dev/null || { printf 'npm is required for the UI.\n' >&2; exit 1; }
+  [[ -x "${UI_DIR}/node_modules/.bin/vite" ]] || { printf 'Run npm ci in Deep_Reader_UI first.\n' >&2; exit 1; }
+  if command -v lsof >/dev/null && lsof -nP -iTCP:"${DEEP_READER_UI_PORT:-5173}" -sTCP:LISTEN >/dev/null 2>&1; then
+    printf 'UI port is occupied; use --backend-only or stop that UI first.\n' >&2
+    exit 1
+  fi
+fi
 
-if [[ "${BACKEND_ONLY}" == false ]] && ! command -v npm >/dev/null 2>&1; then
-  printf 'npm is required but was not found.\n' >&2
+if [[ "${BUILD}" == true ]]; then
+  printf 'Explicit API build requested.\n'
+  if "${COMPOSE[@]}" build --progress "${BUILDKIT_PROGRESS:-plain}" api; then
+    :
+  else
+    result=$?
+    printf 'API image build failed (exit %s); services were not changed by this launcher.\n' "${result}" >&2
+    printf 'For auth.docker.io EOF, check Docker Desktop/daemon network or proxy. No automatic retry or cache deletion.\n' >&2
+    exit "${result}"
+  fi
+fi
+if ! docker image inspect "${API_IMAGE}" >/dev/null 2>&1; then
+  printf 'Local API image is missing: %s\nRun scripts/start_local_dev.sh --build --backend-only first. No pull/build was attempted.\n' "${API_IMAGE}" >&2
   exit 1
 fi
+printf 'Using installed image %s; backend source changes require --build.\n' "${API_IMAGE}"
 
-# shellcheck disable=SC1090
-source "${ENV_LOADER}" "${ENV_FILE}"
-export BUILDKIT_PROGRESS="${BUILDKIT_PROGRESS:-plain}"
-
-: "${DEEP_READER_UI_PORT:?DEEP_READER_UI_PORT is required in .env.local}"
-
-if [[ "${BACKEND_ONLY}" == false ]] && command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:"${DEEP_READER_UI_PORT}" -sTCP:LISTEN >/dev/null 2>&1; then
-  printf 'UI port %s is already in use. Stop that process or change DEEP_READER_UI_PORT in %s.\n' \
-    "${DEEP_READER_UI_PORT}" "${ENV_FILE}" >&2
-  exit 1
-fi
-
-printf 'Starting PostgreSQL and API with %s...\n' "${ENV_FILE}"
-if [[ -n "${DEEP_READER_CONTAINER_PROXY:-}" ]]; then
-  printf 'API outbound proxy: configured from .env.local.\n'
-else
-  printf 'API outbound proxy: direct connection.\n'
-fi
-docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d --wait postgres
-printf 'Applying interaction guards and reading-mode storage migrations before API startup...\n'
-# Existing volumes do not rerun initdb scripts. Apply the reviewed additive
-# upgrades together; a failure must roll back and stop before starting the API.
-cat "${ROOT_DIR}/Deep_Reflective_Reader/db/migrations/003_interaction_version_guards.sql" \
-    "${ROOT_DIR}/Deep_Reflective_Reader/db/migrations/004_reading_preferences.sql" \
-    "${ROOT_DIR}/Deep_Reflective_Reader/db/migrations/005_learning_persistence.sql" \
-  | docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" exec -T postgres \
+if [[ "${DEEP_READER_STRUCTURED_STORAGE_BACKEND:-file}" == postgres ]]; then
+  if ! docker image inspect postgres:16-alpine >/dev/null 2>&1; then
+    printf 'Local postgres:16-alpine image is missing. Pull it explicitly before SQL startup.\n' >&2
+    exit 1
+  fi
+  "${COMPOSE[@]}" up -d --no-build --pull never --wait postgres
+  # Retain the reviewed additive migration transaction for the explicit SQL mode.
+  cat "${ROOT_DIR}/Deep_Reflective_Reader/db/migrations/003_interaction_version_guards.sql" \
+      "${ROOT_DIR}/Deep_Reflective_Reader/db/migrations/004_reading_preferences.sql" \
+      "${ROOT_DIR}/Deep_Reflective_Reader/db/migrations/005_learning_persistence.sql" \
+    | "${COMPOSE[@]}" exec -T postgres \
       sh -c 'exec psql -X -v ON_ERROR_STOP=1 --single-transaction -f - -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-printf 'Building verified tokenizer assets; API startup will verify them offline...\n'
-printf 'Build network: Docker Desktop/daemon and builder settings; the API proxy does not configure image/build downloads.\n'
-if docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d --build --wait api; then
+fi
+if "${COMPOSE[@]}" up -d --no-build --pull never --no-deps --wait api; then
   :
 else
-  startup_status=$?
-  printf 'API build/start/health failed (exit %s). No automatic retry; inspect the failing step above.\n' "${startup_status}" >&2
-  printf 'Image/frontend download: check Docker Desktop/daemon proxy. RUN download: check builder network. Service health: inspect API logs.\n' >&2
-  printf 'Killed/137 build process: check Docker/host memory and daemon logs; the exit code alone does not prove the cause.\n' >&2
-  printf 'Preserve build caches and data volumes. After fixing the cause, rerun scripts/start_local_dev.sh --backend-only (omit the flag to start the UI).\n' >&2
-  exit "${startup_status}"
+  result=$?
+  printf 'API startup/health failed (exit %s). Inspect this stack with:\n' "${result}" >&2
+  printf 'docker compose --env-file .env.local -f %s logs --tail 50 api\n' "$(basename "${COMPOSE_FILE}")" >&2
+  exit "${result}"
 fi
-
-printf 'Checking model API connectivity from the API container...\n'
-if ! docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" exec -T api \
-  python -m scripts.check_llm_connectivity; then
-  printf 'Warning: Model API connectivity could not be confirmed. Continuing local startup; model-dependent actions may fail.\n' >&2
-  printf 'Review the diagnostic above and DEEP_READER_CONTAINER_PROXY in .env.local. Network settings are unchanged; no route fallback was attempted.\n' >&2
-fi
-
-printf '\nBackend services:\n'
-printf '  API:      http://127.0.0.1:%s\n' "${DEEP_READER_API_PORT}"
-printf '  Postgres: 127.0.0.1:%s\n' "${DEEP_READER_POSTGRES_PORT}"
+printf 'API ready: http://127.0.0.1:%s (storage=%s)\n' "${API_PORT}" "${DEEP_READER_STRUCTURED_STORAGE_BACKEND:-file}"
 if [[ "${BACKEND_ONLY}" == true ]]; then
-  printf 'Backend ready; existing UI processes were left unchanged.\n'
   exit 0
 fi
-printf 'Starting UI at http://127.0.0.1:%s/\n' "${DEEP_READER_UI_PORT}"
-
+# Point the UI at this stack, not at an old container on the native API port.
+export DEEP_READER_API_URL="http://127.0.0.1:${API_PORT}"
 cd "${UI_DIR}"
-exec npm run dev -- --host 127.0.0.1
+exec npm run dev -- --host 127.0.0.1 --strictPort --port "${DEEP_READER_UI_PORT:-5173}"

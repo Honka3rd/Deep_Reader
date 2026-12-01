@@ -1,5 +1,6 @@
 services:
   api:
+    image: ${DEEP_READER_API_IMAGE:-deep_reader-api:latest}
     build:
       context: .
       dockerfile: Dockerfile

@@ -4,6 +4,11 @@
 .env.local
 **/.env
 **/.env.local
+**/.env.*.local
+Deep_Reflective_Reader/scripts/tests
+Deep_Reader_UI/node_modules
+Deep_Reader_UI/dist
+**/*.tsbuildinfo
 **/.venv
 Deep_Reflective_Reader/llm/tokenizer_assets
 .DS_Store
