@@ -203,27 +203,37 @@ export function useFileManagementController({
     return status === "success" && items.some(item => item.docName === docName && item.preparationStatus === "ready");
   }
 
-  async function validateDocumentOpen(docName: string): Promise<DocumentTaskLayout | null> {
-    if (openingRequest.current || !canOpenDocument(docName)) return null;
+  async function validateDocumentOpen(docName: string, signal?: AbortSignal): Promise<DocumentTaskLayout | null> {
+    if (signal?.aborted || openingRequest.current || !canOpenDocument(docName)) return null;
     const request = new AbortController();
     openingRequest.current = request;
     openingDocumentRef.current = docName;
     setOpeningDocName(docName);
     setOpenError("");
-    const readyLayout = await preparationService.fetchReadyLayout(docName, request.signal);
-    if (openingRequest.current !== request || request.signal.aborted) return null;
-    openingRequest.current = null;
-    openingDocumentRef.current = null;
-    setOpeningDocName(null);
-    if (!readyLayout) {
-      const item = items.find(candidate => candidate.docName === docName);
-      if (item && item.sourceStatus === "available") {
-        requestPrepareDocument(item);
+    const abort = () => {
+      request.abort();
+      if (openingRequest.current === request) invalidateOpen();
+    };
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      const readyLayout = await preparationService.fetchReadyLayout(docName, request.signal);
+      if (openingRequest.current !== request || request.signal.aborted) return null;
+      openingRequest.current = null;
+      openingDocumentRef.current = null;
+      setOpeningDocName(null);
+      if (!readyLayout) {
+        const item = items.find(candidate => candidate.docName === docName);
+        if (item && item.sourceStatus === "available") {
+          requestPrepareDocument(item);
+        }
+        setOpenError("Reader layout is unavailable. Prepare the document explicitly or retry after checking the connection.");
+        return null;
       }
-      setOpenError("Reader layout is unavailable. Prepare the document explicitly or retry after checking the connection.");
-      return null;
+      return readyLayout;
+    } finally {
+      signal?.removeEventListener("abort", abort);
+      if (openingRequest.current === request) invalidateOpen();
     }
-    return readyLayout;
   }
 
   function changeFilter(name: keyof DocumentManagementFilters, value: string) {

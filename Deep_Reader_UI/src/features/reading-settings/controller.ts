@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PreferencesFailure, readingPreferencesService as service, type BookPreferences, type ReadingOptions, type WorkspacePreferences } from "../../services/ReadingPreferencesService";
 import type { AppNotificationState } from "../../shared/components/AppNotification";
-import { draftChanged, initialDraft, serverBlockers, type SettingsDraft } from "./model";
+import { bookApplyCommand, draftChanged, draftProblems, initialDraft, matchesAppliedDraft, type SettingsDraft } from "./model";
 import { settingsFeatures } from "./features";
 
 type BookTarget = { kind: "book"; doc: string; title: string };
@@ -96,8 +96,7 @@ export function useReadingSettingsController(owner: boolean | string, { closeOnB
   }
   const mode = book?.modes.find(m => m.mode_id === draft?.mode);
   const feature = mode && settingsFeatures[mode.mode_id]?.version === mode.settings_version ? settingsFeatures[mode.mode_id] : undefined;
-  const problems = draft && book && options ? feature ? [...feature.problems(draft, { book, options }), ...serverBlockers(book, draft.mode),
-    ...(draft.override && !options.language_codes.includes(draft.override) ? ["Choose a supported original language."] : [])] : ["This mode is not supported by this client. Saved settings are preserved."] : [];
+  const problems = draft && book && options ? draftProblems(draft, { book, options }) : [];
   // Normal reading has no learning prerequisites; backend still validates source overrides and lifecycle.
   const invalidNative = !!native && !options?.language_codes.includes(native);
   const canSave = status === "ready" && !busy && !recovery && (target?.kind === "workspace" ? !invalidNative && dirty : !!feature && !problems.length);
@@ -106,10 +105,9 @@ export function useReadingSettingsController(owner: boolean | string, { closeOnB
     const work = begin(); pending.current = true; setBusy(true); setNotification(quiet);
     try {
       if (target.kind === "book" && draft && book && feature) {
-        const value = await service.apply({ doc_name: target.doc, expected_revision: book.revision,
-          expected_workspace_revision: book.workspace.revision, selection: feature.selection(draft), source_language_override: draft.override }, work.signal);
+        const value = await service.apply(bookApplyCommand(draft, { book, options }), work.signal);
         if (!work.current()) return;
-        if (draftChanged(draft, value) || value.revision < book.revision)
+        if (!matchesAppliedDraft(draft, book, value))
           throw new PreferencesFailure("unknown");
         setBook(value); setWorkspace(value.workspace); setDraft(initialDraft(value));
         if (closeOnBookSave) leave();

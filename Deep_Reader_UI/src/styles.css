@@ -235,7 +235,7 @@ body {
 
 .reader-fullscreen .topbar,
 .reader-fullscreen .navigation-pane,
-.reader-fullscreen .reader-pane-resizer {
+.reader-fullscreen .reader-pane-divider {
   display: none;
 }
 
@@ -264,7 +264,14 @@ body {
   flex-direction: column;
 }
 
+.reader-pane-divider { position: relative; min-height: 0; }
+.reader-pane-reset {
+  position: absolute; bottom: 0; left: -4px; width: 24px; height: 28px;
+  padding: 0; border: 1px solid #d9e1e6; border-radius: 4px; background: white;
+  color: #28759c; cursor: pointer;
+}
 .reader-pane-resizer {
+  height: 100%;
   position: relative;
   cursor: col-resize;
   touch-action: none;
@@ -887,7 +894,7 @@ body {
     padding: 12px;
   }
 
-  .reader-pane-resizer {
+  .reader-pane-divider {
     display: none;
   }
 

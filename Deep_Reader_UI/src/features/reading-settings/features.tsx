@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { Stack, Typography } from "@mui/material";
 import { LanguageLearningSettings, SourceLanguageField, type SettingsPanelProps } from "./language-learning/view";
-import { learningProblems, type SettingsFeaturePolicy } from "./model";
+import { settingsPolicies, type SettingsFeaturePolicy } from "./model";
 
 export interface ReadingSettingsFeature extends SettingsFeaturePolicy { Panel: ComponentType<SettingsPanelProps> }
 function NormalSettings(props: SettingsPanelProps) {
@@ -12,7 +12,6 @@ function NormalSettings(props: SettingsPanelProps) {
 }
 // Local typed components; the backend supplies the catalog, never executable UI.
 export const settingsFeatures: Readonly<Record<string, ReadingSettingsFeature>> = {
-  normal: { version: "1", Panel: NormalSettings, problems: () => [], selection: () => ({ mode_id: "normal", version: "1" }) },
-  language_learning: { version: "1", Panel: LanguageLearningSettings, problems: learningProblems,
-    selection: draft => { if (!draft.learning) throw new Error("Missing learning selection"); return draft.learning; } },
+  normal: { ...settingsPolicies.normal, Panel: NormalSettings },
+  language_learning: { ...settingsPolicies.language_learning, Panel: LanguageLearningSettings },
 };

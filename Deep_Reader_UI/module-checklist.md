@@ -1059,3 +1059,123 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
   touch/mobile/PWA and complete accessibility remain unverified. Historical
   evidence and existing bundle warning retained; no module-wide promotion.
   Timestamp: 2026-11-29
+
+- [ ] UI-OPT-B: Enhancement workflow/controller separation with retained recovery.
+  Plan: preserve operation consent and reading checkpoints across close/target changes,
+  stale-result guards, current callbacks and existing authoritative outcome policies.
+  Evidence: controller/model/React boundary and narrow port implemented. B 12 + A 10
+  node:test methods passed, 22/22 (81.615 ms native, 0.24 s wall); final type/build
+  exit 0 (2.49 s wall, existing bundle warning); browser-fixture typecheck exit 0.
+  Adapter members and presentation AST verified unchanged apart from action names.
+  Completed content-refresh checkpoint is now published before title callback;
+  callback replacement, detach, late results and original-consent resume are covered.
+  Browser page loaded, but tool initialization timed out before interactions;
+  desktop/narrow/focus/mounted recovery remain unverified. No backend/model/DB or
+  full App acceptance. Pending external review; no overall status promotion.
+  Timestamp: 2026-11-29
+
+- [ ] UI-OPT-C: Single active document/layout/navigation owner.
+  Plan: guarded navigation/Library adoption, route deduplication, generation-fenced
+  repair/source refresh, unchanged App-session interaction ownership.
+  Evidence: single workspace model/controller/React adapter and App wiring; optional
+  Library cancellation signal. C 12 + B 12 + A 10 node:test methods passed, 34/34,
+  zero fail/skip/cancel/todo (94.0845 ms native, 0.26 s wall); fresh targeted compile
+  and production type/build passed with the existing bundle warning. Unrelated App
+  and Library functions plus JSX structure statically compared; no second mutable
+  App layout owner. Original B and unrelated work retained.
+  Browser tooling Statsig initialization timed out before opening a task page;
+  mounted Router/Library, draft prompts, desktop/narrow appearance and focus remain
+  unverified for C. The isolated mocked browser fixture only typechecked.
+  Status: pending external review. No overall/module/backend/PWA acceptance.
+  Timestamp: 2026-11-29
+
+- [ ] UI-OPT-D: Separate provisional preference candidates from server eligibility.
+  Plan: explicit null apply with retained learning draft and catalog-valid candidate;
+  known conflicts/unknown policies still blocked; fixed JSON/node:test replaces the
+  Python-dependent preference checks. Mounted form/recovery validation remains
+  distinct from model/service tests.
+  Implemented: pure policy/command helpers used by the real hook, retained learning
+  draft and provisional catalog candidate; explicit null apply, authoritative result.
+  Evidence: old restriction red exit 1; 12/12 node:test methods passed (99.413583 ms
+  native / 0.24 s wall), targeted compile and fixture typecheck passed; full type/build
+  exit 0, 2.85 s wall, existing bundle warning. Mounted fixed-JSON desktop success/
+  duplicate/rejected/conflict/unknown/late-owner-read controls; 390px candidate, Tab
+  focus and Keep editing observed. No Python, backend, DB or model execution.
+  Full-App Library, touch/PWA, real eligibility/persistence/CAS not accepted here.
+  Prior A/B/C and unrelated work retained. Status: pending external review.
+  Timestamp: 2026-11-29
+
+- [ ] UI-OPT-D-01: Correct the obsolete aggregate caller contract.
+  Implemented: retired only the obsolete aggregate caller; exit 2 before any
+  dispatch, with the current fresh-compile preference command. No silent skip
+  or aggregate PASS. Product/tests and earlier historical evidence unchanged.
+  Validation: entry exit 2 in 0.03 s; fresh compile exit 0, pure tests 12/12
+  (58.554625 ms native / 0.09 s test wall; combined tool wall 0.949405833 s).
+  node --check and scoped diff check passed. No heavy suites/browser rerun.
+  Status: pending external review.
+  Timestamp: 2026-11-29
+
+- [ ] UI-OPT-E-01: Reading menu semantic actions and current-target ownership.
+  Plan: DOM events end at controls, native click/MUI keyboard behavior retained;
+  invalidate replaced layout/content menu targets. Implemented; actual isolated
+  MUI click/keyboard, five semantic target levels, same-node re-read, disabled leaf
+  and stale-menu replacement/removal checked with fixed data; no API calls.
+  Shared E evidence: /tmp/deep-reader-ui-e-20261130/. Pending external review.
+  Timestamp: 2026-11-30
+
+- [ ] UI-OPT-E-02: Pure resize calculations and bounded pointer adapter.
+  Plan: preserve geometry/keys; active pointer only; reset button; cleanup on
+  cancel/capture loss/breakpoint/unmount. Implemented; pure tests 6/6
+  (58.204083 ms native / 0.09 s test wall), type/build exit 0 (2.58 s),
+  fixture typecheck exit 0 (2.47 s). Native mouse/keyboard/reset and synthetic
+  foreign-pointer/cancel/lost/unmount/active-breakpoint checks observed.
+  Desktop/390px isolated fixture only; console warnings and initial observation
+  timing limitation retained. No real touch/full App/backend acceptance.
+  Pending external review.
+  Timestamp: 2026-11-30
+
+- [ ] UI-OPT-F-01: Scoped standard Node guard entry.
+  Plan: explicit five-group selection, fresh selected-source compile, one native
+  node:test dispatch, truthful failure and owned cleanup; preserve 52 methods.
+  Implemented: fresh rootDir=src CommonJS compile, explicit files/concurrency=1,
+  exact rerun and owned cleanup. Launcher controls 6/6; wiring reader-input 6/6
+  (0.78s command); explicit five-group run 52/52 (1.18s command), zero skip/todo.
+  Counts overlap; orchestration controls are separate. Source assertions preserved.
+  Pending external review.
+  Timestamp: 2026-11-30
+
+- [ ] UI-OPT-F-02: Retire aggregate dispatch and obsolete private-data defaults.
+  Plan: keep distinct mounted/external coverage outside guard, remove only three
+  statically confirmed obsolete scripts, preserve historical evidence/references.
+  Implemented: library/learning aggregates safely exit 2 without dispatch; three
+  hard-coded private-book scripts deleted. Unique external/DOM coverage retained
+  outside guard and not rerun. README and current commands updated; historical
+  evidence retained. No product, dependency/lock or environment changes.
+  Evidence: /tmp/deep-reader-ui-f-20261130/. Pending external review.
+  Timestamp: 2026-11-30
+
+
+- [ ] UI-OPT-F-03: Resolve physical and symlink CLI entry identities consistently.
+  Plan: fix silent exit0, preserve import-only behavior and fail closed on identity
+  errors; actual CLI regression plus existing six orchestration controls only.
+  Keep external red evidence and prior 52/52 history. Implemented canonical entry
+  comparison and explicit identity-error exit1. Final controls 7/7 (1.03s command);
+  nested actual reader-input 6/6 (646.63ms command), zero skip/todo. Initial
+  inherited node:test marker failure retained; only test child context corrected.
+  Product/five business suites and six original controls unchanged. No 52 rerun.
+  Evidence: /tmp/deep-reader-ui-f03-20261201/. Pending external review.
+  Timestamp: 2026-12-01
+
+- [ ] UI-OPT-F-03 follow-up: separate executable CLI from importable core.
+  External stdin/eval red preserved; original canonical-entry evidence does not
+  cover these import modes. Plan: preserve dispatch bodies and all business
+  assertions, update both consumers, replace artificial argv mutation control
+  with real stdin/eval arguments. Only six launcher controls plus one CLI control
+  (one reader-input dispatch). Implemented execution-only CLI/importable core;
+  original core bodies unchanged and six controls only change import path.
+  Verified 7/7 controls, exit0, 1.10s command; nested reader-input 6/6 once
+  (649.08ms CLI wall). stdin/eval application arguments are inert; caller exit7
+  preserved. No 52 rerun. Earlier first-fix import claim is superseded by these
+  real mode checks; external red retained. Evidence:
+  /tmp/deep-reader-ui-f03-followup-20261201/. Pending external review.
+  Timestamp: 2026-12-01

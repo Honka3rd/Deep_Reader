@@ -1,251 +1,130 @@
-// Actual StrictMode App; controlled HTTP contracts. No library writes or model requests.
-import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
-const backend = fileURLToPath(new URL("../../Deep_Reflective_Reader/", import.meta.url));
-const options = JSON.parse(execFileSync(`${backend}.venv/bin/python`, ["-c", "from api_learning_projection import reading_options_response; print(reading_options_response().model_dump_json())"], { cwd: backend, encoding: "utf8" }));
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const until = async fn => { for (let i = 0; i < 150; i++) { if (await fn()) return; await pause(20); } assert.fail("Fixture condition timed out"); };
-const learning = language => { const s = options.proficiency_schemes.find(s => s.language_code === language); return { mode_id: "language_learning", version: "1", language_code: language, scheme_id: s.scheme_id, scheme_version: s.version, level_id: s.levels[0].level_id }; };
-const issue = (code, field, message) => ({ code, field, message });
-const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
-try {
-for (const width of [1280, 390]) {
- const page = await browser.newPage({ viewport: { width, height: 900 } });
- const errors = [], calls = [], unexpected = [];
- let workspace = { revision: 0, native_language: null };
- const books = Object.fromEntries(["Book", "Other", "Same"].map(doc => [doc, { revision: 0, active_mode: "normal", override: null, learning: null }]));
- let fail = null, hold = null, release = null, hiddenUnknown = false, malformed = false, largeCatalog = false;
- function project(doc) {
-  const b = books[doc] ?? { revision: 0, active_mode: "normal", override: null, learning: null }, source = b.override || (doc === "Same" ? "zh" : "en");
-  const reasons = [];
-  if (!workspace.native_language) reasons.push(issue("native_language_required", "native_language", "Set your native language."));
-  if (source === workspace.native_language) reasons.push(issue("same_language", "source_language", "Original and native languages must differ."));
-  if (!b.learning || b.learning.language_code !== source) reasons.push(issue("proficiency_required", "proficiency", "Choose a reading level."));
-  const deletion = b.deleted ? [issue("book_deleted", "document_id", "These preferences belong to a deleted book identity.")] : [];
-  reasons.unshift(...deletion);
-  const activeReasons = b.active_mode === "normal" ? deletion : b.active_mode === "future_mode" ? [issue("mode_unknown", "active_mode", "This saved mode is not supported.")] : reasons;
-  return { doc_name: doc, revision: b.revision, workspace: { ...workspace }, active_mode: b.active_mode,
-   effective_mode: activeReasons.length ? null : b.active_mode, source_language_override: b.override, source_language: source,
-   source_origin: b.override ? "override" : "profile", active_reasons: activeReasons,
-   modes: [{ mode_id: "normal", label: "Normal reading", description: "Read with the usual tools.", settings_version: "1", eligible: !deletion.length, reasons: deletion },
-    { mode_id: "language_learning", label: "Language learning", description: "Learn the original language.", settings_version: "1", eligible: !reasons.length, reasons },
-    ...(hiddenUnknown ? [{ mode_id: "future_mode", label: "Future mode", description: "A future feature.", settings_version: "2", eligible: b.active_mode !== "future_mode", reasons: b.active_mode === "future_mode" ? activeReasons : [] }] : [])],
-   saved_settings: b.learning ? [{ mode_id: "language_learning", version: "1", supported: true, selection: b.learning }] : [] };
- }
- page.on("pageerror", e => errors.push(e.message));
- await page.route("**/api/**", async route => {
-  const req = route.request(), path = new URL(req.url()).pathname, method = req.method(), body = req.postData() ? req.postDataJSON() : null;
-  if (path === "/api/documents" || path === "/api/documents/management") return route.fulfill({ json: { total: largeCatalog ? 200 : 3,
-    items: [...Object.keys(books), ...(largeCatalog ? Array.from({ length: 197 }, (_, i) => `Unread ${i}`) : [])].map(doc_name => ({ doc_name, title: doc_name === "Book" ? "A long book title — ".repeat(12) : doc_name, source: "structured", preparation_status: "ready" })) } });
-  if (!path.includes("reading-preferences")) { unexpected.push(path); return route.fulfill({ status: 500, json: { detail: "Unexpected" } }); }
-  calls.push({ path, method, body });
-  const heldResponse = body?.doc_name ? project(body.doc_name) : null;
-  if (hold === path && await page.locator('.reading-settings-dialog').isVisible()) { hold = null; await new Promise(resolve => { release = resolve; }); }
-  if (path.endsWith("/options")) return route.fulfill({ json: options });
-  if (path.endsWith("/workspace") && method === "GET") return route.fulfill({ json: workspace });
-  if (path.endsWith("/read")) return route.fulfill({ json: malformed ? { ...heldResponse, doc_name: "wrong-book" } : heldResponse });
-  if (fail === "conflict") { fail = null; return route.fulfill({ status: 409, json: { detail: { kind: "conflict", code: "preference_revision_conflict" } } }); }
-  if (fail === "rejected") { fail = null; return route.fulfill({ status: 422, json: { detail: { kind: "ineligible", code: "preference_settings_invalid", reasons: [issue("proficiency_invalid", "proficiency", "Choose a current level.")] } } }); }
-  if (path.endsWith("/workspace")) {
-   assert.equal(body.expected_revision, workspace.revision); workspace = { revision: workspace.revision + 1, native_language: body.native_language };
-  } else if (path.endsWith("/apply")) {
-   const b = books[body.doc_name];
-   assert.equal(body.expected_revision, b.revision); assert.equal(body.expected_workspace_revision, workspace.revision);
-   b.active_mode = body.selection.mode_id; b.override = body.source_language_override; b.revision++; b.deleted = false;
-   if (body.selection.mode_id === "language_learning") b.learning = body.selection;
-  }
-  if (fail === "unknown") { fail = null; return route.fulfill({ status: 503, json: { detail: { kind: "unknown", code: "preference_commit_unknown", recovery: "read_preferences" } } }); }
-  if (fail === "wrong-selection") { fail = null; const response = project(body.doc_name);
-   response.saved_settings[0].selection = { ...response.saved_settings[0].selection, level_id: "unexpected-level" };
-   return route.fulfill({ json: response });
-  }
-  return route.fulfill({ json: path.endsWith("/workspace") ? workspace : project(body.doc_name) });
- });
- page.setDefaultTimeout(10000);
- await page.goto(process.env.UI_URL || "http://127.0.0.1:5173");
- const pureChecks = await page.evaluate(async ({ options, book }) => {
-  const model = await import("/src/features/reading-settings/model.ts");
-  const dto = await import("/src/services/ReadingPreferencesService.ts");
-  const failures = [];
-  const check = (name, value) => { if (!value) failures.push(name); };
-  check("valid book", dto.isBook(book)); check("valid options", dto.isOptions(options));
-  check("missing revision", !dto.isBook({ ...book, revision: undefined }));
-  check("contradictory mode", !dto.isBook({ ...book, effective_mode: null }));
-  check("duplicate catalog", !dto.isBook({ ...book, modes: [...book.modes, book.modes[0]] }));
-  check("duplicate language", !dto.isOptions({ ...options, language_codes: [...options.language_codes, options.language_codes[0]] }));
-  check("invalid workspace revision", !dto.isWorkspace({ revision: -1, native_language: null }));
-  const draft = model.initialDraft(book, "language_learning");
-  check("candidate dirty", model.draftChanged(draft, book));
-  check("missing native/level", model.learningProblems(draft, { book, options }).length === 2);
-  const blocked = { ...book, modes: [{ ...book.modes[0], reasons: [{ code: "book_deleted", field: "document_id", message: "Deleted book" }] }] };
-  check("explicit reapply can resolve tombstone", model.serverBlockers(blocked, "normal").length === 0);
-  blocked.modes[0].reasons.push({ code: "future_policy", field: "document_id", message: "Unknown policy" });
-  check("unknown reasons still block", model.serverBlockers(blocked, "normal")[0] === "Unknown policy");
-  check("profile is not guessed", model.sourceLanguage({ ...draft, override: null }, { ...book, source_origin: "override" }) === null);
-  return failures;
- }, { options, book: project("Book") });
- assert.deepEqual(pureChecks, []);
- await page.getByRole("button", { name: "Library", exact: true }).click();
- const surface = page.locator(".reading-settings-dialog");
- const row = doc => page.locator(`.file-management-row[data-doc-name="${doc}"]`);
- const open = async doc => { await row(doc).getByRole("button", { name: "Reading mode", exact: true }).click(); await surface.locator(".reading-mode-active").waitFor(); };
- const mode = async name => { await surface.getByRole("button", { name: new RegExp(`^${name}`) }).click(); };
- const select = async (label, text) => { await surface.getByLabel(label, { exact: true }).click(); await page.getByRole("option", { name: text, exact: true }).click(); };
- const dismiss = async () => { if (await surface.getByLabel("Close notification").count()) { await surface.getByLabel("Close notification").click(); await surface.locator(".app-notification").waitFor({ state: "hidden" }); } };
- const save = async () => { await surface.locator(".reading-settings-save").click(); await until(async () => !(await surface.locator(".reading-settings-save").innerText()).includes("wait")); };
- const back = async () => { await surface.locator(".reading-settings-cancel").click(); await surface.waitFor({ state: "hidden" }); };
- const confirmDiscard = async () => { await surface.getByRole("button", { name: "Discard draft and continue" }).click(); };
- assert(calls.every(c => c.path.endsWith("/read")), "Library labels only read book preferences");
- await page.getByRole("button", { name: "Workspace preferences", exact: true }).click();
- await surface.getByLabel("Native language", { exact: true }).waitFor();
- await surface.getByLabel("Native language", { exact: true }).click();
- assert.equal(await page.getByRole("option").count(), options.language_codes.length + 1);
- await page.getByRole("option", { name: "Chinese (zh)", exact: true }).click();
- await save(); assert.equal(workspace.native_language, "zh"); await dismiss(); await back();
- // R3: a canonical reimport is present, but preferences retain a deletion tombstone.
- for (const chosen of ["Normal reading", "Language learning"]) {
-  Object.assign(books.Other,{deleted:true,active_mode:"normal",learning:null}); books.Other.revision++;
-  const before=calls.filter(c=>c.path.endsWith("/apply")).length, revision=books.Other.revision;
-  await open("Other"); await mode(chosen);
-  if(chosen==="Language learning") await select("Reading level",options.proficiency_schemes.find(s=>s.language_code==="en").levels[0].label);
-  assert.equal(calls.filter(c=>c.path.endsWith("/apply")).length,before,"reimport read must not restore settings");
-  assert.equal(books.Other.deleted,true);
-  assert.match(await surface.locator(".reading-mode-active-reason").innerText(), /re-imported.*Save and apply/);
-  assert.equal(await surface.locator(".reading-settings-save").isEnabled(),true,"R3 explicit reapply must be available");
-  if(chosen==="Normal reading") await page.screenshot({path:`/tmp/audit-e7073/reimport-settings-${width}.png`,fullPage:true,animations:"disabled"});
-  await save(); await dismiss();
-  assert.equal(books.Other.deleted,false); assert.equal(books.Other.revision,revision+1);
-  assert.equal(calls.filter(c=>c.path.endsWith("/apply")).length,before+1);
-  await back();
- }
- if(process.env.REIMPORT_ONLY){assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);console.log(`PASS reimport ${width}: explicit normal/learning apply, read purity, CAS`);await page.close();continue;}
- Object.assign(books.Other,{active_mode:"normal",learning:null});
- await open("Book");
- await mode("Language learning");
- assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- assert.match(await surface.innerText(), /Preview · not applied/);
- const writesBefore = calls.filter(c => c.path.endsWith("/apply")).length;
- const enScheme = options.proficiency_schemes.find(s => s.language_code === "en");
- await select("Reading level", enScheme.levels[0].label);
- assert.equal(calls.filter(c => c.path.endsWith("/apply")).length, writesBefore);
- // Candidate switching and mobile back protect the current draft without writing.
- if (width < 600) await surface.getByRole("button", { name: "Back to modes" }).click();
- else await mode("Normal reading");
- await surface.getByRole("button", { name: "Keep editing" }).click();
- assert.match(await surface.getByLabel("Reading level", { exact: true }).innerText(), new RegExp(enScheme.levels[0].label));
- // Escape protects the draft and keeps focus inside the same dialog.
- await page.keyboard.press("Escape"); await surface.getByRole("region", { name: "Unsaved settings" }).waitFor();
- assert.equal(await surface.getByRole("button", { name: "Keep editing" }).evaluate(e => e === document.activeElement), true);
- await surface.getByRole("button", { name: "Keep editing" }).click();
- hold = "/api/documents/reading-preferences/apply";
- await surface.locator(".reading-settings-save").dblclick(); await until(() => !!release);
- assert.equal(calls.filter(c => c.path.endsWith("/apply")).length, writesBefore + 1);
- release(); release = null; await until(() => books.Book.active_mode === "language_learning");
- await until(async () => (await surface.locator(".reading-mode-active").innerText()).includes("Language learning"));
- await dismiss();
- await page.screenshot({ path: `/tmp/llrn17-settings-${width}.png`, fullPage: true });
- assert.equal(await surface.evaluate(e => e.scrollWidth <= e.clientWidth + 1), true);
- for (let i = 0; i < 14; i++) { await page.keyboard.press("Tab"); assert.equal(await surface.evaluate(e => e.contains(document.activeElement)), true); }
- await back();
- await until(async () => await row("Book").getByRole("button", { name: "Reading mode", exact: true }).evaluate(e => e === document.activeElement));
- assert.match(await row("Book").innerText(), /Language learning/);
- console.log(`checkpoint ${width}: saved and focus restored`);
- // Same-language learning is inspectable but cannot be applied.
- await open("Same"); await mode("Language learning");
- assert.match(await surface.innerText(), /matches your native language/);
- assert.equal(await surface.getByLabel("Reading level", { exact: true }).count(), 0);
- assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- await surface.locator(".reading-settings-cancel").click(); await confirmDiscard(); await surface.waitFor({ state: "hidden" });
- console.log(`checkpoint ${width}: same-language`);
- // Read failures/mismatched document never display or apply another book's state.
- malformed = true; await row("Other").getByRole("button", { name: "Reading mode", exact: true }).click();
- await surface.getByText("Reading settings could not be loaded.").waitFor();
- assert.equal(await surface.locator(".reading-settings-save:enabled").count(), 0);
- malformed = false; await surface.getByRole("button", { name: "Try again" }).click(); await surface.locator(".reading-mode-active").waitFor();
- await mode("Language learning"); await select("Reading level", enScheme.levels[1].label);
- fail = "rejected"; await save(); assert.match(await surface.innerText(), /Choose a current level/); assert.equal(books.Other.active_mode, "normal");
- assert.match(await surface.getByLabel("Reading level", { exact: true }).innerText(), new RegExp(enScheme.levels[1].label));
- fail = "conflict"; await dismiss(); await save();
- assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- await surface.getByRole("button", { name: "Read current settings" }).click(); await until(async () => await surface.locator(".reading-settings-save").isEnabled()); await dismiss();
- console.log(`checkpoint ${width}: rejected/conflict`);
- // Lost acknowledgment after commit: read first, never replay automatically.
- const beforeUnknown = calls.filter(c => c.path.endsWith("/apply")).length;
- fail = "unknown"; await save(); assert.equal(books.Other.active_mode, "language_learning");
- assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- await surface.getByRole("button", { name: "Read current settings" }).click();
- await until(async () => (await surface.locator(".reading-mode-active").innerText()).includes("Language learning"));
- assert.equal(calls.filter(c => c.path.endsWith("/apply")).length, beforeUnknown + 1);
- await dismiss(); await back();
- console.log(`checkpoint ${width}: unknown reconciled`);
- // A response with another level cannot be reported as this save's success.
- await open("Other"); if (width < 600) await mode("Language learning");
- await select("Reading level", enScheme.levels[2].label); fail = "wrong-selection";
- await save(); assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- assert.match(await surface.innerText(), /save outcome is unknown/);
- await surface.getByRole("button", { name: "Read current settings" }).click();
- await until(async () => await surface.locator(".reading-settings-save").isEnabled()); await dismiss(); await back();
- // Explicit source correction uses that language's registry scheme, not a shared hard-coded scale.
- await open("Other"); if (width < 600) await mode("Language learning");
- await select("Original language", "French (fr)");
- const fr = options.proficiency_schemes.find(s => s.language_code === "fr"); await select("Reading level", fr.levels[0].label);
- await save(); assert.equal(books.Other.learning.scheme_id, fr.scheme_id); assert.equal(books.Other.override, "fr"); await dismiss();
- if (width < 600) { await surface.getByRole("button", { name: "Back to modes" }).click(); }
- await mode("Normal reading"); await save(); assert.equal(books.Other.learning.language_code, "fr", "Switching normal retains saved learning settings"); await dismiss();
- await select("Original language", "Use saved profile"); await save(); assert.equal(books.Other.override, null); await dismiss(); await back();
- console.log(`checkpoint ${width}: source/normal retained`);
- // Unsupported active mode is never silently rewritten.
- books.Other.active_mode = "future_mode"; hiddenUnknown = true;
- await open("Other"); if (width < 600) await mode("Future mode");
- assert.match(await surface.innerText(), /not supported/); assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- if (width < 600) await surface.getByRole("button", { name: "Back to modes" }).click();
- await mode("Normal reading"); await save(); await dismiss(); await back(); hiddenUnknown = false;
- console.log(`checkpoint ${width}: unsupported`);
- // Late read after close/reopen cannot overwrite the new target.
- hold = "/api/documents/reading-preferences/read";
- await row("Book").getByRole("button", { name: "Reading mode", exact: true }).click(); await until(() => !!release);
- await surface.getByRole("button", { name: "Close reading settings" }).click(); await surface.waitFor({ state: "hidden" });
- await open("Same"); release(); release = null; await pause(120);
- assert.match(await surface.locator("#reading-settings-title").innerText(), /Same/);
- assert.match(await surface.locator(".reading-mode-active").innerText(), /Normal reading/); await back();
- // Closing an in-flight mutation does not mean rollback; late result belongs to its original book.
- await open("Book"); if (width < 600) await mode("Language learning");
- await select("Reading level", enScheme.levels[1].label);
- hold = "/api/documents/reading-preferences/apply";
- await surface.locator(".reading-settings-save").click(); await until(() => !!release);
- await surface.getByRole("button", { name: "Close reading settings" }).click();
- assert.match(await surface.innerText(), /may already have reached the server/);
- await confirmDiscard(); await surface.waitFor({ state: "hidden" }); await open("Same");
- release(); release = null; await until(() => books.Book.learning.level_id === enScheme.levels[1].level_id);
- await pause(100); assert.match(await surface.locator("#reading-settings-title").innerText(), /Same/);
- assert.equal(await surface.locator(".app-notification").count(), 0);
- await back();
- // Workspace change invalidates remembered book summaries; book settings reload on return.
- await open("Book"); if (width < 600) await mode("Language learning");
- await surface.getByRole("button", { name: "Workspace preferences", exact: true }).click();
- await surface.getByLabel("Native language", { exact: true }).waitFor(); await select("Native language", "English (en)");
- fail = "unknown"; await save(); assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- await surface.getByRole("button", { name: "Read current settings" }).click(); await until(async () => !(await surface.innerText()).includes("Read current settings to resolve")); await dismiss();
- await surface.getByRole("button", { name: "Back to book" }).click(); await surface.locator(".reading-mode-active").waitFor();
- assert.match(await surface.locator(".reading-mode-active").innerText(), /Unavailable/);
- if (width < 600) await mode("Language learning"); assert.equal(await surface.locator(".reading-settings-save").isEnabled(), false);
- await back();
- await row("Book").locator('.file-management-reading-mode-action').scrollIntoViewIfNeeded();
- await until(async () => (await row("Book").locator('.file-management-mode-label').innerText()) === "Language learning · Unavailable");
- // Long library is contained; settings reads remain on demand, even with 200 rows.
- const preferencesBeforeRefresh = calls.length; largeCatalog = true;
- const started = Date.now(); await page.getByRole("button", { name: "Refresh", exact: true }).click();
- await until(async () => await page.locator(".file-management-row").count() === 200);
- const listMs = Date.now() - started; assert.ok(listMs < 10000, `Library responsiveness: ${listMs}ms`);
- await page.waitForTimeout(300);
- assert(calls.length - preferencesBeforeRefresh < 20, "200-row Library must not read every book's preferences");
- await page.screenshot({ path: `/tmp/llrn17-library-${width}.png`, fullPage: true });
- assert.deepEqual(errors, []); assert.deepEqual(unexpected, []);
- assert.equal(calls.some(c => /generate|task-layout|prepare/.test(c.path)), false);
- assert.equal(await page.evaluate(() => Object.keys(localStorage).some(k => /preferences|reading.mode|native.language/i.test(k))), false);
- console.log(`PASS reading settings ${width}: registry, draft/keyboard/focus, same-language, CAS, unknown read recovery, source/level, unsupported mode, stale response, no generation (${calls.length} requests, 200-row refresh ${listMs}ms)`);
- await page.close();
-}
-} finally { await browser.close(); }
+// Standard pure model + real transport-adapter controls. No Python, browser or live API.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url),build=process.env.READING_SETTINGS_BUILD_DIR;
+assert.ok(build,'READING_SETTINGS_BUILD_DIR must point at freshly compiled production sources');
+const m=require(path.join(build,'features/reading-settings/model.js'));
+const dto=require(path.join(build,'services/ReadingPreferencesService.js'));
+const options=JSON.parse(fs.readFileSync(new URL('./fixtures/reading-options.json',import.meta.url)));
+const fixtures=JSON.parse(fs.readFileSync(new URL('./fixtures/reading-preferences.json',import.meta.url)));
+const copy=v=>structuredClone(v),book=()=>copy(fixtures.profile_en),overridden=()=>copy(fixtures.override_ja);
+const en={mode_id:'language_learning',version:'1',language_code:'en',scheme_id:'cefr_reading',scheme_version:'1',level_id:'B1'};
+const issue=code=>({code,field:'settings',message:`Fixed ${code} reason`});
+function port(replies){const calls=[];return {calls,service:new dto.ReadingPreferencesService({requestJsonWithStatus:async(...args)=>{
+  calls.push(args);assert.ok(replies.length,'Unexpected external call');const reply=replies.shift();if(reply instanceof Error)throw reply;return copy(reply);
+}})};}
+const ok=payload=>({ok:true,status:200,payload});
+const signal=()=>new AbortController().signal;
+
+test('maintained complete 19-language catalog has independent scheme/order expectations and rejects malformed catalogs',()=>{
+  const expected={en:'cefr_reading',zh:'tocfl_reading',ja:'jlpt_reading',ko:'topik_reading',es:'cefr_reading',pt:'cefr_reading',fr:'cefr_reading',de:'cefr_reading',it:'cefr_reading',ru:'cefr_reading',ar:'deep_reader_reading',hi:'deep_reader_reading',tr:'cefr_reading',nl:'cefr_reading',pl:'cefr_reading',uk:'cefr_reading',id:'deep_reader_reading',vi:'deep_reader_reading',th:'deep_reader_reading'};
+  const levels={cefr_reading:['A1','A2','B1','B2','C1','C2'],tocfl_reading:['1','2','3','4','5','6'],jlpt_reading:['N5','N4','N3','N2','N1'],topik_reading:['1','2','3','4','5','6'],deep_reader_reading:['beginner','elementary','intermediate','advanced','proficient']};
+  assert.equal(dto.isOptions(options),true);assert.deepEqual(options.language_codes,Object.keys(expected));assert.equal(options.proficiency_schemes.length,19);
+  for(const s of options.proficiency_schemes){assert.equal(s.scheme_id,expected[s.language_code]);assert.equal(s.version,'1');
+    assert.deepEqual(s.levels.map(l=>l.level_id),levels[s.scheme_id]);assert.deepEqual(s.levels.map(l=>l.order),s.levels.map((_,i)=>i+1));
+    assert.ok(s.scope_note.trim()&&s.label.trim());assert.ok(s.levels.every(l=>l.label.trim()&&l.reading_description.trim()));}
+  for(const mutate of [o=>o.language_codes.push('en'),o=>o.proficiency_schemes.pop(),o=>o.proficiency_schemes[0].levels.push(o.proficiency_schemes[0].levels[0]),o=>o.proficiency_schemes[0].levels[0].order=0]){
+    const o=copy(options);mutate(o);assert.equal(dto.isOptions(o),false);}
+});
+
+test('known source uses its exact catalog; candidate changes are dirty and never rebind old levels',()=>{
+  const b=copy(fixtures.normal_en),before=copy(b),context={book:b,options};let d=m.initialDraft(b,'language_learning');
+  assert.equal(m.draftChanged(d,b),true);assert.deepEqual(m.draftProblems(d,context),[]);assert.equal(m.selectedLevel(d,context),'B1');
+  d=m.withSource(d,'ja');assert.deepEqual(d.learning,en);assert.equal(m.selectedLevel(d,context),'');assert.ok(m.draftProblems(d,context).length);
+  d=m.withLevel(d,context,'N3');assert.deepEqual(d.learning,{mode_id:'language_learning',version:'1',language_code:'ja',scheme_id:'jlpt_reading',scheme_version:'1',level_id:'N3'});
+  assert.deepEqual(m.draftProblems(d,context),[]);assert.deepEqual(b,before);
+});
+
+test('clear ja override preserves draft; explicit en candidate sends one complete null command without pretending to know profile',()=>{
+  const b=overridden(),before=copy(b),context={book:b,options};let d=m.withSource(m.initialDraft(b),null);
+  assert.deepEqual(d.learning,b.saved_settings[0].selection);assert.equal(m.sourceLanguage(d,b),null);assert.equal(m.needsProfileCheck(d,b),true);
+  d=m.withCandidateLanguage(d,'en');assert.equal(d.learning,null);assert.ok(m.draftProblems(d,context).length);
+  d=m.withLevel(d,context,'B1');assert.deepEqual(m.draftProblems(d,context),[]);assert.equal(m.sourceLanguage(d,b),null);
+  assert.deepEqual(m.bookApplyCommand(d,context),{doc_name:'book.txt',expected_revision:7,expected_workspace_revision:3,selection:en,source_language_override:null});
+  assert.equal(m.matchesAppliedDraft(d,b,fixtures.profile_en),true);assert.deepEqual(b,before);
+});
+
+test('hidden profile is unknown, while a reported missing profile still requires correction; candidates never become resolved source',()=>{
+  const b=overridden(),d={mode:'language_learning',override:null,learning:en};
+  assert.equal(m.sourceLanguage(d,b),null);assert.deepEqual(m.learningProblems(d,{book:b,options}),[]);
+  const missing=book();missing.effective_mode=null;missing.source_language=null;missing.active_reasons=[issue('profile_missing')];
+  missing.modes[1].eligible=false;missing.modes[1].reasons=copy(missing.active_reasons);assert.equal(dto.isBook(missing),true);
+  assert.ok(m.draftProblems(m.initialDraft(missing),{book:missing,options}).length);
+  assert.deepEqual(m.draftProblems(m.withSource(m.initialDraft(missing),'en'),{book:missing,options}),[]);
+});
+
+test('missing, unsupported and same-language inputs stop before command construction',()=>{
+  for(const mutate of [d=>d.learning=null,d=>d.learning.language_code='unknown',d=>d.learning.scheme_id='jlpt_reading',d=>d.learning.scheme_version='2',d=>d.learning.level_id='B999',d=>d.learning.version='2',d=>d.learning.mode_id='future']){
+    const b=book(),d=m.initialDraft(b);mutate(d);assert.ok(m.draftProblems(d,{book:b,options}).length);assert.throws(()=>m.bookApplyCommand(d,{book:b,options}),/Invalid preference draft/);}
+  const b=book();b.workspace.native_language='en';assert.match(m.learningProblems(m.initialDraft(b),{book:b,options}).join(' '),/matches your native language/);
+  const o=overridden(),d=m.withCandidateLanguage(m.withSource(m.initialDraft(o),null),'zh');assert.match(m.learningProblems(d,{book:o,options}).join(' '),/different from your native/);
+  const missing=copy(fixtures.normal_en);missing.workspace.native_language=null;missing.saved_settings=[];
+  assert.equal(m.learningProblems(m.initialDraft(missing,'language_learning'),{book:missing,options}).length,2);
+});
+
+test('normal mode has no learning prerequisite and preserves saved learning, including unsupported retained data',()=>{
+  const b=overridden(),before=copy(b);b.workspace.native_language=null;
+  const d=m.withSource(m.initialDraft(b,'normal'),null);assert.deepEqual(d.learning,b.saved_settings[0].selection);
+  assert.deepEqual(m.bookApplyCommand(d,{book:b,options}),{doc_name:'book.txt',expected_revision:7,expected_workspace_revision:3,selection:{mode_id:'normal',version:'1'},source_language_override:null});
+  assert.deepEqual(b.saved_settings,before.saved_settings);
+  const unsupported=copy(fixtures.normal_en);unsupported.saved_settings=[{mode_id:'language_learning',version:'2',supported:false,selection:null}];
+  assert.equal(dto.isBook(unsupported),true);assert.deepEqual(m.draftProblems(m.initialDraft(unsupported),{book:unsupported,options}),[]);
+});
+
+test('unknown mode/version/policy remains blocked; known editable reasons and canonical tombstone allow explicit reapply only',()=>{
+  for(const kind of ['mode','version','reason']){const b=book();b.effective_mode=null;
+    if(kind==='mode'){b.active_mode='future_mode';b.active_reasons=[issue('mode_unknown')];b.modes.push({mode_id:'future_mode',label:'Future',description:'Future feature',settings_version:'1',eligible:false,reasons:copy(b.active_reasons)});}
+    else{b.active_reasons=[issue(kind==='version'?'settings_unsupported':'future_policy')];b.modes[1].eligible=false;b.modes[1].reasons=copy(b.active_reasons);
+      if(kind==='version'){b.modes[1].settings_version='2';b.saved_settings=[{mode_id:'language_learning',version:'2',supported:false,selection:null}];}}
+    assert.equal(dto.isBook(b),true);const before=copy(b);assert.ok(m.draftProblems(m.initialDraft(b),{book:b,options}).length);assert.deepEqual(b,before);}
+  const b=copy(fixtures.normal_en);b.effective_mode=null;b.active_reasons=[issue('book_deleted')];b.modes[0].eligible=false;b.modes[0].reasons=copy(b.active_reasons);
+  assert.equal(dto.isBook(b),true);assert.deepEqual(m.serverBlockers(b,'normal'),[]);assert.deepEqual(m.draftProblems(m.initialDraft(b),{book:b,options}),[]);
+  b.modes[0].reasons.push(issue('future_policy'));assert.deepEqual(m.serverBlockers(b,'normal'),['Fixed future_policy reason']);
+});
+
+test('formal DTO validators retain identity/revision/coherence protection and valid fixtures',()=>{
+  for(const b of [fixtures.override_ja,fixtures.profile_en,fixtures.normal_en])assert.equal(dto.isBook(b),true);
+  assert.equal(dto.isWorkspace(fixtures.workspace),true);assert.equal(dto.isWorkspace({revision:-1,native_language:null}),false);
+  for(const mutate of [b=>delete b.revision,b=>b.revision=true,b=>b.effective_mode=null,b=>b.modes.push(copy(b.modes[0])),b=>b.saved_settings.push(copy(b.saved_settings[0])),b=>b.saved_settings[0].selection.language_code='ja',b=>b.modes[1].eligible=false]){
+    const b=book();mutate(b);assert.equal(dto.isBook(b),false);}
+});
+
+test('real service sends no-store, exact identity/revisions, explicit null versus omitted override, and mutation IDs',async()=>{
+  const f=port([ok(options),ok(fixtures.workspace),ok(fixtures.profile_en),ok(fixtures.profile_en),ok(fixtures.profile_en),ok(fixtures.workspace)]),s=signal();
+  await f.service.options(s);await f.service.workspace(s);await f.service.book('book.txt',s);
+  const command={doc_name:'book.txt',expected_revision:7,expected_workspace_revision:3,selection:en,source_language_override:null};
+  await f.service.apply(command,s);const {source_language_override,...omitted}=command;await f.service.apply(omitted,s);await f.service.saveWorkspace('zh',3,s);
+  assert.deepEqual(f.calls.map(c=>[c[0],c[1].method]),[['/reading-preferences/options','GET'],['/reading-preferences/workspace','GET'],['/documents/reading-preferences/read','POST'],['/documents/reading-preferences/apply','POST'],['/documents/reading-preferences/apply','POST'],['/reading-preferences/workspace','PUT']]);
+  for(const [,args]of f.calls){assert.equal(args.cache,'no-store');assert.strictEqual(args.signal,s);}
+  assert.deepEqual(JSON.parse(f.calls[2][1].body),{doc_name:'book.txt'});
+  const first=JSON.parse(f.calls[3][1].body),second=JSON.parse(f.calls[4][1].body),workspace=JSON.parse(f.calls[5][1].body);
+  assert.match(first.mutation_id,/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i);assert.notEqual(first.mutation_id,second.mutation_id);
+  const {mutation_id,...actual}=first;assert.deepEqual(actual,command);assert.equal(Object.hasOwn(second,'source_language_override'),false);
+  assert.deepEqual({...workspace,mutation_id:'id'},{native_language:'zh',expected_revision:3,mutation_id:'id'});
+});
+
+test('service rejects wrong-book or malformed success and keeps exact conflict/rejected/unknown classifications without retries',async()=>{
+  const wrong=book();wrong.doc_name='other.txt';const f=port([ok(wrong)]);await assert.rejects(f.service.book('book.txt',signal()),e=>e.kind==='read');assert.equal(f.calls.length,1);
+  for(const [kind,status,expected]of [['conflict',409,'conflict'],['ineligible',422,'rejected'],['unavailable',503,'rejected'],['unknown',503,'unknown']]){
+    const f=port([{ok:false,status,payload:{detail:{kind,code:'fixture',reasons:[issue('proficiency_invalid')]}}}]);
+    await assert.rejects(f.service.apply({doc_name:'book.txt',expected_revision:7,expected_workspace_revision:3,selection:en},signal()),e=>e.kind===expected&&e.issues[0].code==='proficiency_invalid');assert.equal(f.calls.length,1);}
+  for(const reply of [ok(wrong),ok({...book(),revision:undefined}),new Error('private transport details')]){
+    const f=port([reply]);await assert.rejects(f.service.apply({doc_name:'book.txt',expected_revision:7,expected_workspace_revision:3,selection:en},signal()),e=>e.kind==='unknown'&&!e.message.includes('private'));assert.equal(f.calls.length,1);}
+});
+
+test('a save acknowledgment must match draft and effective mode; wrong legal level/revision or unavailable response cannot become success',()=>{
+  const b=overridden(),d={mode:'language_learning',override:null,learning:en,candidateLanguage:'en'},expected=book();
+  assert.equal(m.matchesAppliedDraft(d,b,expected),true);
+  for(const mutate of [v=>v.saved_settings[0].selection.level_id='A1',v=>v.revision=6,v=>{v.source_language_override='en';v.source_origin='override';},v=>{v.effective_mode=null;v.active_reasons=[issue('profile_missing')];v.modes[1].eligible=false;v.modes[1].reasons=copy(v.active_reasons);}]){
+    const value=copy(expected);mutate(value);assert.equal(dto.isBook(value),true);assert.equal(m.matchesAppliedDraft(d,b,value),false);}
+});
+
+test('read faults never become defaults; cancelled adapter request preserves abort and does not retry',async()=>{
+  const f=port([new Error('private read details')]);await assert.rejects(f.service.book('book.txt',signal()),e=>e.kind==='read'&&!e.message.includes('private'));assert.equal(f.calls.length,1);
+  const empty=port([]);await assert.rejects(empty.service.book(' ',signal()),e=>e.kind==='read');assert.equal(empty.calls.length,0);
+  const abort=new AbortController(),original=new Error('cancelled boundary');abort.abort();const g=port([original]);
+  await assert.rejects(g.service.book('book.txt',abort.signal),e=>e===original);assert.equal(g.calls.length,1);
+});

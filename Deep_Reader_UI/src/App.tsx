@@ -22,7 +22,7 @@ import {
 import type { MouseEvent } from "react";
 import { assertTargetInLayout } from "./shared/readerIdentity";
 import { TocHintControl } from "./shared/TocHintControl";
-import { EnhancementDialog } from "./features/structure-enhancement/view";
+import { EnhancementDialog } from "./features/structure-enhancement/EnhancementDialog";
 import type { TocHint } from "./types/api";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -43,7 +43,6 @@ import {
 } from "./features/file-management";
 import {
   HierarchyNavigationView,
-  resolveLayoutParserMode,
 } from "./features/hierarchy-navigation";
 import {
   ReaderContentView,
@@ -86,6 +85,9 @@ import {
   useReadingInteractionMenuController,
 } from "./features/reading-interactions";
 
+import { useReaderWorkspace } from './features/reader-workspace/useReaderWorkspace';
+import { parserMode } from './features/reader-workspace/model';
+import type { LayoutRequest } from './features/reader-workspace/controller';
 import { LearningSessionMemory } from "./features/learning-reader";
 import { useReadingSettingsController } from "./features/reading-settings";
 
@@ -95,8 +97,17 @@ export default function App() {
   const navigate = useNavigate();
   const routeMatch = useMatch("/documents/:routeDocName/*");
   const routeDocName = routeMatch?.params.routeDocName || "";
-  const [docName, setDocName] = useState("");
-  const activeDocumentRef = useRef("");
+  const { owner: workspace, snapshot: workspaceState } = useReaderWorkspace(taskLayoutService, {
+    confirmNavigation: () => confirmReadingNavigation()
+      && (!noteDirtyRef.current || window.confirm("Discard unsaved note changes?")),
+    resetPresentation: resetDocumentPresentation,
+    navigate: (path, replace) => navigate(path, { replace }),
+    notifyError: message => showNotification(message, "error"),
+    recordRecent: name => fileManagement.recordRecentDocument(name),
+    managedOpened: () => fileManagement.closeLibrary(),
+  }, routeDocName);
+  const { docName, layout, status: layoutStatus, error: layoutError } = workspaceState;
+  const currentRepairMode = parserMode(workspaceState);
   const [summaryNoteSelection, setSummaryNoteSelection] = useState<SummaryNoteSelection | null>(null);
   const [sourceNeedsReview, setSourceNeedsReview] = useState(false);
   const [readingRefresh, setReadingRefresh] = useState(0);
@@ -109,17 +120,12 @@ export default function App() {
     setSummaryNoteSelection(null);
     return true;
   }
-  const [layout, setLayout] = useState<DocumentTaskLayout | null>(null);
-  const layoutScopeRef = useRef<{ docName: string; layout: DocumentTaskLayout } | null>(null);
-  const [layoutStatus, setLayoutStatus] = useState<RequestStatus>("initial");
   const [repairStatus, setRepairStatus] = useState<RequestStatus>("initial");
-  const [layoutError, setLayoutError] = useState("");
   const [notification, setNotification] = useState<AppNotificationState>({
     open: false,
     message: "",
     severity: "info",
   });
-  const [currentRepairMode, setCurrentRepairMode] = useState<StructureParserMode | null>(null);
   const [activeRepairMode, setActiveRepairMode] = useState<StructureParserMode | null>(null);
   const [repairMenuAnchor, setRepairMenuAnchor] = useState<HTMLElement | null>(null);
   const [repairTocHint, setRepairTocHint] = useState<TocHint>("auto");
@@ -128,7 +134,6 @@ export default function App() {
   const [criticalThinkingDraftDirty, setCriticalThinkingDraftDirty] = useState(false);
   const [criticalThinkingDraftAnswersByTarget, setCriticalThinkingDraftAnswersByTarget] =
     useState<Record<string, string>>({});
-  const layoutRequestIdRef = useRef(0);
   const {
     searchInput,
     setSearchInput,
@@ -140,14 +145,13 @@ export default function App() {
   const fileManagement = useFileManagementController({
     onDocumentPreparationSettled: (preparedDocName) => {
       invalidateInteractionSources(preparedDocName);
-      if (activeDocumentRef.current === preparedDocName) void loadLayoutForDocument(preparedDocName);
+      if (workspace.currentName === preparedDocName) void loadLayoutForDocument(preparedDocName);
     },
     onDocumentDeleted: (deletedDocName) => {
       invalidateInteractionSources(deletedDocName);
       removeDocumentOption(deletedDocName);
-      if (activeDocumentRef.current === deletedDocName) {
-        clearActiveDocument();
-        navigate("/");
+      if (workspace.currentName === deletedDocName) {
+        if (clearActiveDocument()) navigate("/");
       }
     },
   });
@@ -170,7 +174,7 @@ export default function App() {
     resetContent,
     refreshSelectionLabels,
   } = useReaderContentController({
-    docName: layoutScopeRef.current?.docName || "",
+    docName: workspace.scope?.docName || "",
     layout: layoutStatus === "success" ? layout : null,
   });
   const translations = useBlockTranslation({ docName, blocks: contentBlocks,
@@ -220,125 +224,30 @@ export default function App() {
     }
   }, [contentStatus, contentError]);
 
-  async function reloadLayout(trimmedDocName: string) {
-    const requestId = layoutRequestIdRef.current;
-    const nextLayout = await taskLayoutService.prepareTaskLayout(trimmedDocName, { layoutOnly: true });
-    if (requestId !== layoutRequestIdRef.current || activeDocumentRef.current !== trimmedDocName) return false;
-    setLayout(nextLayout);
-    layoutScopeRef.current = { docName: trimmedDocName, layout: nextLayout };
-    setCurrentRepairMode(resolveLayoutParserMode(nextLayout));
-    setLayoutStatus("success");
-    return nextLayout;
-  }
-
-  async function loadLayoutForDocument(nextDocName: string, validatedLayout?: DocumentTaskLayout) {
-    if (!confirmReadingNavigation()) {
-      navigate(`/documents/${encodeURIComponent(activeDocumentRef.current)}`, { replace: true });
-      return;
-    }
+  // Composition callbacks reset presentation only; generationTasks stays App-owned.
+  function resetDocumentPresentation(name: string) {
     setContentEditSelection(null);
-    if (nextDocName.trim() !== activeDocumentRef.current && !closeSummaryNote()) {
-      navigate(`/documents/${encodeURIComponent(activeDocumentRef.current)}`, { replace: true });
-      return;
-    }
-    setSummaryNoteSelection(null);
-    setEnhancementOpen(false);
-    setCleanupOpen(false);
-    const trimmedDocName = nextDocName.trim();
-    const requestId = layoutRequestIdRef.current + 1;
-    layoutRequestIdRef.current = requestId;
-
-    if (!trimmedDocName) {
-      const message = "Document name is required.";
-      setLayoutStatus("error");
-      setLayoutError(message);
-      showNotification(message, "error");
-      return;
-    }
-
-    activeDocumentRef.current = trimmedDocName;
-    setSourceNeedsReview(false);
-    setDocName(trimmedDocName);
-    setSearchInput(trimmedDocName);
-    setRepairStatus("initial");
-    setActiveRepairMode(null);
-    resetInteractions();
-    setRepairTocHint("auto");
+    setSummaryNoteSelection(null); noteDirtyRef.current = false;
+    setEnhancementOpen(false); setCleanupOpen(false); setSourceNeedsReview(false);
+    setSearchInput(name); setRepairStatus("initial"); setActiveRepairMode(null);
+    setRepairTocHint("auto"); resetInteractions(); resetContent();
     setCriticalThinkingDraftAnswersByTarget({});
-    setLayout(null);
-    layoutScopeRef.current = null;
-    resetContent();
-    setLayoutError("");
-    setLayoutStatus("loading");
-
-    try {
-      const nextLayout = validatedLayout ?? await taskLayoutService.fetchTaskLayout(trimmedDocName);
-      if (layoutRequestIdRef.current !== requestId) {
-        return;
-      }
-      setLayout(nextLayout);
-      layoutScopeRef.current = { docName: trimmedDocName, layout: nextLayout };
-      setCurrentRepairMode(resolveLayoutParserMode(nextLayout));
-      setLayoutStatus("success");
-      fileManagement.recordRecentDocument(trimmedDocName);
-    } catch (error) {
-      if (layoutRequestIdRef.current !== requestId) {
-        return;
-      }
-      const message = error instanceof Error ? error.message : String(error);
-      setLayoutStatus("error");
-      setLayoutError(message);
-      showNotification(message, "error");
-    }
   }
 
-  function selectDocument(nextDocName: string, validatedLayout?: DocumentTaskLayout) {
-    if (!nextDocName.trim()) return;
-    if (!closeSummaryNote()) return;
-    navigate(`/documents/${encodeURIComponent(nextDocName.trim())}`);
-    void loadLayoutForDocument(nextDocName, validatedLayout);
+  async function reloadLayout(name: string, ticket: LayoutRequest = workspace.beginRepair(name)) {
+    const next = await taskLayoutService.prepareTaskLayout(name, { layoutOnly: true, signal: ticket.signal });
+    return workspace.adoptPrepared(ticket, next) ? next : false;
   }
-
-  function clearActiveDocument() {
-    if (!confirmReadingNavigation()) {
-      navigate(`/documents/${encodeURIComponent(activeDocumentRef.current)}`, { replace: true });
-      return;
-    }
-    setSourceNeedsReview(false);
-    setContentEditSelection(null);
-    setSummaryNoteSelection(null);
-    setEnhancementOpen(false);
-    setCleanupOpen(false);
-    ++layoutRequestIdRef.current;
-    activeDocumentRef.current = "";
-    setDocName("");
-    setSearchInput("");
-    setRepairStatus("initial");
-    setActiveRepairMode(null);
-    setLayout(null);
-    layoutScopeRef.current = null;
-    resetContent();
-    resetInteractions();
-    setCriticalThinkingDraftAnswersByTarget({});
-    setLayoutError("");
-    setLayoutStatus("initial");
+  function loadLayoutForDocument(name: string, validatedLayout?: DocumentTaskLayout) {
+    return workspace.open(name, { validatedLayout });
   }
-
-  async function openManagedDocument(nextDocName: string) {
-    const navigation = layoutRequestIdRef.current;
-    const readyLayout = await fileManagement.validateDocumentOpen(nextDocName);
-    if (!readyLayout || navigation !== layoutRequestIdRef.current) return;
-    fileManagement.closeLibrary();
-    selectDocument(nextDocName, readyLayout);
+  function selectDocument(name: string, validatedLayout?: DocumentTaskLayout) {
+    void workspace.open(name, { navigate: true, validatedLayout });
   }
-
-  useEffect(() => {
-    if (routeDocName && routeDocName !== activeDocumentRef.current) {
-      void loadLayoutForDocument(routeDocName);
-    } else if (!routeDocName && activeDocumentRef.current) {
-      clearActiveDocument();
-    }
-  }, [routeDocName]);
+  function clearActiveDocument() { return workspace.clear(true); }
+  function openManagedDocument(name: string) {
+    return workspace.openManaged(name, fileManagement.validateDocumentOpen);
+  }
 
   async function repairStructure(parserMode: StructureParserMode) {
     const trimmedDocName = docName.trim();
@@ -347,9 +256,8 @@ export default function App() {
     }
 
     setRepairStatus("loading");
-    const requestId = layoutRequestIdRef.current;
+    const requestId = workspace.beginRepair(trimmedDocName);
     setActiveRepairMode(parserMode);
-    setLayoutError("");
     let applied = false;
 
     try {
@@ -359,7 +267,7 @@ export default function App() {
         { tocHint: repairTocHint },
       );
       if (result.success) invalidateInteractionSources(trimmedDocName);
-      if (requestId !== layoutRequestIdRef.current) return;
+      if (!workspace.isCurrent(requestId)) return;
       if (!result.success) {
         throw new Error(result.error || "Structure repair failed");
       }
@@ -367,23 +275,21 @@ export default function App() {
       resetInteractions();
       resetContent();
       setCriticalThinkingDraftAnswersByTarget({});
-      layoutScopeRef.current = null;
-      setLayoutStatus("loading");
-      const updatedLayout = await reloadLayout(trimmedDocName);
-      if (!updatedLayout) return;
+      workspace.markReplacement(requestId);
+      const updatedLayout = await reloadLayout(trimmedDocName, requestId);
+      if (!updatedLayout || !workspace.isCurrent(requestId)) return;
       setRepairStatus("success");
       showNotification(updatedLayout.parse_provenance?.fallback_used
         ? "Requested parser was not applied. The fallback structure is loaded."
         : "Structure updated. Layout reloaded.", updatedLayout.parse_provenance?.fallback_used ? "warning" : "success");
     } catch (error) {
-      if (requestId !== layoutRequestIdRef.current) return;
+      if (!workspace.isCurrent(requestId)) return;
       setRepairStatus("error");
-      if (applied) setLayout(null);
-      setLayoutStatus(!applied && layout ? "success" : "error");
+      workspace.failRepair(requestId, applied);
       const message = error instanceof Error ? error.message : String(error);
       showNotification(message, "error");
     } finally {
-      if (requestId === layoutRequestIdRef.current) setActiveRepairMode(null);
+      if (workspace.isCurrent(requestId)) setActiveRepairMode(null);
     }
   }
 
@@ -412,70 +318,48 @@ export default function App() {
 
   function clearEnhancedDocument(name: string) {
     invalidateInteractionSources(name);
-    if (activeDocumentRef.current !== name) throw new Error("Return to this document to reload it.");
-    ++layoutRequestIdRef.current;
+    if (workspace.currentName !== name) throw new Error("Return to this document to reload it.");
+    workspace.invalidateSourceLayout(name);
     setSummaryNoteSelection(null);
     noteDirtyRef.current = false;
     resetInteractions();
     resetContent();
     setCriticalThinkingDraftAnswersByTarget({});
     setCriticalThinkingDraftDirty(false);
-    layoutScopeRef.current = null;
-    setLayout(null);
-    setLayoutStatus("loading");
+
   }
 
   async function reloadEnhancedDocument(name: string, signal?: AbortSignal) {
-    if (activeDocumentRef.current !== name) throw new Error("Return to this document to reload it.");
-    const requestId = ++layoutRequestIdRef.current;
-    try {
-      const next = await taskLayoutService.fetchTaskLayout(name, { signal });
-      if (signal?.aborted || requestId !== layoutRequestIdRef.current || activeDocumentRef.current !== name) throw new Error("Document changed.");
-      setLayout(next);
-      layoutScopeRef.current = { docName: name, layout: next };
-      setCurrentRepairMode(resolveLayoutParserMode(next));
-      setLayoutStatus("success");
-      setLayoutError("");
-      closeNotification();
-    } catch (error) {
-      if (requestId === layoutRequestIdRef.current && activeDocumentRef.current === name) setLayoutStatus("error");
-      throw error;
-    }
+    if (workspace.currentName !== name) throw new Error("Return to this document to reload it.");
+    const result = await workspace.refresh(name, 'reload', signal);
+    if (workspace.isCurrent(result.stamp)) closeNotification();
   }
 
   async function refreshEnhancedTitles(name: string, signal?: AbortSignal) {
-    const requestId = ++layoutRequestIdRef.current;
-    const next = await taskLayoutService.fetchTaskLayout(name, { signal });
-    if (signal?.aborted || requestId !== layoutRequestIdRef.current || activeDocumentRef.current !== name) throw new Error("Document changed.");
-    setLayout(next);
-    layoutScopeRef.current = { docName: name, layout: next };
-    refreshSelectionLabels(next);
-    setCurrentRepairMode(resolveLayoutParserMode(next));
-    setLayoutStatus("success");
-    setLayoutError("");
+    const result = await workspace.refresh(name, 'titles', signal);
+    if (!workspace.isCurrent(result.stamp)) throw new Error("Document changed.");
+    refreshSelectionLabels(result.layout);
     closeNotification();
   }
 
   async function refreshReadyReading(name: string, contentChanged: boolean, signal?: AbortSignal, reconcile = false) {
     if (contentChanged || reconcile) invalidateInteractionSources(name);
-    if (signal?.aborted || activeDocumentRef.current !== name) throw new Error("Document changed.");
+    if (signal?.aborted || workspace.currentName !== name) throw new Error("Document changed.");
     if (contentChanged || reconcile) {
       resetInteractions();
       setSummaryNoteSelection(current => current?.kind === "summary" ? null : current);
       setReadingRefresh(value => value + 1);
     }
     if (reconcile) {
-      const requestId = ++layoutRequestIdRef.current;
-      const next = await taskLayoutService.fetchTaskLayout(name, { signal });
-      if (signal?.aborted || requestId !== layoutRequestIdRef.current || activeDocumentRef.current !== name) throw new Error("Document changed.");
-      await refreshFromLayout(next, signal);
-      if (signal?.aborted || requestId !== layoutRequestIdRef.current || activeDocumentRef.current !== name) throw new Error("Document changed.");
-      setLayout(next); layoutScopeRef.current = { docName: name, layout: next };
-      setCurrentRepairMode(resolveLayoutParserMode(next)); setLayoutStatus("success"); setLayoutError("");
+      const result = await workspace.refresh(name, 'content', signal, refreshFromLayout);
+      if (workspace.isCurrent(result.stamp)) closeNotification();
+    } else if (workspace.getSnapshot().status !== "success" || !workspace.getSnapshot().layout) {
+      await reloadEnhancedDocument(name, signal);
+    } else {
+      const stamp = workspace.capture();
+      if (contentChanged) await refreshChangedContent(signal);
+      if (!signal?.aborted && workspace.isCurrent(stamp)) closeNotification();
     }
-    else if (layoutStatus !== "success" || !layout) await reloadEnhancedDocument(name, signal);
-    else if (contentChanged) await refreshChangedContent(signal);
-    if (!signal?.aborted && activeDocumentRef.current === name) closeNotification();
   }
 
   function interactionLabel(kind: ReadingInteractionKind) {
@@ -557,9 +441,9 @@ export default function App() {
 
   function toReadingInteractionTargetRequest(target: ReadingInteractionTarget) {
     const request = mapInteractionTargetRequest(target);
-    const scope = layoutScopeRef.current;
+    const scope = workspace.scope;
     if (layoutStatus !== "success" || scope?.layout !== layout
-      || scope.docName !== activeDocumentRef.current) {
+      || scope.docName !== workspace.currentName) {
       throw new Error("Document layout is not ready. Select the document again.");
     }
     assertTargetInLayout(request, scope.docName, scope.layout);
@@ -934,28 +818,12 @@ export default function App() {
   }
 
   async function editToc() {
-    const trimmedDocName = docName.trim();
-    if (!trimmedDocName || layoutStatus !== "success" || !layout) {
-      return;
-    }
-    setLayoutStatus("loading");
-    const requestId = ++layoutRequestIdRef.current;
+    const name = workspace.currentName;
+    if (!name || workspace.getSnapshot().status !== "success" || !workspace.getSnapshot().layout) return;
     try {
-      const nextLayout = await taskLayoutService.fetchTaskLayout(trimmedDocName, {
-        includeAnchorPageEvidence: true,
-      });
-      if (requestId !== layoutRequestIdRef.current) return;
-      setLayout(nextLayout);
-      layoutScopeRef.current = { docName: trimmedDocName, layout: nextLayout };
-      setCurrentRepairMode(resolveLayoutParserMode(nextLayout));
-      setLayoutStatus("success");
-      navigate(`/documents/${encodeURIComponent(trimmedDocName)}/toc-edit`);
-    } catch (error) {
-      if (requestId !== layoutRequestIdRef.current) return;
-      setLayoutStatus("success");
-      const message = error instanceof Error ? error.message : String(error);
-      showNotification(message, "error");
-    }
+      const result = await workspace.refresh(name, 'anchors');
+      if (workspace.isCurrent(result.stamp)) navigate(`/documents/${encodeURIComponent(name)}/toc-edit`);
+    } catch { /* The current owner's anchor failure restores status and reports the error. */ }
   }
 
   function backToReader(routeDocName: string) {
@@ -964,12 +832,13 @@ export default function App() {
 
   async function commitTocSuccess(routeDocName: string) {
     invalidateInteractionSources(routeDocName);
-    if (activeDocumentRef.current !== routeDocName) return;
+    if (workspace.currentName !== routeDocName) return;
     resetInteractions();
     setCriticalThinkingDraftAnswersByTarget({});
     resetContent();
-    layoutScopeRef.current = null;
-    if (!await reloadLayout(routeDocName)) return;
+    const ticket = workspace.beginRepair(routeDocName);
+    workspace.markReplacement(ticket);
+    if (!await reloadLayout(routeDocName, ticket) || !workspace.isCurrent(ticket)) return;
     navigate(`/documents/${encodeURIComponent(routeDocName)}`);
   }
 
@@ -977,18 +846,18 @@ export default function App() {
     <Box className="app-shell reader-app-shell">
       <SmartCleanupDialog open={cleanupOpen} docName={docName} onClose={() => setCleanupOpen(false)}
         onReadingReady={refreshReadyReading} />
-      <EnhancementDialog open={enhancementOpen} docName={docName} tocHint={repairTocHint}
+      <EnhancementDialog service={structureRepairService} open={enhancementOpen} docName={docName} tocHint={repairTocHint}
         onSmartCleanup={() => { setEnhancementOpen(false); closeNotification(); setCleanupOpen(true); }}
         onReadingReady={refreshReadyReading}
         onStructureChanged={clearEnhancedDocument} onTitlesChanged={refreshEnhancedTitles}
         onClose={() => setEnhancementOpen(false)} onCommitted={reloadEnhancedDocument}
         onPrepare={fileManagement.openLibrary}
         onPrepareLayout={async (name, signal) => {
-          if (activeDocumentRef.current !== name) throw new Error("Document changed.");
-          const requestId = layoutRequestIdRef.current;
+          if (workspace.currentName !== name) throw new Error("Document changed.");
+          const requestId = workspace.capture();
           try { await taskLayoutService.prepareTaskLayout(name, { layoutOnly: true, signal }); }
           catch (error) {
-            if (signal?.aborted && requestId === layoutRequestIdRef.current && activeDocumentRef.current === name) setLayoutStatus("error");
+            if (signal?.aborted) workspace.preparationInterrupted(requestId);
             throw error;
           }
         }} />
@@ -1169,32 +1038,30 @@ export default function App() {
           {layoutStatus === "success" && <ReadingContentActions key={docName} docName={docName} refreshKey={readingRefresh} selection={contentEditSelection} onReviewState={setSourceNeedsReview}
             onNavigate={async (block, snapshot, signal, assertCurrent) => {
               if (!confirmReadingNavigation() || !closeSummaryNote()) throw new Error("Navigation cancelled.");
+              const stamp = workspace.capture();
               await navigateToBlock(block, snapshot, signal, assertCurrent);
-              if (!signal.aborted && activeDocumentRef.current === docName) navigate(`/documents/${encodeURIComponent(docName)}`);
+              if (!signal.aborted && workspace.isCurrent(stamp)) navigate(`/documents/${encodeURIComponent(docName)}`);
             }}
             onRefreshBlocks={async (refresh, signal) => {
+              const stamp = workspace.capture();
               if (refresh.body_changed || refresh.generated_invalidated || refresh.summaries_invalidated) invalidateInteractionSources(docName);
-              if (signal.aborted || activeDocumentRef.current !== docName || layoutScopeRef.current?.layout !== layout) throw new Error("Document changed.");
+              if (signal.aborted || workspace.currentName !== docName || workspace.scope?.layout !== layout) throw new Error("Document changed.");
               if (refresh.body_changed || refresh.generated_invalidated || refresh.summaries_invalidated) resetInteractions();
               translations.invalidate(refresh);
               setSummaryNoteSelection(current => ((refresh.body_changed || refresh.summaries_invalidated || refresh.generated_invalidated) && current?.kind === "summary")
                 || (refresh.cleared_block_id && current?.target.content_block_id === refresh.cleared_block_id)
                 || (current?.target.content_block_id && refresh.cleared_block_ids?.includes(current.target.content_block_id)) ? null : current);
               await refreshAffectedBlocks(refresh, signal);
-              if (signal.aborted || activeDocumentRef.current !== docName || layoutScopeRef.current?.layout !== layout) throw new Error("Document changed.");
+              if (signal.aborted || !workspace.isCurrent(stamp) || workspace.scope?.layout !== layout) throw new Error("Document changed.");
               closeNotification();
             }}
             onCloseSelection={() => setContentEditSelection(null)} onChanged={async (signal, clearedBlockId) => {
               invalidateInteractionSources(docName);
-              if (signal?.aborted || activeDocumentRef.current !== docName) throw new Error("Document changed.");
+              if (signal?.aborted || workspace.currentName !== docName) throw new Error("Document changed.");
               resetInteractions(); setSummaryNoteSelection(current => current?.kind === "summary"
                 || (clearedBlockId && current?.target.content_block_id === clearedBlockId) ? null : current);
-              const requestId = ++layoutRequestIdRef.current;
-              const next = await taskLayoutService.fetchTaskLayout(docName, { signal });
-              if (signal?.aborted || requestId !== layoutRequestIdRef.current || activeDocumentRef.current !== docName) throw new Error("Document changed.");
-              await refreshFromLayout(next, signal);
-              if (signal?.aborted || requestId !== layoutRequestIdRef.current || activeDocumentRef.current !== docName) throw new Error("Document changed.");
-              setLayout(next); layoutScopeRef.current = { docName, layout: next };
+              const result = await workspace.refresh(docName, 'content', signal, refreshFromLayout);
+              if (!workspace.isCurrent(result.stamp)) throw new Error("Document changed.");
               closeNotification();
             }} />}
           <Routes>

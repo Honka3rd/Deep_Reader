@@ -1,0 +1,844 @@
+{
+  "language_codes": [
+    "en",
+    "zh",
+    "ja",
+    "ko",
+    "es",
+    "pt",
+    "fr",
+    "de",
+    "it",
+    "ru",
+    "ar",
+    "hi",
+    "tr",
+    "nl",
+    "pl",
+    "uk",
+    "id",
+    "vi",
+    "th"
+  ],
+  "proficiency_schemes": [
+    {
+      "language_code": "en",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "zh",
+      "scheme_id": "tocfl_reading",
+      "version": "1",
+      "label": "TOCFL reading levels",
+      "scope_note": "Self-assessed reading using TOCFL Level 1–6 labels; Deep Reader summaries, not certification, a script preference or an HSK/CEFR conversion. Pre-Level 1 bands are outside this initial selection.",
+      "levels": [
+        {
+          "level_id": "1",
+          "order": 1,
+          "label": "Level 1 — 入門級 / Beginner",
+          "reading_description": "Recognises familiar Chinese words in simple messages; needs substantial support for connected paragraphs."
+        },
+        {
+          "level_id": "2",
+          "order": 2,
+          "label": "Level 2 — 基礎級 / Elementary",
+          "reading_description": "Finds routine details in short Chinese notices and everyday texts; needs support beyond familiar topics."
+        },
+        {
+          "level_id": "3",
+          "order": 3,
+          "label": "Level 3 — 進階級 / Intermediate",
+          "reading_description": "Follows clear Chinese accounts of familiar events; unfamiliar idioms and abstract terms need explanation."
+        },
+        {
+          "level_id": "4",
+          "order": 4,
+          "label": "Level 4 — 高階級 / Upper intermediate",
+          "reading_description": "Understands general Chinese articles and viewpoints; literary phrasing and uncommon expressions may need support."
+        },
+        {
+          "level_id": "5",
+          "order": 5,
+          "label": "Level 5 — 流利級 / Advanced",
+          "reading_description": "Follows lengthy Chinese arguments and implied meaning; unusual register and cultural expressions may need explanation."
+        },
+        {
+          "level_id": "6",
+          "order": 6,
+          "label": "Level 6 — 精通級 / Proficient",
+          "reading_description": "Interprets complex Chinese writing and nuance; rare allusions, historical usages and specialist terms may remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "ja",
+      "scheme_id": "jlpt_reading",
+      "version": "1",
+      "label": "JLPT reading levels",
+      "scope_note": "Reading self-assessment using JLPT labels and Deep Reader summaries; not a passed JLPT result or a CEFR conversion.",
+      "levels": [
+        {
+          "level_id": "N5",
+          "order": 1,
+          "label": "N5 — Beginner",
+          "reading_description": "Reads familiar expressions in kana and basic kanji; most continuous prose needs support."
+        },
+        {
+          "level_id": "N4",
+          "order": 2,
+          "label": "N4 — Elementary",
+          "reading_description": "Follows short Japanese passages on routine topics with common vocabulary and kanji."
+        },
+        {
+          "level_id": "N3",
+          "order": 3,
+          "label": "N3 — Intermediate",
+          "reading_description": "Understands everyday Japanese texts and headline gist; harder passages need wording explained."
+        },
+        {
+          "level_id": "N2",
+          "order": 4,
+          "label": "N2 — Upper intermediate",
+          "reading_description": "Follows general Japanese articles, commentary and narratives; uncommon idioms and nuance may need help."
+        },
+        {
+          "level_id": "N1",
+          "order": 5,
+          "label": "N1 — Advanced",
+          "reading_description": "Follows abstract Japanese arguments and author intent; rare literary or specialist expressions may still need explanation."
+        }
+      ]
+    },
+    {
+      "language_code": "ko",
+      "scheme_id": "topik_reading",
+      "version": "1",
+      "label": "TOPIK reading levels",
+      "scope_note": "Reading self-assessment using TOPIK Level 1–6 labels. Descriptions are Deep Reader reading guidance, not official pass criteria, combined test scores, speaking levels or cross-exam equivalences.",
+      "levels": [
+        {
+          "level_id": "1",
+          "order": 1,
+          "label": "Level 1 — Beginner",
+          "reading_description": "Recognises familiar Korean words and short everyday expressions; connected prose needs frequent help."
+        },
+        {
+          "level_id": "2",
+          "order": 2,
+          "label": "Level 2 — Elementary",
+          "reading_description": "Reads short routine Korean messages; unfamiliar vocabulary and longer sentences need explanation."
+        },
+        {
+          "level_id": "3",
+          "order": 3,
+          "label": "Level 3 — Intermediate",
+          "reading_description": "Follows Korean paragraphs about familiar situations; abstract terms and idioms often need support."
+        },
+        {
+          "level_id": "4",
+          "order": 4,
+          "label": "Level 4 — Upper intermediate",
+          "reading_description": "Reads general Korean articles with growing independence; less common phrasing may need help."
+        },
+        {
+          "level_id": "5",
+          "order": 5,
+          "label": "Level 5 — Advanced",
+          "reading_description": "Follows extended Korean discussion and formal writing; specialised vocabulary or subtle register may need explanation."
+        },
+        {
+          "level_id": "6",
+          "order": 6,
+          "label": "Level 6 — Proficient",
+          "reading_description": "Handles demanding Korean prose; rare idioms, cultural references and technical expressions may still need support."
+        }
+      ]
+    },
+    {
+      "language_code": "es",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "pt",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "fr",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "de",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "it",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "ru",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "ar",
+      "scheme_id": "deep_reader_reading",
+      "version": "1",
+      "label": "Deep Reader reading levels",
+      "scope_note": "Product-defined reading self-assessment, not an official language exam or an equivalence to CEFR, JLPT, TOPIK or TOCFL.",
+      "levels": [
+        {
+          "level_id": "beginner",
+          "order": 1,
+          "label": "Beginner",
+          "reading_description": "Recognises a few familiar written words; needs explanations for most words in a paragraph."
+        },
+        {
+          "level_id": "elementary",
+          "order": 2,
+          "label": "Elementary",
+          "reading_description": "Reads short everyday sentences with help; new vocabulary and fixed phrases often interrupt understanding."
+        },
+        {
+          "level_id": "intermediate",
+          "order": 3,
+          "label": "Intermediate",
+          "reading_description": "Follows a straightforward paragraph on familiar topics; idioms and abstract vocabulary need support."
+        },
+        {
+          "level_id": "advanced",
+          "order": 4,
+          "label": "Advanced",
+          "reading_description": "Reads extended general prose independently; unfamiliar register, figurative language and specialist terms may need help."
+        },
+        {
+          "level_id": "proficient",
+          "order": 5,
+          "label": "Proficient",
+          "reading_description": "Interprets complex arguments and literary nuance; uncommon cultural references and technical vocabulary can still require explanation."
+        }
+      ]
+    },
+    {
+      "language_code": "hi",
+      "scheme_id": "deep_reader_reading",
+      "version": "1",
+      "label": "Deep Reader reading levels",
+      "scope_note": "Product-defined reading self-assessment, not an official language exam or an equivalence to CEFR, JLPT, TOPIK or TOCFL.",
+      "levels": [
+        {
+          "level_id": "beginner",
+          "order": 1,
+          "label": "Beginner",
+          "reading_description": "Recognises a few familiar written words; needs explanations for most words in a paragraph."
+        },
+        {
+          "level_id": "elementary",
+          "order": 2,
+          "label": "Elementary",
+          "reading_description": "Reads short everyday sentences with help; new vocabulary and fixed phrases often interrupt understanding."
+        },
+        {
+          "level_id": "intermediate",
+          "order": 3,
+          "label": "Intermediate",
+          "reading_description": "Follows a straightforward paragraph on familiar topics; idioms and abstract vocabulary need support."
+        },
+        {
+          "level_id": "advanced",
+          "order": 4,
+          "label": "Advanced",
+          "reading_description": "Reads extended general prose independently; unfamiliar register, figurative language and specialist terms may need help."
+        },
+        {
+          "level_id": "proficient",
+          "order": 5,
+          "label": "Proficient",
+          "reading_description": "Interprets complex arguments and literary nuance; uncommon cultural references and technical vocabulary can still require explanation."
+        }
+      ]
+    },
+    {
+      "language_code": "tr",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "nl",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "pl",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "uk",
+      "scheme_id": "cefr_reading",
+      "version": "1",
+      "label": "CEFR reading levels",
+      "scope_note": "Reading self-assessment using CEFR labels and Deep Reader summaries; not an exam score or a conversion to another scheme.",
+      "levels": [
+        {
+          "level_id": "A1",
+          "order": 1,
+          "label": "A1 — Beginner",
+          "reading_description": "Recognises familiar words and simple signs; needs help with most connected prose."
+        },
+        {
+          "level_id": "A2",
+          "order": 2,
+          "label": "A2 — Elementary",
+          "reading_description": "Reads brief everyday messages and finds explicit facts; unfamiliar phrasing needs support."
+        },
+        {
+          "level_id": "B1",
+          "order": 3,
+          "label": "B1 — Intermediate",
+          "reading_description": "Follows straightforward accounts on familiar subjects; needs help with figurative or specialised wording."
+        },
+        {
+          "level_id": "B2",
+          "order": 4,
+          "label": "B2 — Upper intermediate",
+          "reading_description": "Reads general articles independently; less frequent idioms and subtle wording can still need explanation."
+        },
+        {
+          "level_id": "C1",
+          "order": 5,
+          "label": "C1 — Advanced",
+          "reading_description": "Follows demanding prose and implicit meaning; unusual register and specialist vocabulary may need support."
+        },
+        {
+          "level_id": "C2",
+          "order": 6,
+          "label": "C2 — Proficient",
+          "reading_description": "Interprets dense or stylistically complex writing; rare, historical or domain-specific expressions can remain unfamiliar."
+        }
+      ]
+    },
+    {
+      "language_code": "id",
+      "scheme_id": "deep_reader_reading",
+      "version": "1",
+      "label": "Deep Reader reading levels",
+      "scope_note": "Product-defined reading self-assessment, not an official language exam or an equivalence to CEFR, JLPT, TOPIK or TOCFL.",
+      "levels": [
+        {
+          "level_id": "beginner",
+          "order": 1,
+          "label": "Beginner",
+          "reading_description": "Recognises a few familiar written words; needs explanations for most words in a paragraph."
+        },
+        {
+          "level_id": "elementary",
+          "order": 2,
+          "label": "Elementary",
+          "reading_description": "Reads short everyday sentences with help; new vocabulary and fixed phrases often interrupt understanding."
+        },
+        {
+          "level_id": "intermediate",
+          "order": 3,
+          "label": "Intermediate",
+          "reading_description": "Follows a straightforward paragraph on familiar topics; idioms and abstract vocabulary need support."
+        },
+        {
+          "level_id": "advanced",
+          "order": 4,
+          "label": "Advanced",
+          "reading_description": "Reads extended general prose independently; unfamiliar register, figurative language and specialist terms may need help."
+        },
+        {
+          "level_id": "proficient",
+          "order": 5,
+          "label": "Proficient",
+          "reading_description": "Interprets complex arguments and literary nuance; uncommon cultural references and technical vocabulary can still require explanation."
+        }
+      ]
+    },
+    {
+      "language_code": "vi",
+      "scheme_id": "deep_reader_reading",
+      "version": "1",
+      "label": "Deep Reader reading levels",
+      "scope_note": "Product-defined reading self-assessment, not an official language exam or an equivalence to CEFR, JLPT, TOPIK or TOCFL.",
+      "levels": [
+        {
+          "level_id": "beginner",
+          "order": 1,
+          "label": "Beginner",
+          "reading_description": "Recognises a few familiar written words; needs explanations for most words in a paragraph."
+        },
+        {
+          "level_id": "elementary",
+          "order": 2,
+          "label": "Elementary",
+          "reading_description": "Reads short everyday sentences with help; new vocabulary and fixed phrases often interrupt understanding."
+        },
+        {
+          "level_id": "intermediate",
+          "order": 3,
+          "label": "Intermediate",
+          "reading_description": "Follows a straightforward paragraph on familiar topics; idioms and abstract vocabulary need support."
+        },
+        {
+          "level_id": "advanced",
+          "order": 4,
+          "label": "Advanced",
+          "reading_description": "Reads extended general prose independently; unfamiliar register, figurative language and specialist terms may need help."
+        },
+        {
+          "level_id": "proficient",
+          "order": 5,
+          "label": "Proficient",
+          "reading_description": "Interprets complex arguments and literary nuance; uncommon cultural references and technical vocabulary can still require explanation."
+        }
+      ]
+    },
+    {
+      "language_code": "th",
+      "scheme_id": "deep_reader_reading",
+      "version": "1",
+      "label": "Deep Reader reading levels",
+      "scope_note": "Product-defined reading self-assessment, not an official language exam or an equivalence to CEFR, JLPT, TOPIK or TOCFL.",
+      "levels": [
+        {
+          "level_id": "beginner",
+          "order": 1,
+          "label": "Beginner",
+          "reading_description": "Recognises a few familiar written words; needs explanations for most words in a paragraph."
+        },
+        {
+          "level_id": "elementary",
+          "order": 2,
+          "label": "Elementary",
+          "reading_description": "Reads short everyday sentences with help; new vocabulary and fixed phrases often interrupt understanding."
+        },
+        {
+          "level_id": "intermediate",
+          "order": 3,
+          "label": "Intermediate",
+          "reading_description": "Follows a straightforward paragraph on familiar topics; idioms and abstract vocabulary need support."
+        },
+        {
+          "level_id": "advanced",
+          "order": 4,
+          "label": "Advanced",
+          "reading_description": "Reads extended general prose independently; unfamiliar register, figurative language and specialist terms may need help."
+        },
+        {
+          "level_id": "proficient",
+          "order": 5,
+          "label": "Proficient",
+          "reading_description": "Interprets complex arguments and literary nuance; uncommon cultural references and technical vocabulary can still require explanation."
+        }
+      ]
+    }
+  ]
+}

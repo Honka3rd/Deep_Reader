@@ -25,7 +25,7 @@ import {
   Typography,
   Tooltip,
 } from "@mui/material";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RequestStatus, SectionSelection } from "../../types/api";
 import { StateView } from "../../shared/components/StateView";
 import {
@@ -112,14 +112,23 @@ export function ReaderContentView({
   const pageAnchor = useRef<{ blockId: string; taskUnitId: string } | null>(null);
   const focusedNavigation = useRef<number | null>(null);
   const highlight = useReviewHighlight(navigationTarget, contentGroups, contentStatus === "success", pageListRef);
-  const [taskUnitInteractionMenu, setTaskUnitInteractionMenu] = useState<{
+  const [taskUnitMenu, setTaskUnitInteractionMenu] = useState<{
     anchorEl: HTMLElement;
+    selection: SectionSelection | null;
     group: ReaderContentGroup;
   } | null>(null);
-  const [contentBlockInteractionMenu, setContentBlockInteractionMenu] = useState<{
+  const [blockMenu, setContentBlockInteractionMenu] = useState<{
     anchorEl: HTMLElement;
+    selection: SectionSelection | null;
     block: ReaderContentBlock;
   } | null>(null);
+  const ready = layoutStatus === "success" && contentStatus === "success";
+  const taskUnitInteractionMenu = ready && taskUnitMenu?.selection === selectedSection
+    && activeGroups.includes(taskUnitMenu.group) ? taskUnitMenu : null;
+  const contentBlockInteractionMenu = ready && blockMenu?.selection === selectedSection
+    && visibleTranslationBlocks.includes(blockMenu.block) ? blockMenu : null;
+  useEffect(() => { setTaskUnitInteractionMenu(null); setContentBlockInteractionMenu(null); },
+    [selectedSection, contentGroups, contentBlocks, layoutStatus]);
   const taskUnitInteractionMenuOpen = Boolean(taskUnitInteractionMenu);
   const contentBlockInteractionMenuOpen = Boolean(contentBlockInteractionMenu);
 
@@ -163,10 +172,10 @@ export function ReaderContentView({
   const canGoNext = displayPageIndex + 1 < pageCount;
 
   function openTaskUnitInteractionMenu(
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     group: ReaderContentGroup,
   ) {
-    setTaskUnitInteractionMenu({ anchorEl: event.currentTarget, group });
+    setTaskUnitInteractionMenu({ anchorEl, selection: selectedSection, group });
   }
 
   function closeTaskUnitInteractionMenu() {
@@ -174,10 +183,10 @@ export function ReaderContentView({
   }
 
   function openContentBlockInteractionMenu(
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     block: ReaderContentBlock,
   ) {
-    setContentBlockInteractionMenu({ anchorEl: event.currentTarget, block });
+    setContentBlockInteractionMenu({ anchorEl, selection: selectedSection, block });
   }
 
   function closeContentBlockInteractionMenu() {
@@ -526,11 +535,11 @@ function ReaderContentGroupView({
   onDismissInlineInsight?: (targetKey: string) => void;
   onGenerateInlineInsight?: (targetKey: string) => void;
   onOpenContentBlockInteractionMenu?: (
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     block: ReaderContentBlock,
   ) => void;
   onOpenInteractionMenu?: (
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     group: ReaderContentGroup,
   ) => void;
   onRefreshInlineInsight?: (targetKey: string) => void;
@@ -562,7 +571,7 @@ function ReaderContentGroupView({
             className="reader-task-unit-interaction-trigger"
             aria-label={`Task-unit reading interactions for ${title}`}
             size="small"
-            onClick={(event) => onOpenInteractionMenu?.(event, group)}
+            onClick={(event) => onOpenInteractionMenu?.(event.currentTarget, group)}
           >
             <MoreVertIcon fontSize="small" />
           </IconButton>
@@ -633,7 +642,7 @@ function ContentBlockView({
   onDismissInlineInsight?: (targetKey: string) => void;
   onGenerateInlineInsight?: (targetKey: string) => void;
   onOpenInteractionMenu?: (
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     block: ReaderContentBlock,
   ) => void;
   onRefreshInlineInsight?: (targetKey: string) => void;
@@ -687,7 +696,7 @@ function ContentBlockView({
             className="reader-content-block-interaction-trigger"
             aria-label={`Content-block reading interactions for ${blockLabel}`}
             size="small"
-            onClick={(event) => onOpenInteractionMenu?.(event, block)}
+            onClick={(event) => onOpenInteractionMenu?.(event.currentTarget, block)}
           >
             <MoreVertIcon fontSize="small" />
           </IconButton>

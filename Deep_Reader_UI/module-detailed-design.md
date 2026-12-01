@@ -429,11 +429,17 @@ last-checked summary cache is removed. A fresh settings entry independently rere
 authoritative state; Library observations never supply settings drafts.
 
 Source override is a reading preference. The API exposes only the effective source: when
-an existing override is cleared, the UI does not know the hidden profile language. It
-instructs the reader to explicitly save Normal reading with Use saved profile, then reopen
-Language learning using the read-back source and applicable scheme. A missing profile can
-instead be corrected by explicitly choosing a registry language. No profile repair is hidden
-inside a read or form action.
+an existing override is cleared, the UI does not know the hidden profile language.
+The form preserves the learning draft and offers a catalog-based “Learning language to
+verify” candidate. A complete candidate can be explicitly applied with
+source_language_override:null in one request. Candidate validity is not resolved source
+identity or eligibility; only the validated server response establishes the applied mode.
+Known invalid selections, known same-language conflicts and unknown policies still block.
+A reported missing profile can instead be corrected by explicitly choosing an override.
+No profile repair, trial save or intermediate Normal save is hidden in a read/form action.
+Historical LLRN-17 rule (superseded by batch D, 2026-11-29): clearing an override required
+saving Normal reading first and reopening learning. Earlier execution records below retain
+their original scope; they are not evidence of the new candidate path.
 
 Save is explicit and guarded against duplicate submission. Each request has a controller,
 generation and target boundary; close, target change and unmount abort obsolete requests
@@ -612,7 +618,7 @@ Vite retains the existing large-bundle warning.
 
 ### LLRN-21 reader lifecycle and accessibility acceptance (2026-10-28)
 
-`scripts/accept-learning-reader.mjs` provides a reproducible UI gate: type/build
+Historical acceptance (2026-10-28): `scripts/accept-learning-reader.mjs` provided a UI gate: type/build
 plus ten controller/browser suites, stopping on a failed suite and recording
 exit status, durations, source hashes and logs. The real StrictMode App is tested
 at 1280 and 390 pixels. `test-learning-lifecycle.mjs` adds a continuous Library
@@ -664,7 +670,7 @@ claim real SQL browser or paid-model acceptance. No user books, preferences,
 profile, database migration or backend schema changes were made. The existing
 Vite large-chunk warning remains. LLRN-22 semantic issues remain unresolved.
 
-Reproduce from `Deep_Reader_UI` with Playwright/Chrome available:
+Historical command (retired by D-01 on 2026-11-29; not a current reproduction entry):
 
 ```sh
 UI_URL=http://127.0.0.1:5173 node scripts/accept-learning-reader.mjs
@@ -2102,7 +2108,8 @@ Delete requires confirmation. Dirty close/document navigation and page unload ar
 guarded. Failure keeps the draft; source/conflict errors never overwrite server
 content. Structural commit clears selection; label-only refresh leaves it intact.
 
-Acceptance: `test-summary-note-live.mjs` uses actual backed-up/rebuilt books and
+Historical acceptance (script deleted by F; not current instructions):
+`test-summary-note-live.mjs` used actual backed-up/rebuilt books and
 API at 1280px/390px across all five levels, saved real-provider summaries and real
 note writes. It verified the then-current read-only opening contract (superseded for missing
 summaries on 2026-10-27), persisted reopen, over-limit emoji,
@@ -3959,10 +3966,12 @@ LIB-05 acceptance follows.
 
 ### Library Browser Acceptance (2026-10-16, LIB-05)
 
-Run `npm run test:library` in `Deep_Reader_UI` against the local Vite server
+Historical procedure (retired by F on 2026-11-30; not a current command):
+`npm run test:library` previously ran in `Deep_Reader_UI` against the local Vite server
 (default `http://127.0.0.1:5173`). Optional `UI_URL`, `PLAYWRIGHT_MODULE` and
 `CHROMIUM_PATH` select the server and an installed Playwright/Chromium runtime.
-`scripts/test-library-suite.mjs` runs six suites sequentially, fails immediately
+`scripts/test-library-suite.mjs` historically ran six suites sequentially (11 by
+pre-F), failed immediately
 on any nonzero exit, and limits each child suite to 180 seconds. It does not start
 or mutate the backend. All `/api/**` calls are intercepted; unexpected routes fail
 the test rather than reaching real documents, preparation or interaction generation.
@@ -4154,8 +4163,512 @@ followed an explicit reload. Full App navigation, native beforeunload prompts,
 touch/device behavior, full accessibility, real backend and mobile/PWA are not
 claimed. No B–F work or unknown-commit recovery policy change is included.
 
-Reproduce pure checks from `Deep_Reader_UI` using the existing TypeScript/Node:
+Current pure entry: `npm run test:guard -- summary-note` (F). Historical manual command:
 `./node_modules/.bin/tsc --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --strict --rootDir src --outDir /tmp/deep-reader-summary-note-build src/features/reading-interactions/summary-note/controller.ts src/features/reading-interactions/generation-tasks.ts`,
 then `SUMMARY_NOTE_BUILD_DIR=/tmp/deep-reader-summary-note-build node --test scripts/test-summary-note-controller.mjs`.
 The opt-in mounted fixture is `scripts/summary-note-browser.html` under the
 existing Vite dev server; it is not a production entry or an automated full gate.
+
+## UI optimization B — Enhancement workflow boundary (2026-11-29)
+
+Plan: retain one mounted-dialog controller owner with per-document operations across
+close/reopen and A→B→A navigation. Separate the existing workflow from presentation;
+inject only activity/preflight/result/enhance through the existing RestClient adapter.
+Keep outcome/capacity/cleanup validators and exact consent/hint/expiry contracts.
+React owns timer/focus/attachment; callbacks update without resetting operation state.
+Detach invalidates observations; pending mutations become unknown, reading recovery
+keeps completed checkpoints. No new polling, recovery policy, backend or PWA work.
+Validate controlled JSON/deferred ports with node:test, adjacent A controls, type/build
+and small mounted desktop/narrow checks. Batch B remains pending external review.
+
+Implemented boundary: `model.ts` contains state, consent eligibility and outcome
+projection using unchanged `capacity.ts`/`outcome.ts` validators; `controller.ts`
+owns the operation map and request generations. `EnhancementDialog.tsx` retains
+one controller across prop changes. Layout-effect attachment invalidates the old
+observation during the commit that closes/switches the surface; callback-only
+updates do not reattach. The clock is injectable; React installs/removes its tick.
+`view.tsx` only renders state and semantic actions. App injects its existing
+StructureRepairService; every adapter method body and API payload is unchanged.
+
+Closing/target/hint changes abort observation, mark pending submission unknown and
+retain original token/hint/OCR consent. Preparation detachment retains recovery
+checkpoints and never treats abort as rollback. Explicit layout-phase resume still
+uses enhance with the original token (including the existing expiry exception);
+this is not proof of backend zero-model execution. Confirmed structural change
+alone clears local data; title/no-op and OCR-only reading refresh keep their existing
+branches. Superseded results do not clear current data. No polling was introduced.
+
+Lifecycle correction made explicit: the previous inline workflow set
+`contentReloaded` locally after successful reading refresh but did not publish it
+before awaiting title refresh. Closing during that await could lose the completed
+checkpoint. The controller publishes it immediately, with a focused controlled
+Promise regression. It also rechecks attachment after a synchronous structural
+clear callback before preparing. These preserve completed-stage ownership; no new
+server recovery policy is defined. Existing result-lookup fallback to fresh
+preflight for an unrecognized/unknown response is retained, not redesigned here.
+
+Local evidence (2026-11-29): B controller 12 methods plus A 10 methods passed in
+one node:test invocation, 22/22, zero fail/skip/cancel/todo, native 81.615 ms and
+0.24 s wall. Type/build passed; final build after the React attachment adjustment
+took 2.49 s wall (existing large-chunk warning). Browser-fixture TypeScript check
+passed. AST comparison confirms presentation unchanged after action renaming and
+all service class members unchanged. No adapter/backend/SmartCleanup/A policy change.
+
+Mounted browser acceptance remains incomplete: the isolated page loaded and
+observed readonly activity requests, but browser automation initialization failed
+with a Statsig timeout before interactions. The check was stopped; no desktop,
+390px, focus, actual close/reopen or touch PASS is claimed for B. The temporary tab
+and owned Vite server were closed. Pure lifecycle controls do not substitute for
+React/browser acceptance. No package/tool/environment repair or retry loop.
+
+Current pure entry: `npm run test:guard -- enhancement summary-note` (F).
+Historical manual reproduction: compile the controller and A sources
+with the existing TypeScript compiler to a fresh outside directory, then run
+`ENHANCEMENT_BUILD_DIR=<compiled> SUMMARY_NOTE_BUILD_DIR=<compiled> node --test scripts/test-enhancement-controller.mjs scripts/test-summary-note-controller.mjs`.
+The opt-in `scripts/enhancement-browser.html` fixture mounts the real dialog and
+RestClient adapter with intercepted fixed JSON; it is not a new application runner.
+
+## UI optimization C — Reader workspace owner (2026-11-29)
+
+Plan: a feature-scoped controller owns active requested document, accepted layout
+with its request scope, status/error and one request generation. App composes existing
+content/interaction reset and source-invalidation callbacks; no duplicate mutable
+layout refs/setters remain. Ordinary navigation is read-only. Library validated
+layout adoption and router sync share the same navigation fences, while authorized
+repair/preparation/content refresh use guarded adoption on this owner. Parser mode
+is derived from the accepted layout; optional backend document_id stays opaque.
+React Router performs decoding once; the owner never decodes opaque names.
+
+Narrow existing guard gaps found in App: same-document load cleared the note without
+checking its draft; root clear checked content but not note; Library validated before
+checking dirty navigation. Move existing confirmation before reads/resets for all
+these entries. Refusal preserves state and restores route without a second prompt.
+No editor guard redesign, model/database/API changes, or batch D work. Verify fixed
+JSON/deferred navigation plus A/B regressions, type/build and limited mock mounted
+router checks when tooling is available. Pending external review.
+
+Implementation and limited local evidence (2026-11-29):
+
+- `reader-workspace/model.ts` defines immutable snapshot fields and derives parser
+  mode; `controller.ts` owns the requested document, accepted layout/scope, one
+  request generation, read status/error and cancellation. `useReaderWorkspace.ts`
+  attaches during React commit, updates callbacks without recreating the owner,
+  and synchronizes Router params. App no longer has independently writable
+  document/layout/status/error/parser refs or setters.
+- Ordinary Open, route restoration and Library validation use the existing draft
+  confirmations before any read or reset. Refusal restores the accepted route
+  without another prompt. Ordinary reset is presentation-only: it never disposes
+  or invalidates App-owned interaction generation tasks. Explicit source editing,
+  deletion, confirmed repair/enhancement and Prepare-settled invalidation remain
+  separate existing policies.
+- Authorized workflows use a generation lease for prepared layout adoption, or
+  the owner's title/anchor/content/reload operations. Body-refresh callbacks receive
+  the owner's cancellation signal. Stale completion cannot adopt layout, clear a
+  newer busy state, publish recent history or trigger subsequent navigation.
+  Layout scope can be unavailable during an authorized replacement while the old
+  visual layout is retained; this is not a second backend identity.
+- Library's existing `validateDocumentOpen` accepts an optional owner signal and
+  links it to its existing Open controller. Cancellation suppresses stale Library
+  errors/preparation offers as well as adoption. All readiness and explicit
+  preparation rules are unchanged. If validation supersedes a pending layout read
+  but returns no layout, an accepted old layout remains usable; an uncompleted old
+  read becomes an explicit not-ready error rather than a permanent spinner. No
+  automatic retry/prepare is added.
+- Current baseline is committed A at `be905bf4fc0cdffdd3b0f10ea1178849f0028207`
+  plus the externally approved uncommitted B work. The historical A/B local
+  observations above are retained; B external review subsequently passed its
+  22 controller methods and desktop/narrow mounted recovery. C does not claim
+  those external browser observations as its own execution.
+
+C controller 12 + B 12 + A 10 methods: **34/34 passed**, zero failures/skips/
+cancellations/todo, final native duration 94.0845 ms / command wall 0.26 s. The
+initial 34/34 run (92.905917 ms / 0.25 s) preceded the final cancelled-Library
+settlement control; these overlapping runs are not 68 unique cases. Fresh scoped
+TypeScript compilation and production type/build passed. Existing large-bundle
+warning remains. AST checks confirm unchanged App JSX tag/prop-name/literal-text
+structure, 37 unrelated App functions, and 31 unrelated Library functions; callback
+and owner wiring intentionally changed. This is not a visual or semantic proof of
+all rendered behavior.
+
+Mounted verification is **not completed for C**: browser inventory initialization
+reported a Statsig timeout before a task page was opened. Stopped without retries,
+new dependencies, environment repair or starting Vite/backend. The opt-in
+`scripts/reader-workspace-browser.html/.tsx` fixture typechecks and uses actual
+StrictMode/MemoryRouter/workspace and Library hooks plus RestClient adapters; its
+fetch boundary allows only fixed management/layout JSON and manually released
+responses, rejecting unexpected calls. It was prepared for independent review,
+not executed as a browser PASS. No full App, actual draft prompts, desktop/narrow
+visual/focus, touch, PWA, real API/storage/CAS/model or deployment acceptance.
+
+Current pure entry: `npm run test:guard -- reader-workspace` (F).
+Historical manual reproduction: compile `reader-workspace/controller.ts`,
+`structure-enhancement/controller.ts`, `reading-interactions/summary-note/controller.ts`
+and `reading-interactions/generation-tasks.ts` with the existing TypeScript compiler
+into a fresh outside directory. Run `node --test scripts/test-reader-workspace-controller.mjs scripts/test-enhancement-controller.mjs scripts/test-summary-note-controller.mjs`
+with `READER_WORKSPACE_BUILD_DIR`, `ENHANCEMENT_BUILD_DIR` and
+`SUMMARY_NOTE_BUILD_DIR` pointing to that compilation. This uses standard tsc and
+node:test; it adds no runner, registry or acceptance gate. Evidence and C-only diff
+are retained in `/tmp/deep-reader-ui-c-20261129/`. C remains pending external review;
+no commit, deployment or next-batch authorization is implied.
+
+## UI optimization D — Reading preference boundaries (2026-11-29)
+
+Plan: remove the current Normal-first restriction when clearing an override.
+An overridden response does not reveal the saved profile language. Preserve the
+learning draft and show a clearly provisional learning-language/level candidate
+from the public catalog; submit explicit null once on Save and apply. Candidate
+validity permits a request, never establishes source identity or eligibility.
+The server's validated response remains authoritative. Known invalid input and
+unknown policy/mode/version stay blocking; normal mode keeps existing learning.
+Pure policy/command checks move to node:test with a maintained 19-language JSON
+catalog snapshot, without Python or dynamically generated expected values.
+Keep existing read/recovery, mutation, dirty/lifecycle and DTO validation guards.
+Only preference feature/tests and these UI documents change. A/B/C and environment
+remain intact; no backend, persistence, E/F or deployment acceptance is implied.
+
+### D implementation and limited evidence
+
+The pure model owns candidate/source separation, catalog/version checks, command assembly
+and acknowledgment comparison. The actual hook uses these same functions; its request
+lifecycle, generation fencing, dirty guards and recovery remain in place. The feature
+registry composes pure policies with panels. Source changes retain learning until the user
+explicitly changes candidate language or level; a level is never rebound across languages.
+ReadingPreferencesService, API paths and payload schema are unchanged. An acknowledgment
+must match the draft, retain a non-regressing revision and report the requested effective
+mode; otherwise the existing explicit readback recovery is used.
+
+Fixed fixtures: scripts/fixtures/reading-options.json contains the full 19-language
+catalog (including level labels, order, descriptions and scope notes), transcribed from
+language_profile_registry.py / language_proficiency_registry.py and the public
+api_learning_projection.reading_options_response shape at HEAD
+be905bf4fc0cdffdd3b0f10ea1178849f0028207. reading-preferences.json contains independently
+specified workspace, ja/N3 override, en/B1 profile and normal-mode responses. All positive
+fixtures pass the formal TypeScript DTO validators. Maintain these snapshots by reviewing
+changes to the public API/catalog and independently updating expectations; never regenerate
+expected values from a tested function during test execution. This is a maintained snapshot,
+not runtime parity acceptance of the backend registry.
+
+Original pure checks moved from the browser into standard node:test:
+- valid book/options, missing revision, contradictory mode, duplicate modes/languages and
+  invalid workspace revision: catalog + formal DTO methods;
+- candidate dirty and missing native/level: known-source + invalid-input methods;
+- tombstone explicit reapply, unknown reason blocking and hidden profile not guessed:
+  unknown-policy + hidden-profile methods.
+The twelve methods additionally cover exact null/omitted command semantics, no-store,
+mutation IDs, wrong-book/revision/selection rejection and safe failure classification.
+The old fake project() eligibility/CAS implementation and Python subprocess are removed.
+Browser responsibilities are separate: scripts/reading-settings-browser.html mounts the
+real StrictMode hook/view/service with canned JSON only. It supports explicit rejection,
+conflict/unknown, held reads/saves and owner changes; it is opt-in, not a new runner.
+The former full-App Library 200-row/concurrency/modal-stack scenarios are not claimed by
+this isolated fixture or this batch; their historical results remain above. No Library or
+App production code changed, and this batch does not certify those integration scenarios.
+
+Current pure entry: `npm run test:guard -- reading-settings` (F).
+Historical commands (cwd Deep_Reader_UI): after a fresh targeted TypeScript CommonJS compilation of
+src/features/reading-settings/model.ts and src/services/ReadingPreferencesService.ts,
+set READING_SETTINGS_BUILD_DIR to that output and run
+node --test scripts/test-reading-settings.mjs. Full project check: npm run check.
+Optional browser: existing vite --host 127.0.0.1 --port 4179 --strictPort, then
+/scripts/reading-settings-browser.html; all fixture fetches use fixed JSON and fail on
+unexpected API paths. No Python/backend/model/DB is needed.
+
+2026-11-29 evidence in /tmp/deep-reader-ui-d-20261129/: old model red probe exit 1
+(expected Normal-first assertion failure; minimal model context, not DTO acceptance),
+then 12/12 node:test methods, zero fail/skip/cancel/todo, native 99.413583 ms / wall 0.24 s.
+Fresh targeted compile, browser-fixture no-emit check and npm run check passed; full
+check wall 2.85 s, Vite build 242 ms, existing bundle-size warning only.
+Actual isolated browser observations: desktop ja override → profile → en/B1 applies once
+under duplicate invocation; rejected apply retains original book and candidate; conflict
+and unknown stop resubmission and only explicit readback runs (one apply, one read each);
+late read after owner change leaves other.txt intact. At 390px the provisional explanation
+and retained ja/N3 draft are visible; Tab reaches candidate selection, and Keep editing
+preserves the unsaved draft with zero apply calls. These are mounted observations, not
+additional node:test counts or complete App/mobile/PWA acceptance. Two selector misses
+were corrected using the observed accessibility tree; no environment fix or test retry.
+The owned fixture tab and Vite were closed. Real backend eligibility, persistence/CAS,
+full Library integration, all lifecycle permutations, touch and deployment remain unverified.
+D remains pending external review; no new commit or overall module status promotion.
+
+### D-01 direct caller correction (2026-11-29)
+
+Retired only the obsolete accept-learning-reader aggregate entry. Its former
+child call omitted the fresh CommonJS compilation required by the new pure preference
+test. It also includes file-backed/Python suites outside batch D. The entry now
+stops with exit 2 before imports, file writes, build or test dispatch, prints the
+scoped fresh-compile/node:test alternative below, and never reports aggregate PASS.
+This does not retire or reorganize the other individual UI suites or implement F.
+Historical execution evidence stays historical. npm run check alone does not
+produce the CommonJS test input. Each pure run must explicitly use newly compiled
+current sources, not a previous /tmp output.
+
+Historical D-01 scoped command, superseded by `npm run test:guard -- reading-settings`
+in F (fresh output; no backend/browser):
+
+```sh
+READING_SETTINGS_BUILD_DIR=$(mktemp -d "/tmp/deep-reader-reading-settings.XXXXXX") &&
+./node_modules/.bin/tsc --target ES2022 --module commonjs --moduleResolution node --lib ES2022,DOM --strict --esModuleInterop --skipLibCheck --rootDir src --outDir "$READING_SETTINGS_BUILD_DIR" src/features/reading-settings/model.ts src/services/ReadingPreferencesService.ts &&
+READING_SETTINGS_BUILD_DIR="$READING_SETTINGS_BUILD_DIR" node --test scripts/test-reading-settings.mjs
+```
+
+D-01 evidence: external original child-command failure remains in
+/tmp/deep-reader-ui-d-review.kxDdQ5/legacy-entry.log. After the entry correction,
+env -u READING_SETTINGS_BUILD_DIR node scripts/accept-learning-reader.mjs exits 2
+in 0.03 s, prints the commands above, and dispatches no suites/writes no report.
+The alternative was actually run with a newly created output directory: compile
+exit 0, 12/12 tests, zero fail/skip/cancel/todo, 58.554625 ms native / 0.09 s test
+wall; combined compile/test tool wall 0.949405833 s. No stale build output was used.
+node --check and scoped whitespace checks passed. Logs/diff/file identity are in
+/tmp/deep-reader-ui-d01-20261129/. Product code, prior D tests and all unrelated
+work are unchanged. This is caller/entry verification, not aggregate acceptance,
+F implementation, renewed UI browser evidence or permission to deploy. Pending
+external review.
+
+## UI optimization E — Input and presentation boundaries (2026-11-30)
+
+Plan E-01: menu buttons extract DOM anchors locally and pass targets/anchors within
+views; business callbacks remain semantic. Native click and existing MUI mouse/key
+propagation guards remain. Menu snapshots are bound to their current layout/content
+selection and membership; replaced/removed targets cannot dispatch stale actions.
+No menu-open data reads, prepare, save or generation.
+Plan E-02: extract existing width/clamp/default/keyboard/drag arithmetic into pure
+TypeScript; keep measurement/capture/observers in the React adapter. Only the active
+pointer may move/end/cancel; repeated/foreign downs cannot take over. Reset remains
+available by double-click plus a small native reset button. Preserve 300px minimum,
+320px content minimum,16px separator,36% default,16/48px keys and840px breakpoint.
+Validation: fresh scoped compile + node:test; one isolated StrictMode MUI fixture
+with two small documents, no API calls; targeted browser input checks and type/build.
+Synthetic pointer controls are not real touch acceptance. Existing A–D, environment,
+retired aggregate and historical evidence remain; no E-wide mobile/F acceptance.
+
+
+### E implementation and bounded evidence
+
+E-01 now extracts currentTarget at each menu control. Anchor/target snapshots stay
+in the relevant view and require the current immutable layout/selection plus target
+membership. Replaced/removed data closes the menu without dispatch; semantic business
+callbacks retain their IDs and signatures. NavigationTreeItem's existing MUI click,
+mouse-down and key-down propagation boundary is unchanged. No touchend/pointerup
+activation was added alongside native click.
+E-02 uses readerPaneResizeModel.ts for arithmetic and pointer ownership. The browser
+hook retains capture/measurement/observer responsibilities; only the owning pointer
+can terminate the drag. The native reset button and double-click share reset(),
+including capture cleanup. Only the handle has touch-action:none; narrow/fullscreen
+hide its wrapper. This closes the previous foreign-pointer end/takeover gap; it is
+not a gesture or mobile navigation system.
+
+Current pure entry: `npm run test:guard -- reader-input` (F).
+Historical E validation from Deep_Reader_UI (pre-F flat output; no backend):
+
+```sh
+READER_INPUT_BUILD_DIR=$(mktemp -d /tmp/deep-reader-input.XXXXXX) &&
+./node_modules/.bin/tsc --target ES2022 --module commonjs --moduleResolution node --strict --skipLibCheck --outDir "$READER_INPUT_BUILD_DIR" src/shared/components/readerPaneResizeModel.ts &&
+READER_INPUT_BUILD_DIR="$READER_INPUT_BUILD_DIR" /usr/bin/time -p node --test scripts/test-reader-input-model.mjs
+/usr/bin/time -p npm run check
+/usr/bin/time -p ./node_modules/.bin/tsc --noEmit --jsx react-jsx --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --strict --esModuleInterop --skipLibCheck scripts/reader-input-browser.tsx
+```
+
+Pure tests: 6/6, zero failures/skips/cancelled/todo; 58.204083 ms native, 0.09 s
+Node process wall (not including compilation). Product type/build: exit 0, 2.58 s
+wall, existing bundle-size warning. Final mounted-fixture typecheck: exit 0, 2.47 s.
+Opt-in fixture: scripts/reader-input-browser.html, served by existing Vite on local
+port 4180. Actual StrictMode/MUI/hook observations: native click/Space/Enter and
+Escape focus return; precise document/chapter/section/unit/block targets; selected
+section re-read; disabled leaf skipped; replaced layout, removed target and replaced
+blocks invalidate menus. Native mouse drag, arrows/Shift/Home/End, native reset and
+double-click reset were exercised. 1280/390px iframe presentation was observed.
+Synthetic pointer events with only capture ports substituted verified foreign pointer
+isolation, cancel/lost-capture/late-move/unmount and active-drag breakpoint cleanup.
+These are synthetic event checks, not real multitouch or native capture acceptance.
+Initial synchronous fixture readings preceded React's continuous-event commit; that
+trace is retained. Only fixture observation timing changed to next animation frame;
+subsequent widths were 449→499→519, foreign/late moves unchanged, capture empty on
+termination. No product assertion was relaxed.
+
+Evidence: /tmp/deep-reader-ui-e-20261130/ (raw logs, mounted records, screenshots,
+pre-E diff and source hashes). Mounted callback errors/unexpected fetches were zero;
+console separately reported existing uncontrolled MUI expandedItems warning during
+replacement and createRoot/HMR warnings while editing the fixture. No clean-console
+or full-App claim. Body touch-action/user-select remain auto and the small content
+list retains local overflow:auto; complete scrolling/visual/accessibility acceptance
+is not claimed. Owned tab/server closed. No A–D suites or retired aggregate executed.
+E remains pending external review. Full App, real touch/hardware, PWA, backend,
+persistence and deployment remain outside this unit.
+
+## UI optimization F — Scoped guard entry and script classification (2026-11-30)
+
+Plan: one thin Node launcher explicitly selects five existing pure/memory groups:
+summary-note (10), enhancement (12), reader-workspace (12), reading-settings (12),
+reader-input (6). Preserve every independent assertion, DTO fixture and mounted
+fixture. Compile the selected source roots once into fresh owned CommonJS output,
+then invoke one standard node --test --test-concurrency=1 with explicit files.
+No selection, malformed options and mixed --all/groups fail before allocation;
+--help/--list do not dispatch. Native errors/status and exact selected rerun survive.
+Only the owned output is cleaned after children stop, including failure/signals.
+No commit/build hook, browser launch, Python, backend or default all-selection.
+
+Pre-implementation classification (static inspection only; no old script executed):
+
+| Decision | Files / explicitly bounded family | Basis and coverage limit |
+|---|---|---|
+| Keep in guard | test-summary-note-controller, test-enhancement-controller, test-reader-workspace-controller, test-reading-settings, test-reader-input-model (.mjs) | Existing A–E 52 node:test methods; scoped production imports, memory ports, independent expectations. Only reader-input output-relative require needs adjustment. |
+| Keep opt-in, never auto-dispatch | summary-note/enhancement/reader-workspace/reading-settings/reader-input-browser .html/.tsx plus fixtures/*.json | Real mounted React boundaries supplement pure checks. No browser rerun in F. |
+| Retire executable aggregate body | test-library-suite.mjs; retain accept-learning-reader.mjs retirement | Library used spawnSync to run 11 browser suites, up to 180s each. Both become/keep import-free exit-2 notices; package test:library remains a compatibility notice, never a different PASS. |
+| Delete obsolete private-data defaults | test-summary-note-live.mjs, test-content-read-live.mjs, test-reader-large-section-real.mjs | Hard-coded historical private corpus/localhost defaults; summary script also writes/restores/deletes real notes. Large-section script captures 451 real units to backend data. No executable consumers found in UI/root/backend scripts; remaining references are historical evidence. A/C/E cover bounded memory behavior, NOT equivalent live persistence/large-book performance; those unique checks are retired, not claimed replaced. |
+| Keep unique mocked browser coverage outside guard | Other test-library-*, hierarchy-*, reader-*, enhancement-*, interaction-*, translation-*, learning-*, reading-content/refresh, rename-command-browser, source-review/navigation/editor/controls/state, smart-cleanup-contract scripts | Full-App/DOM integration or other feature semantics are not proved redundant by A–E. Names alone do not authorize deletion; no aggregate selects them after this change. Not revalidated by F. |
+| Keep separate external-harness coverage, not daily guards | accept-*.py, test-cleanup-audit.py, learning-controller-api-fixture.py; test-learning-reader-api/test-shared-translation-api/test-reader-mode-control; SQL/live cleanup/source-review/enhancement/translation clients | Static dependencies on current backend harness files still exist. Distinct temporary-file/SQL/HTTP lifecycles are not replaced by pure guards; require separately authorized isolated setup. No package shortcut or new aggregate includes them, no execution/support claim in F. |
+| Keep referenced support | learning-controller-fixtures.mjs, cleanup-menu-driver.mjs | Retained scripts import them; not dead helpers. Fixtures are not a new business-policy implementation for this guard. |
+
+Scope: UI entry/scripts/docs only. Product src, dependencies/lock, A–E business
+assertions and unrelated dirty work remain. First verify launcher controls and one
+reader-input wiring run; only after success run explicit --all once. Six launcher
+controls are orchestration evidence, not additional business coverage. Pending review.
+
+
+### F implementation and limited verification
+
+The current entry is `npm run test:guard -- <group> [group...]`; see
+`scripts/README.md` for the explicit five-group mapping and repository-root form.
+`--list` / `--help` are readonly, no selection/invalid combinations exit 2,
+and `--all` requires explicit choice. The launcher resolves local TypeScript and
+UI paths from import.meta.url, uses process.execPath without shell/npx, sets
+rootDir=src with a fresh CommonJS output marker, and invokes exactly one native
+Node test child with --test-concurrency=1. Caller build paths are ignored and never
+deleted. Signals are forwarded only to the active direct child; close precedes
+cleanup. SIGKILL cannot be handled. Native test errors/status remain authoritative;
+there is no PASS wrapper, retry, default all-selection or commit/build hook.
+The standard behavior is documented for the pinned
+[Node 24.16.0 test runner](https://nodejs.org/download/release/v24.16.0/docs/api/test.html).
+
+Only reader-input's require path changed among the five suites, to
+shared/components/readerPaneResizeModel.js beneath the shared compiled source root.
+Its assertions are unchanged. All other four files, both JSON fixtures and ten
+mounted fixture files remain byte-identical to pre-F. No src change. Three obsolete
+private-data scripts were actually deleted; there are no archive copies in the repo.
+Both aggregate notices exit 2 without imports, filesystem writes or child dispatch.
+Python/external harness coverage is retained outside this entry because its current
+supporting files still exist; F neither executes nor certifies that distinct scope.
+
+Local evidence, Node v24.16.0/npm 11.13.0 (no install/version change):
+
+| Selection / command | Result | Native test duration | Whole command wall |
+|---|---|---|---|
+| node --test scripts/test-guard-launcher.mjs | 6 orchestration controls passed, exit 0 | 88.419125 ms | 0.25 s |
+| From repo: node Deep_Reader_UI/scripts/test-guard.mjs reader-input | 6/6, exit 0 | 53.733375 ms | 0.78 s (includes fresh compile) |
+| From UI: npm run test:guard -- --all | 52/52, exit 0 | 245.119333 ms | 1.18 s (includes fresh compile) |
+
+All three selections had zero failures/skips/cancelled/todo. The six business methods
+in the first wiring run overlap --all; do not add them to 52. The six launcher controls
+are not UI business cases. Inner/outer timing is not additive or a cross-suite speedup.
+Both actual business runs reported owned output removed. Launcher controls use actual
+small mkdtemp outputs plus an injected child-process port: rejection before allocation,
+exact single/multiple/dedup selection, compile/test failure and signal statuses,
+fresh output/caller preservation, launch exception and cleanup. They prove orchestration,
+not real signal handling of a long-running process or business behavior of fake children.
+
+--list/--help and invalid/no/mixed selection were checked immediately. Retired
+accept-learning-reader and npm test:library returned explicit exit 2 notices;
+this is retirement/rejection, never whole-UI acceptance. Syntax and scoped whitespace
+checks passed. Product compilation needed by selected groups was successful; no
+full-App build, browser, Python, SQL/file-backed harness or old suite was executed.
+Original logs/method list/pre-F copies/diff/source identity are retained in
+/tmp/deep-reader-ui-f-20261130/. F remains pending external review, unstaged; no new SHA,
+deployment or overall module completion claim.
+
+
+### F-03 entry identity correction plan (2026-12-01)
+
+External review found a silent no-dispatch exit0 when a project-directory symlink
+was used: import.meta.url resolved the physical module while argv[1] retained the
+alias. Original red evidence is retained at
+/tmp/deep-reader-ui-f-review-pANZBh/alias-repro.json (alias list/selected/invalid all
+empty exit0). The earlier 52/52 physical-entry results remain historical evidence,
+not proof for alias invocation.
+Plan: canonicalize both entry paths with Node realpathSync before comparison; absent
+argv[1] (node -e import) remains import-only, differing valid main paths remain
+import-only, identity-resolution failure becomes explicit nonzero without dispatch.
+Keep all selection/compile/test/cleanup logic unchanged. Add one small actual CLI
+regression for physical/space-containing symlink list, one reader-input dispatch,
+invalid/empty selection, ordinary/dynamic imports and resolution failure. Run it
+once with the six existing launcher controls, not the 52-case suite. Pending review.
+
+
+F-03 implemented: only the entry guard and two fs/url imports changed. Both argv[1]
+and the module file use realpathSync; an identity read error prints a fixed diagnostic
+with its error code and exits 1 without dispatch. An absent argv[1] stays import-only.
+Different valid importer/main paths also stay import-only. Selection, compilation,
+process handling and owned-temp cleanup bodies are byte-for-byte unchanged.
+
+Verification from Deep_Reader_UI:
+`node --test --test-concurrency=1 scripts/test-guard-cli.mjs scripts/test-guard-launcher.mjs`
+Final exit 0: one real CLI regression plus the original six orchestration methods,
+7/7, zero fail/skip/cancel/todo, native 996.986833 ms / whole command 1.03 s.
+The CLI control performs one actual reader-input run through a project symlink with
+spaces: compile/test stages, all six original method names, exact six-pass native
+summary and cleanup are required. Business six: 47.414709 ms native, 646.63 ms CLI
+wall including compilation. Do not add nested/outer durations or count those six as
+new orchestration methods. No rerun of the 52-method set.
+Physical/alias list outputs match; alias bad/empty selection exits 2 before dispatch;
+ordinary module import, dynamic node -e import and node:test consumer preserve exports
+without guard work. An unresolvable main path explicitly exits 1. Only guard-prefixed
+outputs under the control's own temp directory are checked; Node compile-cache entries
+are not misclassified as guard leaks. The owned symlink is unlinked before removing
+the test's own directory, never traversing the repository target.
+
+The first control attempt is retained as a failure: parent node:test's internal
+NODE_TEST_CONTEXT was inherited, and the nested native runner warned and skipped its
+files. The control rejected the warning/missing six-case result despite exit0.
+Only the CLI test child environment now omits that parent-worker marker to emulate an
+ordinary CLI; the launcher, native assertions and environment configuration are not
+weakened. After that test-only correction the bounded selection above passed. That
+first attempt executed no six business methods and is not a business PASS. Logs:
+/tmp/deep-reader-ui-f03-20261201/verification-initial-failure.log and verification.log.
+Original external alias red evidence remains unchanged. No browser/backend/DB/full-App build/
+52-suite rerun, environment repair, commit or deployment. F-03 remains pending review.
+
+
+### F-03 follow-up plan — stdin/eval import boundary (2026-12-01)
+
+External review found that the first canonical-entry fix treats stdin '-' and
+eval application arguments as main filenames, sets caller exitCode=1 and emits
+ENOENT during otherwise legitimate imports. Retain that red evidence at
+/tmp/deep-reader-ui-f03-review-dAOdJr/import-probes.json and the initial delivery.
+The artificial argv[1] mutation test did not establish a genuine CLI identity
+failure; replace it with real stdin and eval-with-application-argument imports.
+
+Plan: split the existing implementation into importable test-guard-core.mjs
+and a tiny execution-only test-guard.mjs. Move selection/compile/test/cleanup
+bodies unchanged. The CLI always invokes the core, so physical and symlink
+launches cannot silently skip dispatch. Core import never inspects argv or
+changes caller exit state; both existing consumers must import the core. No
+Node flags parser or experimental entry API. Validate ordinary file, node:test,
+eval (with/without application arguments), and stdin import modes, the existing
+six controls, and just one actual symlink reader-input run. Pending review.
+
+F-03 follow-up implementation and limited evidence (2026-12-01):
+
+The preceding first-fix identity-check description/results are historical and
+superseded by this separation. test-guard.mjs is now execution-only (import core,
+await runGuard with CLI arguments); test-guard-core.mjs is the formal import API.
+No direct-entry path comparison remains, so stdin/eval cannot be mistaken for a
+guard filename and symlink execution always reaches selection. Node itself owns
+execution-entry loading failures. Both control consumers import core; CLI imports
+are not a supported library contract. Core selection, compilation, child handling
+and cleanup are byte-for-byte preserved from the old module prefix except removal
+of the unused realpathSync import. Original six controls only change import path.
+
+The artificial missing-main argv mutation assertion was removed because it tested
+a modified eval caller, not a real CLI failure. Real stdin and eval with reader-input
+application argument now prove export access, no guard output/owned compilation
+directory and unchanged exit state. An additional import preserves caller exit7.
+Physical/alias list, alias invalid/empty exit2 and ordinary/node:test imports remain.
+
+Single command from Deep_Reader_UI:
+`/usr/bin/time -p node --test --test-concurrency=1 scripts/test-guard-cli.mjs scripts/test-guard-launcher.mjs`
+Exit0, 7/7 controls, zero fail/cancel/skip/todo, native1062.5735ms, command real1.10s.
+Exactly one nested reader-input run: 6/6 original business methods, zero fail/cancel/
+skip/todo, native45.814875ms, CLI wall649.08ms including fresh compile. These nested
+counts/times must not be added to outer ones. All owned outputs and symlink/control
+directory removed; global/Node caches untouched. No 52-suite/browser/backend rerun.
+Evidence: /tmp/deep-reader-ui-f03-followup-20261201/verification.log and changes.patch.
+External red and first delivery logs remain unchanged. Pending external review.

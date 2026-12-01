@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const minimumWidth = 300;
-const contentMinimumWidth = 320;
-const separatorWidth = 16;
+import { minimumWidth, maximumPaneWidth, paneWidth, draggedPaneWidth, keyboardPaneWidth, canBeginResize, ownsResize } from "./readerPaneResizeModel";
 
 export function useReaderPaneResize() {
   const workspaceRef = useRef<HTMLElement | null>(null);
@@ -10,9 +8,8 @@ export function useReaderPaneResize() {
   const [preferredWidth, setPreferredWidth] = useState<number | null>(null);
   const [bounds, setBounds] = useState({ available: 0, narrow: true });
   const [dragging, setDragging] = useState(false);
-  const maximumWidth = Math.max(minimumWidth, bounds.available - separatorWidth - contentMinimumWidth);
-  const clamp = (value: number) => Math.max(minimumWidth, Math.min(maximumWidth, value));
-  const width = clamp(preferredWidth ?? bounds.available * 0.36);
+  const maximumWidth = maximumPaneWidth(bounds.available);
+  const width = paneWidth(preferredWidth, bounds.available);
 
   function releaseCapture() {
     const current = drag.current;
@@ -47,7 +44,7 @@ export function useReaderPaneResize() {
   }, []);
 
   function onPointerDown(event: PointerEvent<HTMLElement>) {
-    if (bounds.narrow || event.button !== 0 || !event.isPrimary) return;
+    if (!canBeginResize(drag.current?.pointerId ?? null, bounds.narrow, event.isPrimary, event.button)) return;
     event.preventDefault();
     event.currentTarget.focus();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -57,23 +54,27 @@ export function useReaderPaneResize() {
 
   function onPointerMove(event: PointerEvent<HTMLElement>) {
     const current = drag.current;
-    if (current?.pointerId === event.pointerId) setPreferredWidth(clamp(current.width + event.clientX - current.x));
+    if (current && ownsResize(current.pointerId, event.pointerId)) setPreferredWidth(draggedPaneWidth(current.width, current.x, event.clientX, bounds.available));
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (bounds.narrow) return;
-    const step = event.shiftKey ? 48 : 16;
-    const next = { ArrowLeft: width - step, ArrowRight: width + step, Home: minimumWidth, End: maximumWidth }[event.key];
+    const next = keyboardPaneWidth(width, event.key, event.shiftKey, bounds.available);
     if (next === undefined) return;
     event.preventDefault();
     stopDragging();
-    setPreferredWidth(clamp(next));
+    setPreferredWidth(next);
   }
 
-  return { workspaceRef, width: bounds.available ? width : null, minimumWidth, maximumWidth, dragging,
+  function endPointer(event: PointerEvent<HTMLElement>) {
+    if (ownsResize(drag.current?.pointerId ?? null, event.pointerId)) stopDragging();
+  }
+  function reset() { stopDragging(); setPreferredWidth(null); }
+
+  return { reset, workspaceRef, width: bounds.available ? width : null, minimumWidth, maximumWidth, dragging,
     separatorProps: {
-      onPointerDown, onPointerMove, onPointerUp: stopDragging, onPointerCancel: stopDragging,
-      onLostPointerCapture: stopDragging, onKeyDown,
-      onDoubleClick: () => { stopDragging(); setPreferredWidth(null); },
+      onPointerDown, onPointerMove, onPointerUp: endPointer, onPointerCancel: endPointer,
+      onLostPointerCapture: endPointer, onKeyDown,
+      onDoubleClick: reset,
     } };
 }

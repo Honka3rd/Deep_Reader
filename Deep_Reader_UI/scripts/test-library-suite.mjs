@@ -1,16 +1,10 @@
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
-
-const suites = ["identity", "pdf-modes", "auto-prepare", "readiness", "workflow", "preparation-status", "refresh"];
-const files = ["test-reading-content-requests.mjs", ...suites.map(name => `test-library-${name}.mjs`), "test-reader-guards.mjs", "test-reader-recovery.mjs", "test-enhancement-confirmation.mjs"];
-for (const file of files) {
-  console.log(`\nRunning ${file}`);
-  const result = spawnSync(process.execPath, [fileURLToPath(new URL(file, import.meta.url))], {
-    stdio: "inherit", env: process.env, timeout: 180_000,
-  });
-  if (result.error || result.status !== 0) {
-    console.error(result.error?.message || `${file} failed (${result.signal || result.status})`);
-    process.exit(1);
-  }
-}
-console.log(`\nPASS ${files.length} Library/reader browser suites (mocked APIs)`);
+// Retired aggregate: no imports, writes, builds or child dispatch.
+console.error(`test-library-suite.mjs is retired; no suites were dispatched.
+Exit 2 is intentional, not full UI/Library/LLRN acceptance.
+For explicitly selected pure/memory guards, run from Deep_Reader_UI:
+  npm run test:guard -- --list
+  npm run test:guard -- reading-settings
+The new entry compiles current selected sources into fresh owned output.
+It does not replace DOM, full App or persistence acceptance. See scripts/README.md.
+`);
+process.exitCode = 2;

@@ -18,7 +18,7 @@ import {
   Stack,
   Typography,
 } from "@mui/material";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState } from "react";
 import type {
   ChapterLayout,
   DocumentTaskLayout,
@@ -74,14 +74,14 @@ function ChapterInteractionButton({
 }: {
   chapter: ChapterLayout;
   chapterTitle: string;
-  onOpen: (event: MouseEvent<HTMLButtonElement>, chapter: ChapterLayout) => void;
+  onOpen: (anchorEl: HTMLElement, chapter: ChapterLayout) => void;
 }) {
   return (
     <IconButton
       className="hierarchy-chapter-interaction-trigger"
       aria-label={`Chapter reading interactions for ${chapterTitle}`}
       size="small"
-      onClick={(event) => onOpen(event, chapter)}
+      onClick={event => { event.stopPropagation(); onOpen(event.currentTarget, chapter); }}
     >
       <MoreVertIcon fontSize="small" />
     </IconButton>
@@ -125,7 +125,7 @@ function SectionInteractionButton({
   section: SectionLayout;
   sectionTitle: string;
   onOpen: (
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     chapter: ChapterLayout,
     section: SectionLayout,
   ) => void;
@@ -135,7 +135,7 @@ function SectionInteractionButton({
       className="hierarchy-section-interaction-trigger"
       aria-label={`Section reading interactions for ${sectionTitle}`}
       size="small"
-      onClick={(event) => onOpen(event, chapter, section)}
+      onClick={event => { event.stopPropagation(); onOpen(event.currentTarget, chapter, section); }}
     >
       <MoreVertIcon fontSize="small" />
     </IconButton>
@@ -160,40 +160,48 @@ export function HierarchyNavigationView({
   onGenerateInlineInsight,
   onRefreshInlineInsight,
 }: HierarchyNavigationViewProps) {
-  const [documentInteractionMenuAnchor, setDocumentInteractionMenuAnchor] =
-    useState<HTMLElement | null>(null);
-  const [chapterInteractionMenu, setChapterInteractionMenu] = useState<{
+  const [documentMenu, setDocumentMenu] = useState<{ anchorEl: HTMLElement; layout: DocumentTaskLayout | null } | null>(null);
+  const [chapterMenu, setChapterInteractionMenu] = useState<{
     anchorEl: HTMLElement;
+    layout: DocumentTaskLayout | null;
     chapter: ChapterLayout;
   } | null>(null);
-  const [sectionInteractionMenu, setSectionInteractionMenu] = useState<{
+  const [sectionMenu, setSectionInteractionMenu] = useState<{
     anchorEl: HTMLElement;
+    layout: DocumentTaskLayout | null;
     chapter: ChapterLayout;
     section: SectionLayout;
   } | null>(null);
+  // A replaced layout is a new presentation owner, even when its IDs are reused.
+  const current = status === "success" && !!layout;
+  const documentInteractionMenuAnchor = current && documentMenu?.layout === layout ? documentMenu.anchorEl : null;
+  const chapterInteractionMenu = current && chapterMenu?.layout === layout && layout.chapters?.includes(chapterMenu.chapter) ? chapterMenu : null;
+  const sectionInteractionMenu = current && sectionMenu?.layout === layout && layout.chapters?.includes(sectionMenu.chapter)
+    && sectionMenu.chapter.sections?.includes(sectionMenu.section) ? sectionMenu : null;
+  useEffect(() => { setDocumentMenu(null); setChapterInteractionMenu(null); setSectionInteractionMenu(null); }, [layout, status]);
   const documentInteractionMenuOpen = Boolean(documentInteractionMenuAnchor);
   const chapterInteractionMenuOpen = Boolean(chapterInteractionMenu);
   const sectionInteractionMenuOpen = Boolean(sectionInteractionMenu);
 
-  function openDocumentInteractionMenu(event: MouseEvent<HTMLButtonElement>) {
-    setDocumentInteractionMenuAnchor(event.currentTarget);
+  function openDocumentInteractionMenu(anchorEl: HTMLElement) {
+    setDocumentMenu({ anchorEl, layout });
   }
 
   function closeDocumentInteractionMenu() {
-    setDocumentInteractionMenuAnchor(null);
+    setDocumentMenu(null);
   }
 
   function selectDocumentInteraction(kind: ReadingInteractionKind) {
+    const valid = !!documentInteractionMenuAnchor;
     closeDocumentInteractionMenu();
-    onSelectDocumentInteraction?.(kind);
+    if (valid) onSelectDocumentInteraction?.(kind);
   }
 
   function openChapterInteractionMenu(
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     chapter: ChapterLayout,
   ) {
-    event.stopPropagation();
-    setChapterInteractionMenu({ anchorEl: event.currentTarget, chapter });
+    setChapterInteractionMenu({ anchorEl, layout, chapter });
   }
 
   function closeChapterInteractionMenu() {
@@ -209,12 +217,11 @@ export function HierarchyNavigationView({
   }
 
   function openSectionInteractionMenu(
-    event: MouseEvent<HTMLButtonElement>,
+    anchorEl: HTMLElement,
     chapter: ChapterLayout,
     section: SectionLayout,
   ) {
-    event.stopPropagation();
-    setSectionInteractionMenu({ anchorEl: event.currentTarget, chapter, section });
+    setSectionInteractionMenu({ anchorEl, layout, chapter, section });
   }
 
   function closeSectionInteractionMenu() {
@@ -302,7 +309,7 @@ export function HierarchyNavigationView({
           aria-haspopup="menu"
           aria-expanded={documentInteractionMenuOpen ? "true" : undefined}
           size="small"
-          onClick={openDocumentInteractionMenu}
+          onClick={event => openDocumentInteractionMenu(event.currentTarget)}
         >
           <MoreVertIcon fontSize="small" />
         </IconButton>

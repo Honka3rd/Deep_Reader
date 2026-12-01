@@ -3,12 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24.16.0 <25",
+    "npm": ">=11 <12"
+  },
+  "packageManager": "npm@11.13.0",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "check": "tsc -b && vite build",
-    "test:library": "node scripts/test-library-suite.mjs"
+    "test:library": "node scripts/test-library-suite.mjs",
+    "test:guard": "node scripts/test-guard.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.13.5",

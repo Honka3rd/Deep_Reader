@@ -9,7 +9,14 @@ import type {
 } from "../types/api";
 import { RestClient } from "./RestClient";
 
-export class StructureRepairService {
+export interface EnhancementPort {
+  enhancementActivity(docName: string, signal?: AbortSignal): Promise<'idle' | 'running'>;
+  preflightEnhancement(docName: string, tocHint: TocHint, signal?: AbortSignal): Promise<EnhancementPreflightResponse>;
+  enhancementResult(docName: string, tocHint: TocHint, confirmationToken: string, signal?: AbortSignal, allowCleanup?: boolean): Promise<EnhancementOperationResponse>;
+  enhance(docName: string, tocHint: TocHint, confirmationToken: string, signal: AbortSignal, allowCleanup?: boolean): Promise<{ ok: boolean; status: number; payload: Partial<ReparseDocumentStructureResponse> & { detail?: string; capacity?: EnhancementCapacity | null } }>;
+}
+
+export class StructureRepairService implements EnhancementPort {
   constructor(private readonly restClient: RestClient) {}
 
   async enhancementActivity(docName: string, signal?: AbortSignal): Promise<"idle" | "running"> {
