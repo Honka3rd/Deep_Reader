@@ -1,4 +1,7 @@
 from dependency_injector import containers, providers
+from config.learning_storage import build_learning_storage
+from config.learning_runtime import open_learning_runtime
+from section_tasks.learning_generation_policy import AllowValidGeneration
 
 from bundle_provider import BundleProvider
 from bundle_factory import BundleFactory
@@ -35,10 +38,14 @@ from document_structure.section_splitter import CommonSectionSplitter
 from document_structure.section_splitter_selector import SectionSplitterSelector
 from document_structure.structured_document_builder import StructuredDocumentBuilder
 from document_structure.structured_document_store import StructuredDocumentStore
+from db.postgres_structured_document_artifact_repository import (
+    PostgresStructuredDocumentArtifactRepository,
+)
+from db.postgres_structured_document_store import PostgresStructuredDocumentStore
 from language.document_language_detector import DocumentLanguageDetector
 from profile.document_profile_builder import DocumentProfileBuilder
 from profile.document_profile_evidence_builder import DocumentProfileEvidenceBuilder
-from profile.document_profile_store import DocumentProfileStore
+from profile.versioned_document_profile_store import VersionedDocumentProfileStore
 from profile.post_structure_metadata_enricher import PostStructureMetadataEnricher
 from retrieval.faiss_index_builder import FaissIndexBuilder
 from retrieval.faiss_index_store import FaissIndexStore
@@ -55,6 +62,25 @@ from section_tasks.chapter_quiz_task_prompt_builder import (
 )
 from section_tasks.chapter_quiz_service import ChapterQuizService
 from section_tasks.chapter_summary_service import ChapterSummaryService
+from section_tasks.analysis_interaction_llm_generator import (
+    AnalysisInteractionLLMGenerator,
+)
+from section_tasks.analysis_interaction_orchestrator import (
+    AnalysisInteractionOrchestrator,
+)
+from section_tasks.analysis_interaction_service import AnalysisInteractionService
+from section_tasks.summary_interaction_service import SummaryInteractionService
+from section_tasks.translation_service import TranslationService
+from app.translation_action import TranslationAction
+from section_tasks.critical_thinking_llm_generator import (
+    CriticalThinkingLLMGenerator,
+)
+from section_tasks.critical_thinking_session_service import (
+    CriticalThinkingSessionService,
+)
+from section_tasks.quiz_interaction_llm_generator import QuizInteractionLLMGenerator
+from section_tasks.quiz_interaction_orchestrator import QuizInteractionOrchestrator
+from section_tasks.quiz_interaction_service import QuizInteractionService
 from section_tasks.section_quiz_task_prompt_builder import (
     SectionQuizTaskPromptBuilder,
 )
@@ -77,7 +103,11 @@ from section_tasks.task_unit_split_resolver_selector import (
 )
 from section_tasks.task_unit_resolver import TaskUnitResolver
 from section_tasks.topic_guidance_registry import TopicGuidanceRegistry
+from section_tasks.reading_interaction_artifact_store import (
+    DocumentReadingInteractionArtifactStore,
+)
 from app.section_task_coordinator import SectionTaskCoordinator
+from app.cleanup_runtime import build_cleanup_service
 from question.standardized.question_standardizer import QuestionStandardizer
 from config.faiss_storage_config import FaissStorageConfig
 from llama_index.core.node_parser import SentenceSplitter
@@ -152,7 +182,7 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
     )
 
     document_profile_store = providers.Singleton(
-        DocumentProfileStore,
+        VersionedDocumentProfileStore,
     )
     post_structure_metadata_enricher = providers.Singleton(
         PostStructureMetadataEnricher,
@@ -262,13 +292,59 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
         section_splitter_selector=section_splitter_selector,
     )
 
-    structured_document_store = providers.Singleton(
+    file_structured_document_store = providers.Singleton(
         StructuredDocumentStore,
     )
-    structured_document_artifact_repository = providers.Singleton(
+    postgres_structured_document_store = providers.Singleton(
+        PostgresStructuredDocumentStore,
+        dsn=config.postgres_dsn,
+        namespace=config.postgres_namespace,
+    )
+    structured_document_store = providers.Selector(
+        config.structured_storage_backend,
+        file=file_structured_document_store,
+        postgres=postgres_structured_document_store,
+    )
+    file_structured_document_artifact_repository = providers.Singleton(
         StructuredDocumentArtifactRepository,
         store=structured_document_store,
     )
+    postgres_structured_document_artifact_repository = providers.Singleton(
+        PostgresStructuredDocumentArtifactRepository,
+        store=postgres_structured_document_store,
+    )
+    raw_structured_document_artifact_repository = providers.Selector(
+        config.structured_storage_backend,
+        file=file_structured_document_artifact_repository,
+        postgres=postgres_structured_document_artifact_repository,
+    )
+    learning_admission = providers.Singleton(AllowValidGeneration)
+    learning_storage = providers.Singleton(
+        build_learning_storage,
+        backend=config.structured_storage_backend,
+        documents=raw_structured_document_artifact_repository,
+        policy=config.learning_runtime,
+        dsn=config.postgres_dsn,
+        namespace=config.postgres_namespace,
+        admission=learning_admission,
+    )
+    structured_document_artifact_repository = learning_storage.provided.documents
+    reading_preferences_repository = learning_storage.provided.preferences
+    learning_repository = learning_storage.provided.learning
+    document_profile_store.add_kwargs(repository=structured_document_artifact_repository)
+    storage_config_factory.add_kwargs(
+        identity_resolver=structured_document_artifact_repository.provided.resolve_document_name)
+    learning_runtime = providers.Resource(
+        open_learning_runtime,
+        storage=learning_storage,
+        documents=structured_document_artifact_repository,
+        profile_store=document_profile_store,
+        config_factory=storage_config_factory.provider,
+        provider_factory=llm_provider.provider,
+        policy=config.learning_runtime,
+    )
+    reading_preferences_service = learning_runtime.provided.preferences
+    learning_service = learning_runtime.provided.service
 
     bundle_provider = providers.Singleton(
         BundleProvider,
@@ -292,6 +368,8 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
         profile_store=document_profile_store,
         bundle_provider=bundle_provider,
         post_structure_enricher=post_structure_metadata_enricher,
+        cleanup_provider=llm_provider,
+        identity_resolver=structured_document_artifact_repository.provided.resolve_document_name,
     )
 
     session_manager = providers.Singleton(
@@ -431,6 +509,57 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
         task_unit_resolver=task_unit_resolver,
         quiz_min_section_chars=config.quiz_min_section_chars,
     )
+    analysis_interaction_generator = providers.Singleton(
+        AnalysisInteractionLLMGenerator,
+        llm_provider=llm_provider,
+    )
+    summary_interaction_service = providers.Singleton(
+        SummaryInteractionService,
+        repository=structured_document_artifact_repository,
+        llm_provider=llm_provider,
+    )
+    translation_service = providers.Singleton(TranslationService, llm_provider=llm_provider)
+    translation_action = providers.Singleton(
+        TranslationAction,
+        repository=structured_document_artifact_repository,
+        profile_store=document_profile_store,
+        shared_translation_factory=learning_service.provider,
+    )
+    reading_interaction_artifact_store = providers.Singleton(
+        DocumentReadingInteractionArtifactStore,
+        document_artifact_repository=structured_document_artifact_repository,
+    )
+    analysis_interaction_service = providers.Singleton(
+        AnalysisInteractionService,
+        generator=analysis_interaction_generator,
+    )
+    analysis_interaction_orchestrator = providers.Singleton(
+        AnalysisInteractionOrchestrator,
+        service=analysis_interaction_service,
+        artifact_store=reading_interaction_artifact_store,
+    )
+    quiz_interaction_generator = providers.Singleton(
+        QuizInteractionLLMGenerator,
+        llm_provider=llm_provider,
+    )
+    quiz_interaction_service = providers.Singleton(
+        QuizInteractionService,
+        generator=quiz_interaction_generator,
+    )
+    quiz_interaction_orchestrator = providers.Singleton(
+        QuizInteractionOrchestrator,
+        service=quiz_interaction_service,
+        artifact_store=reading_interaction_artifact_store,
+    )
+    critical_thinking_interaction_generator = providers.Singleton(
+        CriticalThinkingLLMGenerator,
+        llm_provider=llm_provider,
+    )
+    critical_thinking_session_service = providers.Singleton(
+        CriticalThinkingSessionService,
+        question_generator=critical_thinking_interaction_generator.provided.generate_question,
+        evaluation_generator=critical_thinking_interaction_generator.provided.evaluate_answer,
+    )
     enhanced_parse_trigger_evaluator = providers.Singleton(
         EnhancedParseTriggerEvaluator,
         min_section_count=config.enhanced_parse_min_section_count,
@@ -457,6 +586,18 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
         task_unit_resolver=task_unit_resolver,
         enhanced_parse_trigger_evaluator=enhanced_parse_trigger_evaluator,
         semantic_top_k_candidates_max=config.task_unit_semantic_top_k_candidates_max,
+        analysis_interaction_orchestrator=analysis_interaction_orchestrator,
+        quiz_interaction_orchestrator=quiz_interaction_orchestrator,
+        critical_thinking_session_service=critical_thinking_session_service,
+        critical_thinking_session_store=reading_interaction_artifact_store,
+        summary_interaction_service=summary_interaction_service,
+    )
+
+    smart_cleanup_service = providers.Singleton(
+        build_cleanup_service,
+        namespace=config.postgres_namespace,
+        coordinator=section_task_coordinator,
+        provider=llm_provider,
     )
 
     @classmethod

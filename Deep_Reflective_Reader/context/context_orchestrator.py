@@ -1,13 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from retrieval.faiss_index_bundle import FaissIndexBundle
+
 import math
 from dataclasses import dataclass
 from typing import Any
 
 from context.document_context_builder import DocumentContextBuilder
 from context.coverage_oriented_context_builder import CoverageOrientedContextBuilder
-from context.token_budget_manager import TokenBudgetManager
+from context.token_budget_manager import ContextCapacityError, TokenBudgetManager
 from evaluated_answer.answer_mode import AnswerMode
 from evaluated_answer.question_relevance import QuestionRelevanceEvaluator
-from retrieval.faiss_index_bundle import FaissIndexBundle
 from question.question_scope_resolver import QuestionScopeResolver, QuestionScopeResolution
 from question.qa_enums import AnswerLevel, ContextMode, PromptMode, QuestionScope
 from retrieval.search_metadata import SearchMetadata
@@ -25,6 +30,9 @@ class ContextBuildResult:
     standardized_question: StandardizedQuestion
     answer_mode: AnswerMode
     results: list[SearchMetadata]
+    # Selected combined prompt/output cap, not remaining source-context tokens.
+    # None preserves the bundle fallback for legacy constructed results.
+    max_prompt_tokens: int | None = None
 
 
 class ContextOrchestrator:
@@ -168,7 +176,7 @@ class ContextOrchestrator:
                 effective_input_budget = max(
                     1,
                     math.floor(
-                        capabilities.max_input_tokens
+                        capabilities.combined_token_limit(capabilities.max_output_tokens)
                         * self.full_text_input_budget_utilization_ratio
                     ),
                 )
@@ -272,6 +280,7 @@ class ContextOrchestrator:
             standardized_question=question,
             answer_mode=answer_mode,
             results=[],
+            max_prompt_tokens=effective_input_budget,
         )
 
     def build(
@@ -340,6 +349,7 @@ class ContextOrchestrator:
                 standardized_question=standardized_question,
                 answer_mode=answer_mode,
                 results=results,
+                max_prompt_tokens=bundle.max_prompt_tokens,
             )
 
         full_text_result = self._maybe_build_full_text_context(
@@ -366,6 +376,7 @@ class ContextOrchestrator:
                 standardized_question=standardized_question,
                 answer_mode=answer_mode,
                 results=results,
+                max_prompt_tokens=full_text_result.max_prompt_tokens,
             )
 
         near_chunk_threshold = self._resolve_near_chunk_threshold(
@@ -388,6 +399,8 @@ class ContextOrchestrator:
                     answer_mode=answer_mode,
                     prompt_mode=prompt_mode,
                 )
+                if context_budget <= 0:
+                    raise ContextCapacityError()
                 local_texts, used_tokens, truncated, used_radius = (
                     self.document_context_builder.build_local_window_dynamic(
                         bundle=bundle,
@@ -426,6 +439,7 @@ class ContextOrchestrator:
                         standardized_question=standardized_question,
                         answer_mode=answer_mode,
                         results=results,
+                        max_prompt_tokens=bundle.max_prompt_tokens,
                     )
 
         best_chunk_index = self._extract_chunk_index(bundle, results[0]) if results else None
@@ -436,6 +450,8 @@ class ContextOrchestrator:
             answer_mode=answer_mode,
             prompt_mode=prompt_mode,
         )
+        if context_budget <= 0:
+            raise ContextCapacityError()
         print(
             "FaissIndexBundle#context_mode: retrieval_mode "
             f"(active={session_active_chunk_index}, best={best_chunk_index}, "
@@ -490,4 +506,5 @@ class ContextOrchestrator:
             standardized_question=standardized_question,
             answer_mode=answer_mode,
             results=results,
+            max_prompt_tokens=bundle.max_prompt_tokens,
         )

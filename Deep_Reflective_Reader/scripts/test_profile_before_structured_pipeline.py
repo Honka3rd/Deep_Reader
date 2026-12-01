@@ -5,6 +5,23 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from contextlib import contextmanager
+
+
+class ProfileGuardFixture:
+    """Explicit orchestration-only double; real guards have a separate file/SQL suite."""
+    def capture(self):
+        return self
+
+    def verify_source(self):
+        pass
+
+    def accept_prepared_structure(self, document):
+        pass
+
+    @contextmanager
+    def publication(self):
+        yield self.verify_source
 
 from document_preparation.document_preparation_pipeline import DocumentPreparationPipeline
 from document_preparation.prepared_document_assets import PreparedDocumentAssets
@@ -47,6 +64,10 @@ class _NoopStructuredBuilder:
 
 
 class _NoopStructuredStore:
+    @staticmethod
+    def exists(target):
+        return False
+
     @staticmethod
     def save(document, target):
         _ = (document, target)
@@ -155,8 +176,10 @@ class _FakeProfileStore:
         self.clear_calls += 1
         self.exists_value = False
 
-    def save(self, profile: DocumentProfile, config) -> None:
+    def save(self, profile: DocumentProfile, config, *, validate=None) -> None:
         _ = config
+        if validate is not None:
+            validate()
         self.save_calls += 1
         self.loaded_profile = profile
         self.exists_value = True
@@ -185,10 +208,10 @@ class _OrderTrackingPipeline(DocumentPreparationPipeline):
             bundle_provider=_NoopBundleProvider(),
         )
 
-    def _load_raw_text(self, doc_name: str, assets: PreparedDocumentAssets) -> str | None:
+    def _load_raw_source(self, doc_name: str, assets: PreparedDocumentAssets):
         _ = doc_name
         self.order.append("raw")
-        return "raw-text"
+        return "raw-text", None
 
     def _detect_language(self, doc_name: str, raw_text: str | None, assets: PreparedDocumentAssets) -> str | None:
         _ = (doc_name, raw_text, assets)
@@ -224,6 +247,8 @@ class _OrderTrackingPipeline(DocumentPreparationPipeline):
         assets: PreparedDocumentAssets,
         force_rebuild: bool,
         parser_mode,
+        page_boundaries=None,
+        extraction=None,
     ) -> tuple[bool, str | None]:
         _ = (doc_name, raw_text, language, assets, force_rebuild, parser_mode)
         self.order.append("structured")
@@ -261,6 +286,7 @@ def _build_real_pipeline_for_profile_tests(
         profile_builder=profile_builder,
         profile_store=profile_store,
         bundle_provider=_NoopBundleProvider(),
+        profile_guard_factory=lambda **kwargs: ProfileGuardFixture(),
     )
 
 
@@ -364,7 +390,7 @@ def test_force_rebuild_clears_and_rebuilds_profile() -> None:
         force_rebuild=True,
     )
     _assert(ready is True and profile is not None, "force_rebuild should rebuild profile")
-    _assert(profile_store.clear_calls == 1, "force_rebuild should clear profile artifact before rebuild")
+    _assert(profile_store.clear_calls == 0, "rebuild must retain old profile until replacement succeeds")
     _assert(profile_builder.build_calls == 1, "force_rebuild should invoke profile builder")
     _assert(profile_store.save_calls == 1, "force_rebuild should save rebuilt profile")
 

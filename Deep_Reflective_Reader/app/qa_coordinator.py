@@ -1,12 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from config.app_DI_config import AppDIConfig
+    from config.container import ApplicationLookupContainer
+    from document_preparation.prepared_document_result import PreparedDocumentResult
+    from llm.openai_llm_provider import OpenAIModelName
+    from retrieval.faiss_index_bundle import FaissIndexBundle
+
 from dataclasses import dataclass, replace
 
-from config.app_DI_config import AppDIConfig
-from config.container import ApplicationLookupContainer
-from document_preparation.prepared_document_result import PreparedDocumentResult
+from context.token_budget_manager import TokenBudgetManager
 from language.language_code import LanguageCode
 from language.language_profile_registry import LanguageProfileRegistry
-from llm.openai_llm_provider import OpenAIModelName
-from retrieval.faiss_index_bundle import FaissIndexBundle
 from document_structure.section_split_plan import SectionParserMode
 from question.qa_enums import AnswerLevel
 from question.standardized.standardized_question import StandardizedQuestion
@@ -53,6 +59,8 @@ class QACoordinator:
             max_near_chunk_threshold: int | None = None,
             global_scope_min_top_k: int | None = None,
             global_coverage_chunk_gap: int | None = None,
+            *,
+            runtime_factory=None,
     ):
         """Initialize runtime dependencies and in-memory session storage.
 
@@ -121,9 +129,13 @@ class QACoordinator:
         if global_coverage_chunk_gap is not None:
             override_values["global_coverage_chunk_gap"] = global_coverage_chunk_gap
 
-        self.app_config = replace(AppDIConfig(), **override_values)
-
-        self.container = ApplicationLookupContainer.build(self.app_config)
+        if runtime_factory is None:
+            from config.app_DI_config import AppDIConfig
+            from config.container import ApplicationLookupContainer
+            self.app_config = replace(AppDIConfig(), **override_values)
+            self.container = ApplicationLookupContainer.build(self.app_config)
+        else:
+            self.app_config, self.container = runtime_factory(dict(override_values))
         self.document_preparation_pipeline = self.container.document_preparation_pipeline()
         self.session_manager = self.container.session_manager()
         self.context_orchestrator = self.container.context_orchestrator()
@@ -175,6 +187,11 @@ class QACoordinator:
         Returns:
             Ask execution result with answer text and low-value marker.
         """
+        # Direct callers have the same precondition as the public request schema.
+        # Check before even creating/switching an in-memory session.
+        if not isinstance(question, str) or not question.strip():
+            raise ValueError("question_empty")
+
         session: ReadingSession | None = None
         session_active_chunk_index: int | None = None
         if session_id is not None:
@@ -197,6 +214,14 @@ class QACoordinator:
         )
         bundle = preparation_result.bundle
         if bundle is None:
+            # An uploaded raw source without an accepted snapshot still requires
+            # explicit Prepare. Only actual source absence is a missing document.
+            if "runtime_not_ready:explicit_prepare_required:accepted_document_missing" in preparation_result.assets.errors:
+                loader = self.container.document_loader_factory().get(doc_name)
+                try:
+                    loader.source_path(doc_name).stat()
+                except FileNotFoundError:
+                    raise FileNotFoundError("document_not_found") from None
             error_detail = " | ".join(preparation_result.assets.errors)
             raise RuntimeError(
                 "QACoordinator#ask: preparation finished but runtime bundle is unavailable "
@@ -225,10 +250,20 @@ class QACoordinator:
                 answer_mode=context_result.answer_mode,
                 prompt_mode=context_result.prompt_mode,
             )
+            TokenBudgetManager.require_prompt_capacity(
+                prompt,
+                max_prompt_tokens=(
+                    context_result.max_prompt_tokens
+                    if context_result.max_prompt_tokens is not None
+                    else bundle.max_prompt_tokens
+                ),
+                reserved_output_tokens=bundle.reserved_output_tokens,
+                token_counter=getattr(self.llm_provider, "count_input_tokens", None),
+            )
             answer_text = self.llm_provider.complete_text(prompt)
 
         if session is not None:
-            self.session_manager.update_session(
+            session_updated = self.session_manager.update_session(
                 session=session,
                 result=SessionUpdateResult(
                     question=question,
@@ -239,7 +274,7 @@ class QACoordinator:
             print(
                 f"QACoordinator#ask after: session_id={session.session_id}, "
                 f"active_chunk_index_before={session_active_chunk_index}, "
-                f"active_chunk_index_after={session.active_chunk_index}, "
+                f"session_update_accepted={session_updated}, "
                 f"context_mode={context_result.prompt_mode}"
             )
 

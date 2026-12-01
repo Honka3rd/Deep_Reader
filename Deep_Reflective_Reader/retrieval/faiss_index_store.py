@@ -60,12 +60,14 @@ Args:
             target_max_context_tokens=target_max_context_tokens,
             input_budget_utilization_ratio=input_budget_utilization_ratio,
             context_budget_utilization_ratio=context_budget_utilization_ratio,
+            declared_output_tokens=getattr(self.llm_provider, "get_default_output_budget", lambda: None)(),
         )
         print(
             "TokenBudget#store:",
             f"model_capability=model={self.token_budgets.capability_model_name},"
             f"endpoint={self.token_budgets.capability_endpoint_kind},"
             f"max_input={self.token_budgets.capability_max_input_tokens},"
+            f"context_window={self.token_budgets.capability_context_window_tokens},"
             f"max_output={self.token_budgets.capability_max_output_tokens}",
             f"utilization_ratios=input={self.token_budgets.input_budget_utilization_ratio},"
             f"context={self.token_budgets.context_budget_utilization_ratio}",
@@ -85,6 +87,7 @@ Args:
 Args:
     bundle: Active FaissIndexBundle used for lookup and metadata access.
     config: FaissStorageConfig describing filesystem artifact paths."""
+        config.base_dir.mkdir(parents=True, exist_ok=True)
         faiss.write_index(bundle.faiss_index, config.get_raw_index_path())
 
         payload: dict = {
@@ -122,15 +125,87 @@ Args:
 
 Returns:
     Reconstructed ``FaissIndexBundle`` loaded from persisted files."""
+        from retrieval.index_publication import readable
+        with readable(config) as active:
+            return self._load_files(active)
+
+    def load_validated(self, config, text, fingerprint):
+        """Read all three committed artifacts under one lock; never rebuild."""
+        from retrieval.index_publication import readable
+        with readable(config) as active:
+            if (not active.exists() or not self.has_position_metadata(active)
+                    or not fingerprint.matches(text, active.get_raw_meta_path())):
+                raise ValueError("index_not_ready:explicit_prepare_required")
+            bundle = self._load_files(active)
+            for record in bundle.id_to_record.values():
+                start, end = record.char_start(), record.char_end()
+                if (type(start) is not int or type(end) is not int
+                        or not 0 <= start < end <= len(text)
+                        or type(record.chunk_index()) is not int
+                        or record.chunk_index() < 0
+                        or not record.text()
+                        or text[start:end].strip() != record.text()):
+                    raise ValueError("index_not_ready:explicit_prepare_required")
+            return bundle
+
+    def publish(self, bundle, config, *, text, fingerprint, verify_source):
+        from retrieval.index_publication import publish
+        publish(self, bundle, config, text=text, fingerprint=fingerprint,
+                verify_source=verify_source)
+
+    def recover(self, config):
+        from retrieval.index_publication import recover
+        recover(config)
+
+    @staticmethod
+    def _unique_json_object(pairs):
+        """Do not let JSON decoding silently collapse duplicate record keys."""
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("index_not_ready:explicit_prepare_required:index_records_mismatch")
+            result[key] = value
+        return result
+
+    @staticmethod
+    def _validate_record_ids(index, records):
+        """Validate physical-to-record identity before constructing the ID map.
+
+        The builder persists IndexIDMap IDs, not implicit row ordinals. These
+        may be non-contiguous, but each physical ID must own exactly one row.
+        """
+        error = "index_not_ready:explicit_prepare_required:index_records_mismatch"
+        if not isinstance(index, faiss.IndexIDMap) or not isinstance(records, dict):
+            raise ValueError(error)
+        physical_ids = faiss.vector_to_array(index.id_map).tolist()
+        if len(physical_ids) != index.ntotal or len(set(physical_ids)) != len(physical_ids):
+            raise ValueError(error)
+        record_ids = set()
+        for key, record in records.items():
+            if not isinstance(record, dict) or type(record.get("node_id")) is not int:
+                raise ValueError(error)
+            node_id = record["node_id"]
+            # Canonical decimal keys prevent aliases such as '01' or '+1'
+            # from collapsing when converted to the runtime integer map.
+            if key != str(node_id) or node_id in record_ids:
+                raise ValueError(error)
+            record_ids.add(node_id)
+        if set(physical_ids) != record_ids:
+            raise ValueError(error)
+
+    def _load_files(self, config):
         loaded_index = faiss.read_index(config.get_raw_index_path())
 
         with open(config.get_raw_records_path(), "r", encoding="utf-8") as f:
-            payload: dict = json.load(f)
+            payload: dict = json.load(f, object_pairs_hook=self._unique_json_object)
 
+        self._validate_record_ids(loaded_index, payload["records"])
         id_to_record: Dict[int, NodeRecord] = {
             int(node_id): NodeRecord.from_persisted_dict(record_dict)
             for node_id, record_dict in payload["records"].items()
         }
+        if loaded_index.ntotal != len(id_to_record) or loaded_index.d != payload["dimension"]:
+            raise ValueError("index_records_mismatch")
         return FaissIndexBundle(
             faiss_index=loaded_index,
             embedder=self.embedder,
@@ -181,10 +256,6 @@ Returns:
             if not isinstance(records, dict) or not records:
                 return False
 
-            first_record = next(iter(records.values()))
-            if not isinstance(first_record, dict):
-                return False
-
             required_fields = {
                 "chunk_index",
                 "char_start",
@@ -192,7 +263,8 @@ Returns:
                 "prev_node_id",
                 "next_node_id",
             }
-            return required_fields.issubset(first_record.keys())
+            return all(isinstance(record, dict) and required_fields.issubset(record)
+                       for record in records.values())
         except Exception as e:
             print(f"FaissIndexStore#has_position_metadata failed: {e}")
             return False

@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 from typing import List
 
 from evaluated_answer.answer_mode import AnswerMode
@@ -6,6 +7,13 @@ from profile.document_profile import DocumentProfile
 from prompts.prompt_assembler import PromptAssembler
 from question.qa_enums import PromptMode
 from question.standardized.standardized_question import StandardizedQuestion
+
+
+class ContextCapacityError(RuntimeError):
+    """The selected QA prompt has no remaining source-context allowance."""
+
+    def __init__(self):
+        super().__init__("context_capacity_exceeded")
 
 
 class TokenBudgetManager:
@@ -16,6 +24,23 @@ class TokenBudgetManager:
     def __init__(self, prompt_assembler: PromptAssembler):
         """Initialize manager with prompt assembler dependency."""
         self.prompt_assembler = prompt_assembler
+
+    @classmethod
+    def require_prompt_capacity(
+        cls, prompt: str, *, max_prompt_tokens: int, reserved_output_tokens: int,
+        token_counter: Callable[[str], int | None] | None = None,
+    ) -> None:
+        """Admit the assembled prompt; a local counter never dispatches a model."""
+        counted = token_counter(prompt) if token_counter is not None else None
+        if counted is None:
+            # A provider declaring local counting may lack its asset. Keep that
+            # path conservative instead of silently trusting the assembly estimate.
+            counted = (len(prompt.encode("utf-8")) if token_counter is not None
+                       else cls.estimate_tokens(prompt))
+        if (type(counted) is not int or counted < 0
+                or (prompt and counted == 0)
+                or counted + reserved_output_tokens > max_prompt_tokens):
+            raise ContextCapacityError()
 
     @staticmethod
     def estimate_tokens(text: str) -> int:
@@ -72,7 +97,25 @@ class TokenBudgetManager:
         max_context_tokens: int | None = None,
     ) -> tuple[str, int, bool]:
         """Join ordered texts while respecting context token budget."""
-        budget = max_context_tokens or default_max_context_tokens
+        kept, used_tokens, truncated = self.select_texts_with_budget(
+            texts, default_max_context_tokens, max_context_tokens
+        )
+        return "\n".join(kept), used_tokens, truncated
+
+    def select_texts_with_budget(
+        self,
+        texts: List[str],
+        default_max_context_tokens: int,
+        max_context_tokens: int | None = None,
+    ) -> tuple[List[str], int, bool]:
+        """Retain ordered entries (including a clipped first entry) before rendering.
+
+        Entry boundaries are preserved even when an entry contains newlines, so
+        consumers can project provenance from the actual selection.
+        """
+        budget = default_max_context_tokens if max_context_tokens is None else max_context_tokens
+        if budget <= 0:
+            return [], 0, any(texts)
         kept: List[str] = []
         used_tokens = 0
         truncated = False
@@ -91,7 +134,7 @@ class TokenBudgetManager:
             kept.append(text)
             used_tokens += text_tokens
 
-        return "\n".join(kept), used_tokens, truncated
+        return kept, used_tokens, truncated
 
     def estimate_non_context_prompt_tokens(
         self,
@@ -147,4 +190,3 @@ class TokenBudgetManager:
             - effective_output_reserve
         )
         return max(0, min(effective_context_limit, available_by_total))
-

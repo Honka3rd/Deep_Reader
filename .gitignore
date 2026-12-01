@@ -18,8 +18,13 @@ venv/
 
 # Secrets
 .env
+.env.local
+.env.*.local
+.pytest_cache/
+.private-test-books/
 
 # Data / Index / Cache
+Deep_Reflective_Reader/llm/tokenizer_assets/
 data/
 storage/
 *.faiss

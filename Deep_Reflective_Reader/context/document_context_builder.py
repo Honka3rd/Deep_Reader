@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from retrieval.node_record import NodeRecord
+
 from typing import TYPE_CHECKING, List, Set
 
 from context.token_budget_manager import TokenBudgetManager
-from retrieval.node_record import NodeRecord
 from retrieval.search_metadata import SearchMetadata
 
 if TYPE_CHECKING:
@@ -172,7 +175,7 @@ class DocumentContextBuilder:
         max_context_tokens: int | None = None,
     ) -> tuple[List[str], int, bool, int]:
         """Build local window by dynamic expansion under token budget."""
-        budget = max_context_tokens or bundle.max_context_tokens
+        budget = bundle.max_context_tokens if max_context_tokens is None else max_context_tokens
         center_faiss_id = center.faiss_id if isinstance(center, SearchMetadata) else int(center)
         center_record = self._record_from_faiss_id(bundle, center_faiss_id)
         if center_record is None:

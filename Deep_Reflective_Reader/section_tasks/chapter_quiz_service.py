@@ -1,12 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from llm.llm_provider import LLMProvider
+    from section_tasks.task_unit_resolver import TaskUnitResolver
+
 import json
 
 from document_structure.structured_document import StructuredDocument, StructuredSection
 from language.language_code import LanguageCode, LanguageCodeResolver
-from llm.llm_provider import LLMProvider
 from profile.document_profile import DocumentProfile
 from section_tasks.quiz_question import QuizQuestion
 from section_tasks.task_unit import TaskUnit
-from section_tasks.task_unit_resolver import TaskUnitResolver
 from section_tasks.section_task_context_builder import (
     SectionTaskContextBuilder,
 )
@@ -173,21 +179,7 @@ class ChapterQuizService:
         if not isinstance(payload, list):
             raise ValueError("quiz_parse_failed: output must be a JSON array")
 
-        if len(payload) < 4:
-            raise ValueError(
-                f"quiz_validation_failed: expected at least 4 questions, got {len(payload)}"
-            )
-
-        quiz_questions: list[QuizQuestion] = []
-        for index, item in enumerate(payload):
-            if not isinstance(item, dict):
-                raise ValueError(
-                    "quiz_validation_failed: "
-                    f"item at index {index} is not an object"
-                )
-            quiz_questions.append(QuizQuestion.from_dict(item))
-
-        return quiz_questions
+        return QuizQuestion.from_items(payload, minimum=4)
 
     @staticmethod
     def _extract_json_array_text(raw_response: str) -> str:

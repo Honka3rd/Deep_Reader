@@ -1,0 +1,63 @@
+services:
+  api:
+    image: ${DEEP_READER_API_IMAGE:-deep_reader-api:latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HTTP_PROXY: ${DEEP_READER_CONTAINER_PROXY:-}
+      HTTPS_PROXY: ${DEEP_READER_CONTAINER_PROXY:-}
+      NO_PROXY: localhost,127.0.0.1,::1,postgres,api,host.docker.internal
+      DEEP_READER_STRUCTURED_STORAGE_BACKEND: ${DEEP_READER_STRUCTURED_STORAGE_BACKEND:-postgres}
+      DEEP_READER_POSTGRES_DSN: postgresql://${POSTGRES_USER:-deep_reader}:${POSTGRES_PASSWORD:-deep_reader_dev}@postgres:5432/${POSTGRES_DB:-deep_reader}
+      DEEP_READER_PDF_OCR_ENABLED: ${DEEP_READER_PDF_OCR_ENABLED:-1}
+      DEEP_READER_PDF_OCR_LANGUAGE: ${DEEP_READER_PDF_OCR_LANGUAGE:-registry}
+      DEEP_READER_PDF_RENDERER_CMD: ${DEEP_READER_PDF_RENDERER_CMD:-pdftoppm}
+      DEEP_READER_PDF_RENDER_DPI: ${DEEP_READER_PDF_RENDER_DPI:-200}
+    ports:
+      - "${DEEP_READER_API_PORT:-8000}:8000"
+    volumes:
+      - ${DEEP_READER_DATA_DIR:-./Deep_Reflective_Reader/data}:/app/Deep_Reflective_Reader/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).read()\"",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-deep_reader}
+      POSTGRES_USER: ${POSTGRES_USER:-deep_reader}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-deep_reader_dev}
+    ports:
+      - "${DEEP_READER_POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - deep_reader_postgres_data:/var/lib/postgresql/data
+      - ./Deep_Reflective_Reader/db/migrations/001_phase_1_core_hierarchy.sql:/docker-entrypoint-initdb.d/001_phase_1_core_hierarchy.sql:ro
+      - ./Deep_Reflective_Reader/db/migrations/002_ocr_runs.sql:/docker-entrypoint-initdb.d/002_ocr_runs.sql:ro
+      - ./Deep_Reflective_Reader/db/migrations/003_interaction_version_guards.sql:/docker-entrypoint-initdb.d/003_interaction_version_guards.sql:ro
+      - ./Deep_Reflective_Reader/db/migrations/004_reading_preferences.sql:/docker-entrypoint-initdb.d/004_reading_preferences.sql:ro
+      - ./Deep_Reflective_Reader/db/migrations/005_learning_persistence.sql:/docker-entrypoint-initdb.d/005_learning_persistence.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  deep_reader_postgres_data:

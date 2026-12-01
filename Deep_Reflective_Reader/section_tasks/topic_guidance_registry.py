@@ -1,9 +1,14 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from dataclasses import dataclass
 
 import numpy as np
 
-from embeddings.embedder import Embedder
-from embeddings.embedding_similarity_service import EmbeddingSimilarityService
+if TYPE_CHECKING:
+    from embeddings.embedder import Embedder
+    from embeddings.embedding_similarity_service import EmbeddingSimilarityService
 
 
 @dataclass(frozen=True)

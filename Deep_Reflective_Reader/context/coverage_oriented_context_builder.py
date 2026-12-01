@@ -1,6 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from retrieval.faiss_index_bundle import FaissIndexBundle
+
 from dataclasses import dataclass
 
-from retrieval.faiss_index_bundle import FaissIndexBundle
 from retrieval.search_metadata import SearchMetadata
 
 

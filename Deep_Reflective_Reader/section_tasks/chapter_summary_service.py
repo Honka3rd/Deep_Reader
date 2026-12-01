@@ -1,9 +1,11 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from document_structure.structured_document import StructuredDocument, StructuredSection
 from language.language_code import LanguageCode, LanguageCodeResolver
-from llm.llm_provider import LLMProvider
 from profile.document_profile import DocumentProfile
 from section_tasks.task_unit import TaskUnit
-from section_tasks.task_unit_resolver import TaskUnitResolver
 from section_tasks.section_task_context_builder import (
     SectionTaskContextBuilder,
 )
@@ -12,6 +14,11 @@ from section_tasks.section_task_prompt_builder_factory import (
     SectionTaskType,
 )
 from section_tasks.section_task_result import SectionTaskResult
+
+
+if TYPE_CHECKING:
+    from llm.llm_provider import LLMProvider
+    from section_tasks.task_unit_resolver import TaskUnitResolver
 
 
 class ChapterSummaryService:
@@ -79,9 +86,10 @@ class ChapterSummaryService:
             language_code=language_code,
         )
         try:
-            return SectionTaskResult.ok(
-                self.llm_provider.complete_text(prompt).strip()
-            )
+            content = self.llm_provider.complete_text(prompt)
+            if not isinstance(content, str) or not content.strip():
+                return SectionTaskResult.fail("summary_validation_failed: expected non-empty string")
+            return SectionTaskResult.ok(content.strip())
         except Exception as error:
             return SectionTaskResult.from_llm_error(error)
 

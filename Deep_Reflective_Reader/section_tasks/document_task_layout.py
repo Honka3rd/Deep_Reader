@@ -112,6 +112,35 @@ class ArtifactAvailabilityDTO:
 
 
 @dataclass(frozen=True)
+class AnchorEvidenceDTO:
+    """Lightweight parsed anchor evidence for TOC edit prefill."""
+
+    anchor_type: str | None
+    status: str
+    reason: str | None = None
+    char_start: int | None = None
+    char_end: int | None = None
+    page_start_index: int | None = None
+    page_end_index: int | None = None
+    page_start_label: str | None = None
+    page_end_label: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize anchor evidence without raw text or diagnostic-heavy payloads."""
+        return {
+            "anchor_type": self.anchor_type,
+            "status": self.status,
+            "reason": self.reason,
+            "char_start": self.char_start,
+            "char_end": self.char_end,
+            "page_start_index": self.page_start_index,
+            "page_end_index": self.page_end_index,
+            "page_start_label": self.page_start_label,
+            "page_end_label": self.page_end_label,
+        }
+
+
+@dataclass(frozen=True)
 class DocumentTaskLayoutSectionDTO:
     """Section-first layout node with embedded task-unit metadata."""
 
@@ -125,10 +154,12 @@ class DocumentTaskLayoutSectionDTO:
     task_mode: SectionTaskMode
     task_units: list[TaskUnitDTO]
     artifacts: ArtifactAvailabilityDTO | None = None
+    anchor_evidence: AnchorEvidenceDTO | None = None
+    title_origin: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize section layout node into JSON-friendly dictionary."""
-        return {
+        payload = {
             "section_id": self.section_id,
             "title": self.title,
             "container_title": self.container_title,
@@ -136,6 +167,7 @@ class DocumentTaskLayoutSectionDTO:
             "parent_chapter_id": self.parent_chapter_id,
             "section_kind": self.section_kind,
             "is_implicit_section": self.is_implicit_section,
+            "title_origin": self.title_origin,
             "task_mode": self.task_mode.value,
             "task_units": [task_unit.to_dict() for task_unit in self.task_units],
             "artifacts": (
@@ -144,6 +176,9 @@ class DocumentTaskLayoutSectionDTO:
                 else self.artifacts.to_dict()
             ),
         }
+        if self.anchor_evidence is not None:
+            payload["anchor_evidence"] = self.anchor_evidence.to_dict()
+        return payload
 
 
 @dataclass(frozen=True)
@@ -156,11 +191,12 @@ class DocumentTaskLayoutChapterDTO:
     chapter_role: str | None
     sections: list[DocumentTaskLayoutSectionDTO]
     artifacts: ArtifactAvailabilityDTO | None = None
+    anchor_evidence: AnchorEvidenceDTO | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize chapter layout node into JSON-friendly dictionary."""
-        return {
+        payload = {
             "chapter_id": self.chapter_id,
             "title": self.title,
             "level": self.level,
@@ -173,6 +209,9 @@ class DocumentTaskLayoutChapterDTO:
             ),
             "metadata": dict(self.metadata),
         }
+        if self.anchor_evidence is not None:
+            payload["anchor_evidence"] = self.anchor_evidence.to_dict()
+        return payload
 
 
 @dataclass(frozen=True)
@@ -230,6 +269,37 @@ class ProfileStructureDiagnosticsDTO:
 
 
 @dataclass(frozen=True)
+class ParseProvenanceDTO:
+    """Lightweight parser provenance for task-layout observability."""
+
+    requested_parser_mode: str | None = None
+    effective_parser_mode: str | None = None
+    fallback_used: bool = False
+    fallback_reason: str | None = None
+    source: str | None = None
+    toc_hint: str | None = None
+    toc_observation: str | None = None
+    enhancement_intent: str | None = None
+    implicit_single_body: bool | None = None
+    declaration_unconfirmed: bool | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize parser provenance into JSON-friendly dictionary."""
+        return {
+            "requested_parser_mode": self.requested_parser_mode,
+            "effective_parser_mode": self.effective_parser_mode,
+            "fallback_used": self.fallback_used,
+            "fallback_reason": self.fallback_reason,
+            "source": self.source,
+            "toc_hint": self.toc_hint,
+            "toc_observation": self.toc_observation,
+            "enhancement_intent": self.enhancement_intent,
+            "implicit_single_body": self.implicit_single_body,
+            "declaration_unconfirmed": self.declaration_unconfirmed,
+        }
+
+
+@dataclass(frozen=True)
 class DocumentTaskLayout:
     """Frontend-consumable layout with hierarchy-first chapters tree.
 
@@ -247,6 +317,7 @@ class DocumentTaskLayout:
     chapter_artifacts: dict[str, ArtifactAvailabilityDTO] = field(default_factory=dict)
     enhanced_parse_recommendation: EnhancedParseRecommendationDTO | None = None
     profile_diagnostics: ProfileStructureDiagnosticsDTO | None = None
+    parse_provenance: ParseProvenanceDTO | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize layout into JSON-friendly dictionary."""
@@ -270,5 +341,10 @@ class DocumentTaskLayout:
                 None
                 if self.profile_diagnostics is None
                 else self.profile_diagnostics.to_dict()
+            ),
+            "parse_provenance": (
+                None
+                if self.parse_provenance is None
+                else self.parse_provenance.to_dict()
             ),
         }

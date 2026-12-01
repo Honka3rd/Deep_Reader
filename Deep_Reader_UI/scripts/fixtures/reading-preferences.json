@@ -1,0 +1,147 @@
+{
+  "workspace": {
+    "revision": 3,
+    "native_language": "zh"
+  },
+  "override_ja": {
+    "doc_name": "book.txt",
+    "revision": 7,
+    "workspace": {
+      "revision": 3,
+      "native_language": "zh"
+    },
+    "active_mode": "language_learning",
+    "effective_mode": "language_learning",
+    "source_language_override": "ja",
+    "source_language": "ja",
+    "source_origin": "override",
+    "active_reasons": [],
+    "modes": [
+      {
+        "mode_id": "normal",
+        "label": "Normal reading",
+        "description": "Read with the usual tools.",
+        "settings_version": "1",
+        "eligible": true,
+        "reasons": []
+      },
+      {
+        "mode_id": "language_learning",
+        "label": "Language learning",
+        "description": "Learn the original language.",
+        "settings_version": "1",
+        "eligible": true,
+        "reasons": []
+      }
+    ],
+    "saved_settings": [
+      {
+        "mode_id": "language_learning",
+        "version": "1",
+        "supported": true,
+        "selection": {
+          "mode_id": "language_learning",
+          "version": "1",
+          "language_code": "ja",
+          "scheme_id": "jlpt_reading",
+          "scheme_version": "1",
+          "level_id": "N3"
+        }
+      }
+    ]
+  },
+  "profile_en": {
+    "doc_name": "book.txt",
+    "revision": 8,
+    "workspace": {
+      "revision": 3,
+      "native_language": "zh"
+    },
+    "active_mode": "language_learning",
+    "effective_mode": "language_learning",
+    "source_language_override": null,
+    "source_language": "en",
+    "source_origin": "profile",
+    "active_reasons": [],
+    "modes": [
+      {
+        "mode_id": "normal",
+        "label": "Normal reading",
+        "description": "Read with the usual tools.",
+        "settings_version": "1",
+        "eligible": true,
+        "reasons": []
+      },
+      {
+        "mode_id": "language_learning",
+        "label": "Language learning",
+        "description": "Learn the original language.",
+        "settings_version": "1",
+        "eligible": true,
+        "reasons": []
+      }
+    ],
+    "saved_settings": [
+      {
+        "mode_id": "language_learning",
+        "version": "1",
+        "supported": true,
+        "selection": {
+          "mode_id": "language_learning",
+          "version": "1",
+          "language_code": "en",
+          "scheme_id": "cefr_reading",
+          "scheme_version": "1",
+          "level_id": "B1"
+        }
+      }
+    ]
+  },
+  "normal_en": {
+    "doc_name": "book.txt",
+    "revision": 9,
+    "workspace": {
+      "revision": 3,
+      "native_language": "zh"
+    },
+    "active_mode": "normal",
+    "effective_mode": "normal",
+    "source_language_override": null,
+    "source_language": "en",
+    "source_origin": "profile",
+    "active_reasons": [],
+    "modes": [
+      {
+        "mode_id": "normal",
+        "label": "Normal reading",
+        "description": "Read with the usual tools.",
+        "settings_version": "1",
+        "eligible": true,
+        "reasons": []
+      },
+      {
+        "mode_id": "language_learning",
+        "label": "Language learning",
+        "description": "Learn the original language.",
+        "settings_version": "1",
+        "eligible": true,
+        "reasons": []
+      }
+    ],
+    "saved_settings": [
+      {
+        "mode_id": "language_learning",
+        "version": "1",
+        "supported": true,
+        "selection": {
+          "mode_id": "language_learning",
+          "version": "1",
+          "language_code": "en",
+          "scheme_id": "cefr_reading",
+          "scheme_version": "1",
+          "level_id": "B1"
+        }
+      }
+    ]
+  }
+}

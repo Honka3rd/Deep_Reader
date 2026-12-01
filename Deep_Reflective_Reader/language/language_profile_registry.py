@@ -38,6 +38,10 @@ class LanguageProfileRegistry:
                 "that paragraph",
                 "this sentence",
                 "that sentence",
+                "this whole paragraph", "this entire paragraph",
+                "that whole paragraph", "that entire paragraph",
+                "this whole sentence", "this entire sentence",
+                "that whole sentence", "that entire sentence",
                 "the passage",
                 "this section",
                 "here",
@@ -189,6 +193,90 @@ class LanguageProfileRegistry:
             detector_labels=("thai",),
         ),
     }
+    # Explicit document extent is distinct from generic operations (list/summary).
+    _DOCUMENT_EXTENT_SIGNALS: dict[LanguageCode, tuple[str, ...]] = {
+        LanguageCode.EN: ('whole book', 'entire book', 'whole document', 'entire document',
+            'across the document', 'across documents', 'across the books', 'across chapters',
+            'throughout the book', 'throughout the document', 'whole novel', 'entire novel',
+            'all chapters', 'all sections', 'every chapter', 'every section', 'each chapter', 'each section'),
+        LanguageCode.ZH: ('全書', '全书', '整本書', '整本书', '全文', '整篇', '跨章節', '跨章节', '跨文件', '所有章節', '所有章节', '每一章', '每個章節', '每个章节'),
+        LanguageCode.JA: ('全書', '本全体', '文書全体', '複数の文書', '全章', 'すべての章', '各章'),
+        LanguageCode.KO: ('책 전체', '전체 책', '문서 전체', '전체 문서', '여러 문서', '모든 장', '각 장'),
+        LanguageCode.ES: ('todo el libro', 'libro entero', 'todo el documento', 'varios documentos'),
+        LanguageCode.PT: ('todo o livro', 'livro inteiro', 'todo o documento', 'vários documentos'),
+        LanguageCode.FR: ('tout le livre', 'livre entier', 'tout le document', 'ensemble du livre', 'plusieurs documents', 'tous les chapitres', 'toutes les sections', 'chaque chapitre'),
+        LanguageCode.DE: ('gesamten buch', 'ganze buch', 'ganzen buch', 'gesamte dokument', 'mehrere dokumente'),
+        LanguageCode.IT: ('tutto il libro', 'intero libro', 'intero documento', 'più documenti'),
+        LanguageCode.RU: ('всей книги', 'всю книгу', 'всего документа', 'нескольких документов'),
+        LanguageCode.AR: ('الكتاب كله', 'الكتاب بأكمله', 'المستند بأكمله', 'عدة مستندات'),
+        LanguageCode.HI: ('पूरी किताब', 'पूरे दस्तावेज़', 'कई दस्तावेज़'),
+        LanguageCode.TR: ('kitabın tamamı', 'kitabın tamamını', 'tüm kitap', 'belgenin tamamı', 'birden fazla belge'),
+        LanguageCode.NL: ('hele boek', 'gehele boek', 'hele document', 'meerdere documenten'),
+        LanguageCode.PL: ('całej książki', 'całą książkę', 'całego dokumentu', 'wielu dokumentów'),
+        LanguageCode.UK: ('всієї книги', 'всю книгу', 'всього документа', 'кількох документів'),
+        LanguageCode.ID: ('seluruh buku', 'seluruh dokumen', 'beberapa dokumen'),
+        LanguageCode.VI: ('toàn bộ cuốn sách', 'toàn bộ tài liệu', 'nhiều tài liệu'),
+        LanguageCode.TH: ('หนังสือทั้งเล่ม', 'เอกสารทั้งหมด', 'หลายเอกสาร'),
+    }
+
+    # Bounded, adjacent exclusion phrases, not a general negation grammar.
+    _EXTENT_EXCLUSIONS: dict[LanguageCode, tuple[tuple[str, ...], tuple[str, ...]]] = {
+        LanguageCode.EN: (("not", "not the", "not a", "not an", "rather than", "rather than the",
+            "instead of", "instead of the", "excluding", "excluding the", "except", "except the"), ()),
+        LanguageCode.ZH: (("不是", "而不是", "並非", "并非", "而非", "不包括"), ()),
+        LanguageCode.FR: (("pas", "pas de", "pas le", "pas les", "plutôt que", "plutôt que le"), ()),
+        LanguageCode.JA: ((), ("ではなく", "ではない")),
+        LanguageCode.KO: ((), ("말고", "아니라", "이 아니라", "가 아니라")),
+    }
+
+    # Explicit command forms only; quote-role interpretation belongs to question.
+    _QUOTED_EXTENT_COMMANDS = {
+        LanguageCode.EN: (
+            ("summarize", "summarize the", "summarise", "summarise the",
+             "please summarize", "please summarize the", "please summarise", "please summarise the"),
+            ("compare", "please compare"),
+            ("with", "with the", "to", "to the", "against", "against the"),
+        ),
+    }
+
+    _QUOTED_TERM_ROLES = {
+        LanguageCode.EN: (
+            ("phrase", "the phrase", "phrases", "the phrases", "term", "the term",
+             "terms", "the terms", "word", "the word", "words", "the words",
+             "expression", "the expression", "expressions", "the expressions",
+             "meaning of", "the meaning of", "meanings of", "the meanings of"),
+            ("phrase", "phrases", "term", "terms", "word", "words", "expression",
+             "expressions", "meaning", "meanings"),
+        ),
+    }
+
+    @classmethod
+    def get_quoted_term_roles(cls, language: LanguageCode) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        if language == LanguageCode.UNKNOWN:
+            return tuple(tuple(dict.fromkeys(cue for groups in cls._QUOTED_TERM_ROLES.values()
+                                            for cue in groups[index])) for index in (0, 1))
+        return cls._QUOTED_TERM_ROLES.get(language, ((), ()))
+
+    @classmethod
+    def get_quoted_extent_commands(cls, language: LanguageCode) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+        if language == LanguageCode.UNKNOWN:
+            return tuple(tuple(dict.fromkeys(cue for groups in cls._QUOTED_EXTENT_COMMANDS.values()
+                                            for cue in groups[index])) for index in (0, 1, 2))
+        return cls._QUOTED_EXTENT_COMMANDS.get(language, ((), (), ()))
+
+    @classmethod
+    def get_extent_exclusions(cls, language: LanguageCode) -> tuple[tuple[str, ...], tuple[str, ...]]:
+        if language == LanguageCode.UNKNOWN:
+            return tuple(tuple(dict.fromkeys(cue for pair in cls._EXTENT_EXCLUSIONS.values()
+                                            for cue in pair[index])) for index in (0, 1))
+        return cls._EXTENT_EXCLUSIONS.get(language, ((), ()))
+
+    @classmethod
+    def get_document_extent_signals(cls, language: LanguageCode) -> tuple[str, ...]:
+        if language == LanguageCode.UNKNOWN:
+            return tuple(dict.fromkeys(cue for cues in cls._DOCUMENT_EXTENT_SIGNALS.values() for cue in cues))
+        return cls._DOCUMENT_EXTENT_SIGNALS.get(language, ())
+
     _SESSION_LOCAL_ANCHOR_SIGNALS: dict[LanguageCode, tuple[str, ...]] = {
         LanguageCode.EN: ("here", "in this part"),
         LanguageCode.ZH: ("這裡", "这里", "此處", "此处"),
@@ -349,17 +437,19 @@ class LanguageProfileRegistry:
         return tuple(profile.code.value for profile in cls._PROFILES.values())
 
     @classmethod
-    def normalize_detector_output(cls, raw: str | None) -> LanguageCode:
+    def normalize_detector_output(cls, raw: object) -> LanguageCode:
         """Normalize detector output text to canonical language code enum."""
-        if raw is None:
+        if not isinstance(raw, str):
             return LanguageCode.UNKNOWN
 
         compact = raw.strip().lower()
         if not compact:
             return LanguageCode.UNKNOWN
 
-        compact = compact.replace(".", "")
-        compact = compact.split()[0]
+        tokens = compact.replace(".", "").split()
+        if not tokens:
+            return LanguageCode.UNKNOWN
+        compact = tokens[0]
         resolved = LanguageCodeResolver.resolve(compact)
         if resolved != LanguageCode.UNKNOWN:
             return resolved

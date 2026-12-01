@@ -1,29 +1,126 @@
+from preparation_routes import (
+    router as preparation_router, track_preparation, _PREPARATION_ERROR_RESPONSES,
+    _pdf_extraction_failure_response, _pdf_extraction_metadata,
+)
+from qa_routes import router as qa_router
+from thinking_routes import router as thinking_router
+from insight_routes import router as insight_router
+from summary_routes import router as summary_router
+from quiz_routes import router as quiz_router
+from summary_route_support import (
+    _resolve_section_task_failure_status, _reading_interaction_http_status,
+    _map_artifact_context_metadata, _map_reading_interaction_envelope,
+)
+from note_routes import router as note_router
+from reading_interaction_route_support import (
+    _reading_target_kwargs, _reading_interaction_exception_status, _raise_reading_interaction_http_exception,
+)
 from uuid import uuid4
+from functools import wraps
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
 import re
+import logging
+import shutil
+import time
+import os
+import tempfile
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
+from smart_cleanup_routes import router as smart_cleanup_router
+from translation_routes import router as translation_router
+from learning_routes import router as learning_router, learning_lifespan
 from pydantic import ValidationError
+from api_document_name import DocumentName
+from shared.document_name import document_name
+from doc_loaders.pdf_extraction_contract import PdfExtractionError, PdfExtractionFailureReason
 
 from app.qa_coordinator import QACoordinator
+from app.enhancement_preflight import EnhancementConflict, enhancement_preflight_service
+from api_schemas import EnhancementPreflightRequest, EnhancementPreflightResponse
+from api_schemas import EnhancementOperationRequest, EnhancementOperationResponse, EnhancementActivityResponse
+from app.task_layout_readiness import TaskLayoutNotReadyError
+from app.preparation_operations import PreparationBusyError, PreparationOperations
+from app.section_task_coordinator import (
+    ManualStructureAnchorDTO,
+    ManualStructureEntryDTO,
+    ManualStructurePlanDTO,
+)
+from logging_config import configure_logging, log_stage, request_id_context
+from document_structure.document_artifact_repository import DocumentListItem
+from document_structure.manual_structure_projection import (
+    ManualStructureAnchor,
+    ManualStructureEntry,
+    ManualStructureProjectionResult,
+    project_manual_structure_plan,
+)
 from api_schemas import (
     ARTIFACT_TARGET_METADATA_GLOSSARY_KEYS,
+    AnalysisArtifactPayloadResponse,
+    AnalysisInteractionGenerateRequest,
+    AnalysisInteractionReadRequest,
+    AnalysisInteractionRefreshRequest,
+    AnalysisInteractionResponse,
+    AnchorEvidenceResponse,
+    ArtifactAwareInteractionMetadataResponse,
     ArtifactTargetRefResponse,
     ArtifactAvailabilityResponse,
+    BatchTaskUnitContentRequest,
+    BatchTaskUnitContentResponse,
+    CriticalThinkingAnswerSubmitRequest,
+    CriticalThinkingEvaluationRetryRequest,
+    CriticalThinkingQuestionGenerateRequest,
+    CriticalThinkingSessionPayloadResponse,
+    CriticalThinkingSessionReadRequest,
+    CriticalThinkingSessionResponse,
     DocumentTaskLayoutChapterResponse,
     ChapterQuizRequest,
     ChapterQuizResponse,
     PrepareDocumentRequest,
     PrepareDocumentResponse,
+    PrepareTaskLayoutRequest,
+    PrepareTaskLayoutResponse,
+    PdfExtractionFailureResponse,
+    PdfExtractionMetadataResponse,
+    PreparationValidationFailureResponse,
     AskDocumentRequest,
     AskDocumentResponse,
+    DocumentListItemResponse,
+    DocumentListResponse,
+    DocumentLifecycleActionRequest,
+    DocumentRenameContextResponse,
+    DocumentLifecycleActionResponse,
+    DocumentManagementItemResponse,
+    DocumentManagementListResponse,
+    DocumentUploadResponse,
     DocumentTaskLayoutResponse,
     EnhancedParseRecommendationResponse,
     GetDocumentTaskLayoutRequest,
     GetTaskUnitContentRequest,
+    ManualStructureValidationIssueResponse,
+    ManualStructureNormalizedEntryResponse,
+    ManualStructurePreviewChapterResponse,
+    ManualStructurePreviewProvenanceResponse,
+    ManualStructurePreviewSectionResponse,
+    ManualStructureValidationRequest,
+    ManualStructureValidationResponse,
+    ParseProvenanceResponse,
     ProfileStructureDiagnosticsResponse,
+    QuizArtifactItemResponse,
+    QuizArtifactPayloadResponse,
+    QuizInteractionGenerateRequest,
+    QuizInteractionReadRequest,
+    QuizInteractionRefreshRequest,
+    QuizInteractionResponse,
     QuizQuestionResponse,
     ReparseDocumentStructureRequest,
     ReparseDocumentStructureResponse,
+    ReadingInteractionResponseEnvelope,
+    ReadingInteractionTargetRequest,
+    ReadingInteractionTargetResponse,
     SectionTaskLayoutResponse,
     SectionQuizResponse,
     SectionTaskRequest,
@@ -36,93 +133,176 @@ from api_schemas import (
     StatusResponse,
 )
 
+configure_logging()
+logger = logging.getLogger(__name__)
+
 # 建立 FastAPI app
 app = FastAPI(
     title="Deep Reader API",
     version="0.1.0",
+    lifespan=learning_lifespan,
 )
+app.include_router(smart_cleanup_router)
+app.include_router(translation_router)
+app.include_router(learning_router)
+app.include_router(note_router)
+app.include_router(summary_router)
+app.include_router(quiz_router)
+app.include_router(insight_router)
+app.include_router(thinking_router)
+app.include_router(qa_router)
 
 # ⭐ QA coordinator 是自由問答主線 singleton
 qa_coordinator = QACoordinator()
+app.state.learning_container = qa_coordinator.container
 section_task_coordinator = qa_coordinator.container.section_task_coordinator()
+app.state.note_coordinator = section_task_coordinator
+app.state.summary_coordinator = section_task_coordinator
+app.state.quiz_coordinator = section_task_coordinator
+app.state.insight_coordinator = section_task_coordinator
+app.state.thinking_coordinator = section_task_coordinator
+app.state.qa_coordinator = qa_coordinator
+from reading_content_routes import router as reading_content_router, get_document_task_layout, _reading_content_error, _map_artifact_target_ref_response, _filter_artifact_target_metadata
+app.include_router(reading_content_router)
+app.state.reading_coordinator = section_task_coordinator
+app.state.smart_cleanup_service = qa_coordinator.container.smart_cleanup_service()
+app.state.translation_action = qa_coordinator.container.translation_action()
+document_artifact_repository = qa_coordinator.container.structured_document_artifact_repository()
+enhancement_preflight_service.reader = section_task_coordinator.read_enhancement_state
+enhancement_preflight_service.lease = section_task_coordinator.enhancement_lease
+enhancement_preflight_service.availability = section_task_coordinator.enhancement_unavailable_reason
+enhancement_preflight_service.capacity_reader = section_task_coordinator.inspect_enhancement_capacity
 
 
-def _filter_artifact_target_metadata(metadata: object) -> dict[str, object] | None:
-    """Filter artifact-target metadata to approved glossary keys only."""
-    if metadata is None:
-        return None
-    if not isinstance(metadata, dict):
-        raise ValueError("artifact target metadata must be a dictionary when provided")
-    return {
-        str(key): value
-        for key, value in metadata.items()
-        if str(key) in ARTIFACT_TARGET_METADATA_GLOSSARY_KEYS
-    }
+def _reading_content_service():
+    from document_structure.reading_content import ReadingContentService
+    return ReadingContentService(document_artifact_repository,
+        section_task_coordinator.document_preparation_pipeline.loader_factory)
+
+app.state.reading_content_factory = _reading_content_service
 
 
-def _map_artifact_target_ref_response(target_ref: object) -> ArtifactTargetRefResponse:
-    """Map shared artifact target reference into stable API response schema."""
-    target_level_raw = getattr(target_ref, "target_level", None)
-    target_level = (
-        target_level_raw.value
-        if hasattr(target_level_raw, "value")
-        else str(target_level_raw)
-    )
-    return ArtifactTargetRefResponse(
-        target_level=target_level,
-        document_id=getattr(target_ref, "document_id", None),
-        chapter_id=getattr(target_ref, "chapter_id", None),
-        section_id=getattr(target_ref, "section_id", None),
-        task_unit_id=getattr(target_ref, "task_unit_id", None),
-        content_block_id=getattr(target_ref, "content_block_id", None),
-        metadata=_filter_artifact_target_metadata(getattr(target_ref, "metadata", None)),
-    )
 
 
-def _resolve_section_task_failure_status(reason: str) -> int:
-    """Convert section-task failure reason into HTTP status code."""
-    normalized_reason = reason.strip() or "section task failed"
-    lowered = normalized_reason.lower()
-
-    status_match = re.search(r"status=(\d{3})", normalized_reason)
-    if status_match is not None:
-        status_code = int(status_match.group(1))
-        if 400 <= status_code <= 599:
-            return status_code
-
-    if "not found" in lowered:
-        return 404
-    return 400
+from api_schemas import ReadingContentMutationRequest, ReadingContentResponse, ReadingContentRefreshResponse
 
 
-def _resolve_reparse_failure_status(error: str) -> int:
-    """Convert reparse failure reason into HTTP status code."""
-    normalized_error = error.strip() or "reparse failed"
-    lowered = normalized_error.lower()
-
-    status_match = re.search(r"status=(\d{3})", normalized_error)
-    if status_match is not None:
-        status_code = int(status_match.group(1))
-        if 400 <= status_code <= 599:
-            return status_code
-
-    if (
-        "bad_request" in lowered
-        or "cannot be empty" in lowered
-        or "unsupported" in lowered
-        or "unknown parser_mode" in lowered
-    ):
-        return 400
-    return 500
 
 
-def _resolve_task_unit_content_failure_status(reason: str) -> int:
-    """Convert task-unit content lookup failures into HTTP status code."""
-    normalized_reason = reason.strip() or "task unit content lookup failed"
-    lowered = normalized_reason.lower()
-    if "not found" in lowered:
-        return 404
-    return 400
+
+
+
+
+def _should_suppress_success_request_log(path: str) -> bool:
+    """Return whether successful request lifecycle logging should be suppressed."""
+    return path == "/health"
+
+
+@app.middleware("http")
+async def request_logging_middleware(request, call_next):
+    """Log request lifecycle without recording request bodies or credentials."""
+    started_at = time.perf_counter()
+    request_id = uuid4().hex
+    token = request_id_context.set(request_id)
+    if not _should_suppress_success_request_log(request.url.path):
+        logger.info("request_started method=%s path=%s", request.method, request.url.path)
+    try:
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        if not _should_suppress_success_request_log(request.url.path):
+            logger.info(
+                "request_completed method=%s path=%s status=%s duration_ms=%.1f",
+                request.method, request.url.path, response.status_code,
+                (time.perf_counter() - started_at) * 1000,
+            )
+        return response
+    except Exception:
+        logger.exception("request_failed method=%s path=%s duration_ms=%.1f",
+                         request.method, request.url.path,
+                         (time.perf_counter() - started_at) * 1000)
+        raise
+    finally:
+        request_id_context.reset(token)
+
+_RAW_DOCUMENT_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt")
+_RAW_DOCUMENT_BASE_DIR = Path("data/raw")
+_DERIVED_DOCUMENT_BASE_DIR = Path("data/faiss")
+_DOCUMENT_UPLOAD_MAX_BYTES = 50 * 1024 * 1024
+_DOCUMENT_UPLOAD_REQUEST_MAX_BYTES = 51 * 1024 * 1024
+
+
+
+
+
+
+
+
+
+
+
+
+preparation_operations = PreparationOperations()
+
+
+def _preparation_ports():
+    from types import SimpleNamespace
+    return SimpleNamespace(pipeline=qa_coordinator.document_preparation_pipeline,
+        coordinator=section_task_coordinator, activity=preparation_operations)
+
+
+app.state.preparation_ports = _preparation_ports
+app.include_router(preparation_router)
+
+
+def _track_preparation(handler):
+    return track_preparation(handler, lambda _kwargs: preparation_operations)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+from api_schemas import (SummaryInteractionReadRequest, SummaryInteractionGenerateRequest,
+                         SummaryInteractionRefreshRequest, SummaryInteractionResponse)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 # ---------------------------
 # Health Check
@@ -139,496 +319,91 @@ Returns:
     )
 
 
-@app.post("/documents/prepare", response_model=PrepareDocumentResponse)
-def prepare_document(request: PrepareDocumentRequest, response: Response):
-    """Prepare document artifacts through REST for deterministic parser-mode testing."""
-    try:
-        assets = qa_coordinator.document_preparation_pipeline.prepare(
-            doc_name=request.doc_name,
-            force_rebuild=request.force_rebuild,
-            mode=request.mode,
-            structured_parser_mode=request.structured_parser_mode,
-        )
 
-        success = (
-            assets.structured_document_ready
-            and (
-                request.mode.strip().lower() == "base"
-                or (assets.faiss_ready and assets.profile_ready and assets.bundle_ready)
-            )
-        )
-        if not success:
-            response.status_code = 400
 
-        return PrepareDocumentResponse(
-            doc_name=request.doc_name,
-            mode=request.mode,
-            structured_parser_mode=request.structured_parser_mode,
-            success=success,
-            structured_document_ready=assets.structured_document_ready,
-            structured_document_path=assets.structured_document_path,
-            faiss_ready=assets.faiss_ready,
-            profile_ready=assets.profile_ready,
-            bundle_ready=assets.bundle_ready,
-            errors=list(assets.errors),
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+
+
+
+
+
+
+
+
 
 
 # ---------------------------
 # Ask Question
 # ---------------------------
-@app.post("/documents/ask", response_model=AskDocumentResponse)
-def ask_document(request: AskDocumentRequest, response: Response):
-    """Execute `/documents/ask` request and return answer payload.
-
-Args:
-    request: API request payload model.
-
-Returns:
-    QA response payload including answer text and effective session id."""
-    try:
-        session_id = request.session_id.strip() if request.session_id else ""
-        if not session_id:
-            session_id = str(uuid4())
-
-        ask_result = qa_coordinator.ask(
-            doc_name=request.doc_name,
-            question=request.query,
-            top_k=request.top_k,
-            session_id=session_id,
-        )
-        response.status_code = 201 if ask_result.is_low_value else 200
-
-        return AskDocumentResponse(
-            doc_name=request.doc_name,
-            query=request.query,
-            answer=ask_result.answer_text,
-            session_id=session_id,
-        )
-
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
-
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/documents/section-summary", response_model=SectionTaskResponse)
-def summarize_document_section(request: SectionTaskRequest, response: Response):
-    """Run summary task for one structured section."""
-    try:
-        result = section_task_coordinator.summarize_section(
-            doc_name=request.doc_name,
-            section_id=request.section_id,
-            task_unit_split_mode=request.task_unit_split_mode,
-            semantic_top_k_candidates=request.semantic_top_k_candidates,
-            refresh_summary=request.refresh_summary,
-        )
-        if result.success:
-            return SectionTaskResponse(
-                doc_name=request.doc_name,
-                section_id=request.section_id,
-                success=True,
-                result=result.payload,
-                reason=None,
-                cache_hit=result.cache_hit,
-            )
-        response.status_code = _resolve_section_task_failure_status(result.reason)
-        return SectionTaskResponse(
-            doc_name=request.doc_name,
-            section_id=request.section_id,
-            success=False,
-            result=None,
-            reason=result.reason,
-            cache_hit=result.cache_hit,
-        )
-    except HTTPException:
-        raise
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
 
 
-@app.post("/documents/section-quiz", response_model=SectionQuizResponse)
-def generate_document_section_quiz(request: SectionTaskRequest, response: Response):
-    """Run quiz task for one structured section."""
-    try:
-        result = section_task_coordinator.generate_section_quiz(
-            doc_name=request.doc_name,
-            section_id=request.section_id,
-            task_unit_split_mode=request.task_unit_split_mode,
-            semantic_top_k_candidates=request.semantic_top_k_candidates,
-            refresh_quiz=request.refresh_quiz,
-        )
-        if result.success:
-            questions = [
-                QuizQuestionResponse(
-                    question_id=question.question_id,
-                    question_text=question.question_text,
-                    answer_text=question.answer_text,
-                )
-                for question in (result.payload or [])
-            ]
-            return SectionQuizResponse(
-                doc_name=request.doc_name,
-                section_id=request.section_id,
-                success=True,
-                questions=questions,
-                reason=None,
-                cache_hit=result.cache_hit,
-            )
-        response.status_code = _resolve_section_task_failure_status(result.reason)
-        return SectionQuizResponse(
-            doc_name=request.doc_name,
-            section_id=request.section_id,
-            success=False,
-            questions=None,
-            reason=result.reason,
-            cache_hit=result.cache_hit,
-        )
-    except HTTPException:
-        raise
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
 
 
-@app.post("/documents/summarize-chapter", response_model=SummarizeChapterResponse)
-def summarize_document_chapter(
-    request: SummarizeChapterRequest,
-    response: Response,
-):
-    """Run summary task for one chapter resolved by chapter_id first, then title."""
-    try:
-        response_chapter_title = request.chapter_title or request.chapter_id or ""
-        result = section_task_coordinator.summarize_chapter(
-            doc_name=request.doc_name,
-            chapter_title=request.chapter_title,
-            chapter_id=request.chapter_id,
-            task_unit_split_mode=request.task_unit_split_mode,
-            semantic_top_k_candidates=request.semantic_top_k_candidates,
-            refresh_summary=request.refresh_summary,
-        )
-        if result.success:
-            return SummarizeChapterResponse(
-                doc_name=request.doc_name,
-                chapter_title=response_chapter_title,
-                success=True,
-                result=result.payload,
-                reason=None,
-                cache_hit=result.cache_hit,
-            )
-
-        response.status_code = _resolve_section_task_failure_status(result.reason)
-        return SummarizeChapterResponse(
-            doc_name=request.doc_name,
-            chapter_title=response_chapter_title,
-            success=False,
-            result=None,
-            reason=result.reason,
-            cache_hit=result.cache_hit,
-        )
-    except HTTPException:
-        raise
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
 
 
-@app.post("/documents/chapter-quiz", response_model=ChapterQuizResponse)
-def generate_document_chapter_quiz(
-    request: ChapterQuizRequest,
-    response: Response,
-):
-    """Run quiz task for one chapter resolved by chapter_id first, then title."""
-    try:
-        response_chapter_title = request.chapter_title or request.chapter_id or ""
-        result = section_task_coordinator.generate_chapter_quiz(
-            doc_name=request.doc_name,
-            chapter_title=request.chapter_title,
-            chapter_id=request.chapter_id,
-            task_unit_split_mode=request.task_unit_split_mode,
-            semantic_top_k_candidates=request.semantic_top_k_candidates,
-            refresh_quiz=request.refresh_quiz,
-        )
-        if result.success:
-            questions = [
-                QuizQuestionResponse(
-                    question_id=question.question_id,
-                    question_text=question.question_text,
-                    answer_text=question.answer_text,
-                )
-                for question in (result.payload or [])
-            ]
-            return ChapterQuizResponse(
-                doc_name=request.doc_name,
-                chapter_title=response_chapter_title,
-                success=True,
-                questions=questions,
-                reason=None,
-                cache_hit=result.cache_hit,
-            )
-
-        response.status_code = _resolve_section_task_failure_status(result.reason)
-        return ChapterQuizResponse(
-            doc_name=request.doc_name,
-            chapter_title=response_chapter_title,
-            success=False,
-            questions=None,
-            reason=result.reason,
-            cache_hit=result.cache_hit,
-        )
-    except HTTPException:
-        raise
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
 
 
-@app.post("/documents/task-layout", response_model=DocumentTaskLayoutResponse)
-def get_document_task_layout(request: GetDocumentTaskLayoutRequest):
-    """Read current effective document-task layout snapshot."""
-    try:
-        layout = section_task_coordinator.get_document_task_layout(
-            doc_name=request.doc_name,
-            refresh_task_units=request.refresh_task_units,
-            task_unit_split_mode=request.task_unit_split_mode,
-            semantic_top_k_candidates=request.semantic_top_k_candidates,
-        )
-        def _artifact_response(
-            artifact,
-        ) -> ArtifactAvailabilityResponse | None:
-            if artifact is None:
-                return None
-            return ArtifactAvailabilityResponse(
-                has_summary=artifact.has_summary,
-                has_quiz=artifact.has_quiz,
-                summary_cache_valid=artifact.summary_cache_valid,
-                quiz_cache_valid=artifact.quiz_cache_valid,
-                summary_invalid_reason=artifact.summary_invalid_reason,
-                quiz_invalid_reason=artifact.quiz_invalid_reason,
-                summary_generated_at=artifact.summary_generated_at,
-                quiz_generated_at=artifact.quiz_generated_at,
-            )
-
-        def _task_unit_response(task_unit) -> TaskUnitMetadataResponse:
-            return TaskUnitMetadataResponse(
-                unit_id=task_unit.unit_id,
-                title=task_unit.title,
-                container_title=task_unit.container_title,
-                source_section_ids=list(task_unit.source_section_ids),
-                is_fallback_generated=task_unit.is_fallback_generated,
-                artifacts=_artifact_response(task_unit.artifacts),
-            )
-
-        def _section_response(section) -> SectionTaskLayoutResponse:
-            return SectionTaskLayoutResponse(
-                section_id=section.section_id,
-                title=section.title,
-                container_title=section.container_title,
-                section_role=section.section_role,
-                parent_chapter_id=section.parent_chapter_id,
-                section_kind=section.section_kind,
-                is_implicit_section=section.is_implicit_section,
-                task_mode=section.task_mode.value,
-                task_units=[
-                    _task_unit_response(task_unit)
-                    for task_unit in section.task_units
-                ],
-                artifacts=_artifact_response(section.artifacts),
-            )
-
-        chapters = [
-            DocumentTaskLayoutChapterResponse(
-                chapter_id=chapter.chapter_id,
-                title=chapter.title,
-                level=chapter.level,
-                chapter_role=chapter.chapter_role,
-                sections=[_section_response(section) for section in chapter.sections],
-                artifacts=_artifact_response(chapter.artifacts),
-                metadata=dict(chapter.metadata),
-            )
-            for chapter in layout.chapters
-        ]
-        recommendation = None
-        if layout.enhanced_parse_recommendation is not None:
-            recommendation = EnhancedParseRecommendationResponse(
-                should_recommend=layout.enhanced_parse_recommendation.should_recommend,
-                score=layout.enhanced_parse_recommendation.score,
-                reasons=list(layout.enhanced_parse_recommendation.reasons),
-                metrics=dict(layout.enhanced_parse_recommendation.metrics),
-            )
-
-        return DocumentTaskLayoutResponse(
-            document_id=layout.document_id,
-            title=layout.title,
-            language=layout.language,
-            chapters=chapters,
-            enhanced_parse_recommendation=recommendation,
-            profile_diagnostics=(
-                None
-                if layout.profile_diagnostics is None
-                else ProfileStructureDiagnosticsResponse(
-                    parser_metadata_shape=layout.profile_diagnostics.parser_metadata_shape,
-                    post_actual_structure_shape=layout.profile_diagnostics.post_actual_structure_shape,
-                    title_uniqueness_risk=layout.profile_diagnostics.title_uniqueness_risk,
-                    title_target_requires_id=layout.profile_diagnostics.title_target_requires_id,
-                    task_unit_stats_available=layout.profile_diagnostics.task_unit_stats_available,
-                    task_unit_section_coverage=layout.profile_diagnostics.task_unit_section_coverage,
-                    parser_post_shape_mismatch=layout.profile_diagnostics.parser_post_shape_mismatch,
-                    enhanced_parse_hint=layout.profile_diagnostics.enhanced_parse_hint,
-                    warnings=list(layout.profile_diagnostics.warnings),
-                )
-            ),
-        )
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-    except FileNotFoundError as error:
-        raise HTTPException(status_code=404, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
 
 
-@app.get(
-    "/documents/{doc_name}/task-units/{task_unit_id}/content",
-    response_model=TaskUnitContentResponse,
-)
-def get_task_unit_content(
-    doc_name: str,
-    task_unit_id: str,
-    segmented: bool = Query(
-        False,
-        description=(
-            "When true, return explicit opt-in deterministic segmented content blocks. "
-            "When false, preserve compatibility-safe default content-block behavior."
-        ),
-    ),
-    include_raw_content: bool = Query(
-        False,
-        description=(
-            "When true, include legacy raw task-unit content string for compatibility/debug. "
-            "When false, return content-block-first payload without raw content duplication."
-        ),
-    ),
-):
-    """Read one task-unit render content payload on demand by task_unit_id."""
-    try:
-        request = GetTaskUnitContentRequest(
-            doc_name=doc_name,
-            task_unit_id=task_unit_id,
-            segmented=segmented,
-            include_raw_content=include_raw_content,
-        )
-        payload = section_task_coordinator.get_task_unit_content(
-            doc_name=request.doc_name,
-            task_unit_id=request.task_unit_id,
-            segmented=request.segmented,
-        )
-        return TaskUnitContentResponse(
-            document_id=payload.document_id,
-            document_title=payload.document_title,
-            task_unit_id=payload.task_unit_id,
-            title=payload.title,
-            container_title=payload.container_title,
-            content=payload.content if request.include_raw_content else None,
-            content_blocks=[
-                TaskUnitContentBlockResponse(
-                    block_id=content_block.block_id,
-                    content=content_block.content,
-                    block_type=content_block.block_type,
-                    artifact_ids=(
-                        None
-                        if content_block.artifact_ids is None
-                        else list(content_block.artifact_ids)
-                    ),
-                    artifact_target_refs=(
-                        None
-                        if content_block.artifact_target_refs is None
-                        else [
-                            _map_artifact_target_ref_response(target_ref)
-                            for target_ref in content_block.artifact_target_refs
-                        ]
-                    ),
-                    metadata=(
-                        None
-                        if content_block.metadata is None
-                        else dict(content_block.metadata)
-                    ),
-                )
-                for content_block in payload.content_blocks
-            ],
-            source_section_ids=list(payload.source_section_ids),
-            parent_section_id=payload.parent_section_id,
-            section_id=payload.section_id,
-            section_title=payload.section_title,
-            chapter_id=payload.chapter_id,
-            chapter_title=payload.chapter_title,
-            is_fallback_generated=payload.is_fallback_generated,
-        )
-    except (ValueError, ValidationError) as error:
-        raise HTTPException(
-            status_code=_resolve_task_unit_content_failure_status(str(error)),
-            detail=str(error),
-        )
-    except FileNotFoundError as error:
-        raise HTTPException(status_code=404, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
 
 
-@app.post("/documents/reparse-structure", response_model=ReparseDocumentStructureResponse)
-def reparse_document_structure(
-    request: ReparseDocumentStructureRequest,
-    response: Response,
-):
-    """Run explicit structure reparse action and replace single active source on success."""
-    normalized_parser_mode = request.parser_mode.strip().lower().replace("-", "_")
-    if normalized_parser_mode not in {"common", "llm_enhanced"}:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "unknown parser_mode. supported values: common, llm_enhanced"
-            ),
-        )
 
-    try:
-        result = section_task_coordinator.reparse_document_structure(
-            doc_name=request.doc_name,
-            parser_mode=normalized_parser_mode,
-        )
-        if result.success:
-            return ReparseDocumentStructureResponse(
-                success=True,
-                doc_name=result.doc_name,
-                parser_mode=result.parser_mode,
-                structured_document_path=result.structured_document_path,
-                error=None,
-                section_count=result.section_count,
-            )
 
-        response.status_code = _resolve_reparse_failure_status(result.error or "")
-        return ReparseDocumentStructureResponse(
-            success=False,
-            doc_name=result.doc_name,
-            parser_mode=result.parser_mode,
-            structured_document_path=result.structured_document_path,
-            error=result.error,
-            section_count=result.section_count,
-        )
-    except HTTPException:
-        raise
-    except ValueError as error:
-        raise HTTPException(status_code=400, detail=str(error))
-    except Exception as error:
-        raise HTTPException(status_code=500, detail=str(error))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+from types import SimpleNamespace as _RoutePorts
+from document_library_routes import router as document_library_router
+def _document_library_ports():
+    return _RoutePorts(repository=document_artifact_repository, raw_root=_RAW_DOCUMENT_BASE_DIR,
+        activity=preparation_operations, namespace=_document_lifecycle_namespace,
+        file_limit=_DOCUMENT_UPLOAD_MAX_BYTES, request_limit=_DOCUMENT_UPLOAD_REQUEST_MAX_BYTES)
+app.state.document_library_ports = _document_library_ports
+app.include_router(document_library_router)
+
+from document_lifecycle_routes import router as document_lifecycle_router, _document_lifecycle_namespace as _lifecycle_namespace
+def _document_lifecycle_ports():
+    return _RoutePorts(repository=document_artifact_repository, raw_root=_RAW_DOCUMENT_BASE_DIR,
+        derived_root=_DERIVED_DOCUMENT_BASE_DIR, activity=preparation_operations)
+def _document_lifecycle_namespace(name):
+    return _lifecycle_namespace(name, ports=_document_lifecycle_ports())
+app.state.document_lifecycle_ports = _document_lifecycle_ports
+app.include_router(document_lifecycle_router)
+
+
+from structure_routes import router as structure_router
+
+def _structure_ports():
+    return _RoutePorts(coordinator=section_task_coordinator,
+        preflight=enhancement_preflight_service, activity=preparation_operations)
+
+app.state.structure_ports = _structure_ports
+app.include_router(structure_router)
