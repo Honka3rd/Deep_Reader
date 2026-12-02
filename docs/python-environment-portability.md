@@ -56,16 +56,102 @@ environment for both the application and future tests.
 ## Configuration and secrets
 
 Setup creates `.env.local` from `.env.local.example` with private permissions if
-the file is missing. Add the real `DEEP_READER_LLM_API_KEY` there, or export
-`OPENAI_API_KEY` in the launching shell. Keys are never placed in templates or
-validation logs. The retained backend currently requires a key to initialize its
-providers; a successful health request does not verify remote credentials.
+the file is missing. Configure only the two LLM fields below in that private file;
+never put real keys in tracked templates, examples or validation logs. The legacy
+`OPENAI_API_KEY` application bridge described in historical recovery records has
+been removed. A successful health request does not verify remote credentials.
 
 Native defaults: file repository, API 8000, UI 5173, loopback only, OCR disabled.
 Native data paths are relative to `Deep_Reflective_Reader`, whose `data/` directory
 is ignored. No PostgreSQL service or migration is started. OCR is optional and
 requires separately prepared system executables and language assets before it is
 enabled. `.env.example` remains the separate Docker Compose configuration example.
+
+## LLM provider configuration
+
+Current code-approved baseline (2026-12-02):
+`c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. This is code approval, not deployment
+or real-provider acceptance. The existing 80 lightweight controls are reused for
+this documentation update; no tests or service startup were performed here.
+
+Use only these two LLM settings (the example key is intentionally blank):
+
+```dotenv
+DEEP_READER_LLM_TYPE=Gemini
+DEEP_READER_LLM_API_KEY=
+```
+
+- TYPE is required. Currently implemented types are `OpenAI` and `Gemini`;
+  Grok, Qwen and other types are not implemented. Type spelling is case-insensitive.
+- Both values are trimmed; missing/blank TYPE or KEY is rejected explicitly.
+  A missing TYPE never selects OpenAI. No provider is guessed from key contents.
+- Enter the matching provider's key privately. The generic KEY is its only
+  application credential source; `OPENAI_API_KEY`, `GEMINI_API_KEY` and
+  `GOOGLE_API_KEY` are not alternative configuration paths. There is no provider
+  order, provider-specific key/model environment field, or cross-provider fallback.
+- Existing shell loading forwards the two fields to the common Python settings
+  parser for native and container use. Adapters do not read `.env.local` themselves.
+- The runtime/container captures an immutable settings snapshot. After changing
+  either setting, restart with a new runtime/container. Explicit resource
+  shutdown/reinitialization in the *same* container keeps that original snapshot;
+  it creates a new lazy adapter lifetime, not new configuration.
+
+Actual resolver calls, from the backend package context, assuming the Gemini
+configuration above has already been loaded by the normal environment entry:
+
+```python
+from config.llm_settings import LLMSettings
+from llm.provider_registry import LLMProviderResolver
+from llm.provider_types import LLMProviderType
+
+resolver = LLMProviderResolver(LLMSettings.from_environment())
+resolver.validate_configuration()  # Local base admission/dependencies; no remote probe.
+try:
+    default = resolver.get()
+    by_string = resolver.get(" gemini ")
+    by_enum = resolver.get(LLMProviderType.GEMINI)
+    assert default is by_string is by_enum
+    # resolver.get("openai") would raise provider_not_configured here.
+finally:
+    resolver.close()
+```
+
+For an OpenAI-configured runtime, use `"openai"` or `LLMProviderType.OPENAI`.
+An explicit different type is rejected before that provider's SDK is constructed;
+the same key is never tried against another vendor, and a mismatch does not silently
+fall back to the configured vendor. Blank, unknown and non-string/non-Enum selections
+also fail local validation. `get()` lazily constructs/reuses the selected adapter,
+but these examples do not dispatch a completion. Application services should keep
+using the injected `container.llm_provider()` facade, not create/close a resolver
+per request; its Resource owns lifetime and dependent-work shutdown ordering.
+
+`available` is a local admission concept, not a remote health result: required
+configuration, registered implementation, installed dependencies, selected model
+and the capabilities needed by the operation must be valid. Base
+`validate_configuration()` does not establish every service-specific capability;
+`get(required_capabilities=...)` and the consuming service perform their required
+checks. No key authentication, quota or remote service availability is guaranteed.
+There is no automatic probe, provider switch, retry or continuation added here.
+
+### Gemini limits and remaining acceptance
+
+| Boundary | Current status and impact |
+|---|---|
+| General text/structured completion adapter | Real SDK with mocked transport verified; real auth, quotas and semantic quality remain unverified. Only registered model `gemini-3.5-flash-lite`; default belongs to registration. |
+| Local input token count | Returns `None`, not an OpenAI encoding or an invented count. Learning-mode translation/hints generation requiring measured capacity rejects before dispatch (`*_capacity_unavailable`). |
+| Other generation services | Keep their existing admission/fallback contracts. For example ordinary Translate already has its own UTF-8-byte fallback; this closeout neither adds nor changes it, and does not certify its Gemini end-to-end behavior. Missing local counts do not imply that every service has the same refusal rule. |
+| Embedding | No compatible Gemini implementation. OpenAIEmbedder never receives the Gemini key; required single/batch/dimension operations reject as `embedding_provider_unavailable`. No empty vectors or alternate credential fallback. |
+| Index/QA/Prepare | Index creation and semantic retrieval/QA requiring that embedder are unavailable under Gemini-only configuration; a Prepare mode requiring index readiness cannot be claimed complete. Text-only paths and saved-data reads are separate; full Prepare/index/QA is not accepted. Existing optional heuristic scoring fallback does not make an index ready. |
+| Persisted results and lifecycle | Existing saved-data behavior and explicit resource reinitialization have bounded regression evidence; not real persistence, concurrency or full application acceptance. |
+
+Keep two independent future proposals: (1) Gemini local token counting, including
+model/version compatibility, offline availability and measured-capacity admission
+controls, without adding an estimate or remote count as an unreviewed substitute;
+(2) compatible Gemini Embedding, including credential boundaries, model/dimension
+and existing-index identity compatibility. Neither proposal authorizes a second key,
+an embedding implementation, index migration/rebuild or new environment field.
+Each needs its own scope and review before implementation. Deployment, real-model
+and full-flow validation are subsequent separately authorized stages.
 
 ## Cache and interpreter isolation
 

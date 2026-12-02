@@ -1133,3 +1133,18 @@ rejects google_genai/google.genai/httpx2/httpcore2 records before formatting raw
 SDK payloads. A memory logging handler verifies private markers cannot escape
 while application stage records remain visible. No main routes/lifespan changed.
 No live logging, provider health or deployment acceptance is claimed.
+
+## LLM Registry exact-SHA approval closeout (2026-12-02)
+
+External code approval: `c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. Unit 2 and
+LLM-U2-R1 are accepted only for their implemented, bounded code/contract scope.
+This documentation closeout reuses the existing 80 lightweight controls confirmed
+in the user's approval instruction; it does not rerun them, invent new timings or
+add earlier overlapping test counts. The rejected 0abf79a candidate, original R1
+reproduction and 72-case local correction record remain historical evidence.
+Related supported checklist items are closed; broader module status is unchanged.
+No real provider authentication/quota/quality, full Prepare/index/QA, real storage,
+Docker or deployment acceptance follows from this approval. Gemini local counting
+and compatible Embedding remain separate follow-up proposals, not implementation
+in this closeout. See [collaborator configuration](../docs/python-environment-portability.md#llm-provider-configuration)
+for the current two-field contract and feature limits.

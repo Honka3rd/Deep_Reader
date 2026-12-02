@@ -105,7 +105,7 @@ vector substitution, empty/zero vectors, rebuilding or silent successful index.
 Optional semantic scoring retains its existing fallback; required indexing/search
 must fail. This does not add Gemini embeddings or make Gemini-only full QA ready.
 
-### Unit 2 implementation and bounded evidence (pending external review)
+### Unit 2 implementation and bounded evidence (historical delivery; approval below)
 
 ConfiguredEmbedder captures the same LLMSettings as the LLM resolver and creates
 OpenAIEmbedder only on first embedding use under OpenAI configuration. Model and
@@ -117,3 +117,18 @@ existing heuristic owner, which may skip it; it does not receive fake zero vecto
 Tests exercise real OpenAIEmbedder with only the external embedding SDK substituted,
 and real Gemini gate + index-builder rejection + heuristic fallback. No actual
 index build/search/storage, compatible Gemini embeddings or index migration tested.
+
+## LLM Registry exact-SHA approval closeout (2026-12-02)
+
+External code approval: `c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. Unit 2 and
+LLM-U2-R1 are accepted only for their implemented, bounded code/contract scope.
+This documentation closeout reuses the existing 80 lightweight controls confirmed
+in the user's approval instruction; it does not rerun them, invent new timings or
+add earlier overlapping test counts. The rejected 0abf79a candidate, original R1
+reproduction and 72-case local correction record remain historical evidence.
+Related supported checklist items are closed; broader module status is unchanged.
+No real provider authentication/quota/quality, full Prepare/index/QA, real storage,
+Docker or deployment acceptance follows from this approval. Gemini local counting
+and compatible Embedding remain separate follow-up proposals, not implementation
+in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
+for the current two-field contract and feature limits.

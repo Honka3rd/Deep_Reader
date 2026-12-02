@@ -90,7 +90,7 @@ public API. New application wiring never calls it. Provide a frozen injected-key
 implementation of APIKeyProvider for the resolver and compatible embedding only;
 no environment lookup or SDK key discovery, secret-free repr and safe errors.
 
-### Unit 2 implementation and bounded evidence (pending external review)
+### Unit 2 implementation and bounded evidence (historical delivery; approval below)
 
 ConfiguredAPIKey is now the explicit injected APIKeyProvider for the application
 path; its repr hides the value. LLMSettings owns validation and trimming. The
@@ -99,3 +99,18 @@ compatibility API, not the application's configuration path. The loader no longe
 bridges generic keys to OPENAI_API_KEY or imports legacy keys into the generic key.
 Mock transport confirms even populated vendor-key variables cannot override the
 selected generic Gemini key. No private .env.local was read or changed.
+
+## LLM Registry exact-SHA approval closeout (2026-12-02)
+
+External code approval: `c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. Unit 2 and
+LLM-U2-R1 are accepted only for their implemented, bounded code/contract scope.
+This documentation closeout reuses the existing 80 lightweight controls confirmed
+in the user's approval instruction; it does not rerun them, invent new timings or
+add earlier overlapping test counts. The rejected 0abf79a candidate, original R1
+reproduction and 72-case local correction record remain historical evidence.
+Related supported checklist items are closed; broader module status is unchanged.
+No real provider authentication/quota/quality, full Prepare/index/QA, real storage,
+Docker or deployment acceptance follows from this approval. Gemini local counting
+and compatible Embedding remain separate follow-up proposals, not implementation
+in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
+for the current two-field contract and feature limits.

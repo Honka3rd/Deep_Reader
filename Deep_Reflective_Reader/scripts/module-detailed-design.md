@@ -2496,7 +2496,7 @@ startup commands. No private .env.local inspection/modification; no Docker/build
 DB, real book or remote model execution in this unit. SDK dependency adjustments
 must be minimal, pinned and recorded; no general environment repair.
 
-### Unit 2 implementation and bounded evidence (pending external review)
+### Unit 2 implementation and bounded evidence (historical delivery; approval below)
 
 Both native start_native_api and container tokenizer_startup now call the shared
 Python provider_startup local admission. The registry owns selected offline-asset
@@ -2538,3 +2538,18 @@ two-field snapshot; direct legacy OpenAIAPIKeyProvider itself is unchanged. Thei
 old integration harnesses require scoped migration before they can be used as
 new-runtime acceptance (not a reason to restore a vendor-key bypass). This unit's
 standard pytest controls exercise the replacement boundary explicitly.
+
+## LLM Registry exact-SHA approval closeout (2026-12-02)
+
+External code approval: `c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. Unit 2 and
+LLM-U2-R1 are accepted only for their implemented, bounded code/contract scope.
+This documentation closeout reuses the existing 80 lightweight controls confirmed
+in the user's approval instruction; it does not rerun them, invent new timings or
+add earlier overlapping test counts. The rejected 0abf79a candidate, original R1
+reproduction and 72-case local correction record remain historical evidence.
+Related supported checklist items are closed; broader module status is unchanged.
+No real provider authentication/quota/quality, full Prepare/index/QA, real storage,
+Docker or deployment acceptance follows from this approval. Gemini local counting
+and compatible Embedding remain separate follow-up proposals, not implementation
+in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
+for the current two-field contract and feature limits.

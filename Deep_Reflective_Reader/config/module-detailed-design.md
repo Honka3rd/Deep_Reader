@@ -420,7 +420,7 @@ owns the lazy facade and closes the built adapter at shutdown after dependent wo
 Learning provenance uses the canonical configured provider, not "configured".
 No stored result/receipt rewriting or changed recovery/admission policy.
 
-### Unit 2 implementation and bounded evidence (pending external review)
+### Unit 2 implementation and bounded evidence (historical delivery; approval below)
 
 Current application wiring uses one LLMSettings snapshot captured by container
 build, one resolver and an application Resource facade. AppDIConfig model=None
@@ -476,3 +476,18 @@ close. Independent-container/unused-resource controls and a memory dependent
 Resource verify bounded DI shutdown ordering without a real worker.
 Evidence: /tmp/deep-reader-llm-u2-r1-20261202/{red.log,green.log,delivery.md}.
 No deployment, real DB/model, worker drain stress or whole-history acceptance.
+
+## LLM Registry exact-SHA approval closeout (2026-12-02)
+
+External code approval: `c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. Unit 2 and
+LLM-U2-R1 are accepted only for their implemented, bounded code/contract scope.
+This documentation closeout reuses the existing 80 lightweight controls confirmed
+in the user's approval instruction; it does not rerun them, invent new timings or
+add earlier overlapping test counts. The rejected 0abf79a candidate, original R1
+reproduction and 72-case local correction record remain historical evidence.
+Related supported checklist items are closed; broader module status is unchanged.
+No real provider authentication/quota/quality, full Prepare/index/QA, real storage,
+Docker or deployment acceptance follows from this approval. Gemini local counting
+and compatible Embedding remain separate follow-up proposals, not implementation
+in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
+for the current two-field contract and feature limits.

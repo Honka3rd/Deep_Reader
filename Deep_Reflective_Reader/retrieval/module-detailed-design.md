@@ -307,7 +307,7 @@ build still reaches the embedding dimension gate before index creation; no fake
 ready result when required embedding is unavailable. No persistence/index format
 or optional-scoring policy change.
 
-### Unit 2 implementation and bounded evidence (pending external review)
+### Unit 2 implementation and bounded evidence (historical delivery; approval below)
 
 FaissIndexBuilder/Store now retain constructor budget options and compute one
 cached capability/budget snapshot at first use. Normalized AST proof confirms the
@@ -318,3 +318,18 @@ Required index build still probes dimensions before index creation and rejects
 Gemini at the embedding gate. Existing-index semantic search still requires the
 same embedding model and will be unavailable under Gemini-only configuration;
 no alternate/empty search or success is fabricated. No index formats or files changed.
+
+## LLM Registry exact-SHA approval closeout (2026-12-02)
+
+External code approval: `c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. Unit 2 and
+LLM-U2-R1 are accepted only for their implemented, bounded code/contract scope.
+This documentation closeout reuses the existing 80 lightweight controls confirmed
+in the user's approval instruction; it does not rerun them, invent new timings or
+add earlier overlapping test counts. The rejected 0abf79a candidate, original R1
+reproduction and 72-case local correction record remain historical evidence.
+Related supported checklist items are closed; broader module status is unchanged.
+No real provider authentication/quota/quality, full Prepare/index/QA, real storage,
+Docker or deployment acceptance follows from this approval. Gemini local counting
+and compatible Embedding remain separate follow-up proposals, not implementation
+in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
+for the current two-field contract and feature limits.

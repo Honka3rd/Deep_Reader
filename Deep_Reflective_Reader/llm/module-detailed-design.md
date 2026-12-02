@@ -487,7 +487,7 @@ transport verification is required before declaring Gemini implemented. Current
 SDK 3.6.1 requires tenacity<9.2 while the existing lock pins 9.2.1; compatibility
 planning is underway, no environment rebuild or unrelated package upgrades.
 
-### Unit 2 implementation and bounded evidence (pending external review)
+### Unit 2 implementation and bounded evidence (historical delivery; approval below)
 
 Current implementation supersedes the unit-1 unimplemented-Gemini boundary. The
 registry now explicitly registers OpenAI and Gemini; the latter uses the partner's
@@ -566,3 +566,18 @@ close. Independent-container/unused-resource controls and a memory dependent
 Resource verify bounded DI shutdown ordering without a real worker.
 Evidence: /tmp/deep-reader-llm-u2-r1-20261202/{red.log,green.log,delivery.md}.
 No deployment, real DB/model, worker drain stress or whole-history acceptance.
+
+## LLM Registry exact-SHA approval closeout (2026-12-02)
+
+External code approval: `c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`. Unit 2 and
+LLM-U2-R1 are accepted only for their implemented, bounded code/contract scope.
+This documentation closeout reuses the existing 80 lightweight controls confirmed
+in the user's approval instruction; it does not rerun them, invent new timings or
+add earlier overlapping test counts. The rejected 0abf79a candidate, original R1
+reproduction and 72-case local correction record remain historical evidence.
+Related supported checklist items are closed; broader module status is unchanged.
+No real provider authentication/quota/quality, full Prepare/index/QA, real storage,
+Docker or deployment acceptance follows from this approval. Gemini local counting
+and compatible Embedding remain separate follow-up proposals, not implementation
+in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
+for the current two-field contract and feature limits.

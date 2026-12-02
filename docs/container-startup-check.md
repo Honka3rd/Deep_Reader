@@ -56,9 +56,14 @@ docker --context desktop-linux compose --env-file .env.local \
 curl --fail --max-time 3 http://127.0.0.1:18000/health
 ```
 
-`.env.local` supplies `DEEP_READER_LLM_API_KEY` to the container's existing
-`OPENAI_API_KEY` interface. Do not print expanded Compose configuration or the
-container's environment into a report. The secret file, host venv, user data,
+Historical 2026-11-29 behavior: `.env.local` bridged `DEEP_READER_LLM_API_KEY`
+to `OPENAI_API_KEY`. That bridge is removed in the code-approved LLM Registry SHA
+`c9ab13f9f3825535ecbae2af35f3a0bb942ecdb8`; native and container configuration now
+forward only `DEEP_READER_LLM_TYPE` and `DEEP_READER_LLM_API_KEY`, with shared Python
+validation. Follow the [current collaborator settings](python-environment-portability.md#llm-provider-configuration).
+The startup results below remain historical and do not validate deployment of
+that new SHA. Do not print expanded Compose configuration or the container's
+environment into a report. The secret file, host venv, user data,
 node_modules and UI build outputs are excluded from the build context.
 
 Stop this check without deleting its data:
