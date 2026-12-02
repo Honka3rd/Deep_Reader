@@ -174,3 +174,12 @@ No coding task should be considered complete unless the corresponding module che
   evidence recorded in this owner design and /tmp/deep-reader-llm-unit2-20261202/.
   No live model, database, deployment or full pipeline acceptance; previous failures retained.
 Timestamp: 2026-12-02
+
+- [ ] LLM-U2-R1: preserve explicit same-container resource reinitialization and retained consumers.
+  Plan: closed calls still reject; explicit Resource start opens a fresh lazy adapter
+  lifetime under the original snapshot; shutdown remains idempotent and ordered.
+  Evidence: R1 red 2 failed / 4 passed; corrected selection72/72, pytest4.51s /
+  process5.60s, exit0, no skip/xfail. Closed periods, retained consumers, lazy
+  repeated lifetimes and exactly-once closure covered with memory providers.
+  Pending exact-SHA external review; no real model/DB/deployment acceptance.
+Timestamp: 2026-12-02

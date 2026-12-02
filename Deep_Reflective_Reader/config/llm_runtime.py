@@ -54,6 +54,7 @@ class ConfiguredLLMProvider(LLMProvider):
 
 
 def open_llm_provider(resolver):
+    resolver.begin_lifetime()
     try:
         yield ConfiguredLLMProvider(resolver)
     finally:

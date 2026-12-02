@@ -165,6 +165,18 @@ class LLMProviderResolver:
             self._instance = instance
             return instance
 
+    def begin_lifetime(self):
+        """Explicit resource start; retain configuration, never revive a client.
+
+        Facades held by singleton consumers keep this resolver identity. Only
+        the resource owner starts another lifetime after dependent work drains;
+        get() itself continues to reject while closed.
+        """
+        with self._lock:
+            if self._closed:
+                self._instance = None
+                self._closed = False
+
     def close(self):
         with self._lock:
             if self._closed:

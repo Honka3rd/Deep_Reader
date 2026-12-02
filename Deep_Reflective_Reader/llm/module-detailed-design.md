@@ -527,3 +527,42 @@ partial/missing status, 429/500/503/timeout, one attempt/close, explicit key, ze
 remote count and formal learning fail-closed/provenance. test_llm_provider_registry.py
 33/33 ran within the earlier 59-case selection. Initial tests exposed a timeout
 classification bug, now fixed; raw failure logs are retained. No live model/DB.
+
+## LLM-U2-R1 — explicit resource reinitialization (2026-12-02)
+
+Plan before implementation: candidate 0abf79ae253194aaa63121d6a6fb8b956db20eb8
+was rejected for same-container reinitialization. A Resource facade was recreated
+over the permanently closed singleton resolver; retained singleton consumers also
+kept the closed resolver. Previous 71-case external PASS did not cover this lifecycle.
+
+Keep the resolver identity and immutable settings/registration/model/budget snapshot
+for the container lifetime. Add an explicit begin-lifetime operation, called only
+by Resource initialization, that discards the closed adapter reference and permits
+lazy creation of a fresh adapter. An already active lifetime is unchanged. get()
+never reopens a closed lifetime; retained facades therefore reject between shutdown
+and explicit reinitialization, then resolve the active adapter through the same
+resolver. Never reopen a closed client, reread env or change selected provider.
+Existing Resource dependency/drain order and locked idempotent close stay intact.
+
+Acceptance: real DI/resource/facade/detector with memory-only provider builders,
+synthetic settings and forbidden sockets; repeated lifetimes, retained consumers,
+original snapshot despite environment changes, no eager build, each created adapter
+closed once, unused lifetime zero construction, independent containers isolated.
+No real worker, model, DB, full application, deployment or Refresh acceptance.
+
+R1 implementation/evidence (pending external review): Resource initialization now
+explicitly calls resolver.begin_lifetime(). The resolver retains identity/snapshot;
+only a closed lifetime drops its old adapter reference and reopens lazy admission.
+get()/close() and DI dependencies/drain ordering are unchanged. Product diff is
+13 added lines across config/llm_runtime.py and llm/provider_registry.py.
+
+New real-DI memory regressions reproduced 2 failed / 4 passed on the rejected
+candidate (pytest1.78s, process2.45s). After correction, the same6 controls plus
+existing wiring13, registry33 and Gemini SDK/mock-transport20 passed:72/72,
+pytest4.51s, process5.60s, exit0, no skip/xfail. Repeated3 lifetimes cover both
+configured types, retained document_language_detector and facade, original key/model
+after env changes, lazy initialization, closed-period rejection and exactly-once
+close. Independent-container/unused-resource controls and a memory dependent
+Resource verify bounded DI shutdown ordering without a real worker.
+Evidence: /tmp/deep-reader-llm-u2-r1-20261202/{red.log,green.log,delivery.md}.
+No deployment, real DB/model, worker drain stress or whole-history acceptance.
