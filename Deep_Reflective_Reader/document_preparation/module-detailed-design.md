@@ -1,5 +1,19 @@
 # document_preparation Detailed Design
 
+## EPUB Extraction Mode Forwarding (2026-12-01, locally verified)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+`DocumentPreparationPipeline` and `PreparedDocumentAssets` forward optional
+`epub_extraction_mode` through the existing `SourceSession` contract without
+importing concrete loaders or branching on `source_format`. `PreparedDocumentAssets`
+projects `requested_epub_extraction_mode`, `effective_epub_extraction_mode` and
+`epub_extraction_provenance` via `apply_extraction_status` for API transport only;
+cache reuse and accepted-source validation continue relying exclusively on
+`ExtractionIdentity` and canonical text digests.
+
 ## PROFILE-05 publication coordination (2026-11-13, locally implemented)
 
 Explicit Prepare delegates structure save plus readback to the active store save_and_load port. It must not perform an unlocked save/load pair or fall back to one for unsupported adapters. Only that returned snapshot can advance the existing profile guard for enrichment. Competing changes after the handoff still fail the guard; no generation or mutation is added to runtime reads.
@@ -1382,3 +1396,33 @@ Evidence: original route/decorator/default-wiring AST proof and scoped24-pass
 selection (22new+2adjacent,0.76s pytest/1.15s command), followed by6/6 readiness
 checks (4repeated+2new,0.55s/0.89s). No real preparation/storage/main startup claim.
 See docs/guard-recovery.md and /tmp/deep-reader-unit24-20261129/.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+Keep format-neutral source capture/cache validation and source revalidation before save. Forward optional EPUB mode to the selected loader; native/vision/settings/source mismatches cannot reuse accepted extraction. Profile and structure orchestration remain formal, with external memory ports in bounded tests.
+
+The partner sections dated 2026-12-01 record source-branch claims only. This
+merge requires new bounded evidence; real DB/model/books/deployment remain unverified.
+
+### WINTER-INTEGRATION bounded result (2026-12-02; pending exact-SHA review)
+
+Formal pipeline over codec-validated memory structure/profile ports preserves native/vision cold and warm behavior; changed source refuses publication. No concrete persistence or full Prepare/index acceptance.
+
+Final non-overlapping selections: EPUB partner/integration 48 passed (pytest 2.74s,
+process 3.57s); registry/lifetime/SDK/wiring/current API adjacent 131 passed
+(pytest 7.76s, process 8.97s). These are 179 distinct nodes in two invocations,
+not one full-suite run. Earlier failed executions are preserved under
+`/tmp/deep-reader-winter-integration-20261202/`; overlapping retries are not added.
+UI fixed-JSON contracts 4/4 and mounted StrictMode scenarios 4/4 pass; project and
+fixture types and build pass. Browser fixture cleanup emitted one React act warning;
+build retains its large-chunk advisory. No true DB, model, private-book, Docker,
+deployment, push, complete UI or semantic-quality acceptance is claimed.
+
+Current configuration supersedes partner environment/model selection: only
+DEEP_READER_LLM_TYPE and DEEP_READER_LLM_API_KEY; no vendor-key fallback or model
+environment override. Native extraction is model-free, but full preparation can
+still require language/profile services. Gemini local token counting and compatible
+Embedding remain unavailable; capacity-required learning/profile/structure work and
+embedding-dependent index/retrieval/QA are not certified by this image capability.
+No estimate, fallback, index migration or additional provider implementation is added.

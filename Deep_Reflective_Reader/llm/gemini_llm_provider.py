@@ -1,8 +1,11 @@
 """Text adapter adapted from c6203b65's explicit-key Interactions invocation.
 
-No EPUB/image behavior, vendor environment fallbacks, retries or continuation.
+Image transcription is an explicitly admitted separate capability; no vendor
+environment fallback, retry or continuation.
 Capacity: https://aistudio.google.com/docs/models/gemini-3.5-flash-lite
 """
+import base64
+
 from google import genai
 from google.genai import types
 from google.genai._interactions_errors import APIConnectionError
@@ -80,6 +83,22 @@ class GeminiLLMProvider(LLMProvider):
         if response_schema is not None:
             self._check_schema(response_schema)
             options["response_format"] = {"type": "text", "mime_type": "application/json", "schema": response_schema}
+        return self._complete_once(prompt, output_tokens, **options)
+
+    def transcribe_image(self, image_bytes, mime_type):
+        from llm.image_transcription import IMAGE_TRANSCRIPTION_PROMPT, IMAGE_TRANSCRIPTION_OUTPUT_TOKENS
+        if not isinstance(image_bytes, bytes) or not image_bytes or len(image_bytes) > 15 * 1024 * 1024:
+            raise ValueError("image_transcription_input_invalid")
+        if mime_type not in {"image/png", "image/jpeg", "image/webp", "image/gif"}:
+            raise ValueError("image_transcription_mime_unsupported")
+        return self._complete_once([
+            {"type": "text", "text": IMAGE_TRANSCRIPTION_PROMPT},
+            {"type": "image", "data": base64.b64encode(image_bytes).decode("ascii"), "mime_type": mime_type},
+        ], IMAGE_TRANSCRIPTION_OUTPUT_TOKENS)
+
+    def _complete_once(self, prompt, output_tokens, **options):
+        if self._closed:
+            raise ValueError("provider_closed")
         try:
             response = self._client.interactions.create(model=self.model_name, input=prompt,
                 generation_config={"max_output_tokens": output_tokens}, store=False,

@@ -8,7 +8,7 @@ from api_document_name import DocumentName
 from shared.document_name import document_name
 from api_schemas import DocumentDeleteContextResponse,DocumentRenameContextResponse,DocumentLifecycleActionRequest,DocumentLifecycleActionResponse
 logger=logging.getLogger(__name__)
-_RAW_DOCUMENT_EXTENSIONS=(".pdf",".txt")
+_RAW_DOCUMENT_EXTENSIONS=(".pdf",".txt",".epub")
 router=APIRouter()
 def get_lifecycle_ports(request:Request):
     return request.app.state.document_lifecycle_ports()

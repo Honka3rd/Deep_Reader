@@ -1,5 +1,16 @@
 # document_preparation Checklist
 
+## EPUB preparation integration (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-02: Forward optional `epub_extraction_mode` and project `epub_extraction` status through `SourceSession` and `PreparedDocumentAssets` without concrete-loader branching.
+  Acceptance: Cold/warm `native` and `gemini_vision` preparation reuse accepted structure without duplicate extraction or profile generation; `test_loader_boundary.py` source-inspection invariants remain green.
+  Evidence: `document_preparation/prepared_document_assets.py`, `document_preparation/document_preparation_pipeline.py`; `scripts/test_epub_loader_and_gemini_vision.py` (cold/warm `native` and `gemini_vision` cache isolation + source-inspection assertions) and `scripts/test_loader_boundary.py` 15/15 pass.
+  Timestamp: 2026-12-01
+
 ## PROFILE-05 follow-up (2026-11-13)
 
 - [x] PROFILE-05: Coordinate formal Prepare structure publication with profile validation/replacement and preserve own-write readback.
@@ -342,3 +353,17 @@ historical layout/TOC roadmap items remain open.
   (4overlap,2added). Full preparation, storage and main startup remain unverified.
   No broader module/deployment completion; Unit25 not started.
   Timestamp: 2026-11-29
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Keep format-neutral source capture/cache validation and source revalidation before save. Forward optional EPUB mode to the selected loader; native/vision/settings/source mismatches cannot reuse accepted extraction. Profile and structure orchestration remain formal, with external memory ports in bounded tests.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02

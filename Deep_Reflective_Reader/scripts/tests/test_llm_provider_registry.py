@@ -238,7 +238,12 @@ def test_real_openai_key_budget_and_single_attempt_failure(monkeypatch, capsys, 
     assert OpenAILLMProvider is adapter.OpenAILLMProvider
     monkeypatch.setenv("OPENAI_API_KEY", "synthetic-wrong-legacy-key")
     resolver = LLMProviderResolver(LLMSettings(Type.OPENAI, SECRET), model=model)
-    provider = resolver.get(required_capabilities=frozenset(Capability))
+    # Preserve the original complete text contract; image transcription is a
+    # separately admitted Gemini capability, never an OpenAI fallback.
+    assert_error("provider_capability_unavailable", lambda: resolver.get(
+        required_capabilities=frozenset({Capability.IMAGE_TRANSCRIPTION})))
+    provider = resolver.get(required_capabilities=frozenset({Capability.TEXT,
+        Capability.OUTPUT_BUDGET, Capability.STRUCTURED_OUTPUT, Capability.SINGLE_ATTEMPT}))
     assert provider.llm.api_key == SECRET
     assert provider.get_model_capabilities().model_name == model
     ordinary_retries = provider.llm.max_retries

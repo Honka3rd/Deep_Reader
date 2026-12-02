@@ -5,7 +5,7 @@ from shared.document_name import document_name
 
 
 class StorageNamespaceHelper:
-    DEFAULT_EXTENSIONS = ('.pdf', '.txt')
+    DEFAULT_EXTENSIONS = ('.pdf', '.txt', '.epub')
     DEFAULT_NAMESPACE = 'default'
 
     @classmethod

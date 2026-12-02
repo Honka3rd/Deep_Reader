@@ -17,6 +17,17 @@
   Timestamp: 2026-11-19
 
 
+## EPUB namespace support (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-04: Include `.epub` in `StorageNamespaceHelper`, `FaissStorageConfig` and `StructuredDocumentStorageConfig` extension sets.
+  Acceptance: Qualified `.epub` sources coexist safely with `.pdf`/`.txt` siblings, bare stems fail closed on ambiguity, and pure read checks remain mutation-free.
+  Evidence: `config/storage_namespace_helper.py`, `config/faiss_storage_config.py`, `config/structured_document_storage_config.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## App source resolution support (2026-11-14)
 
 - [x] APP-02 support: share exact qualified and unambiguous legacy raw-source resolution with boundary protection and no read-time mutation.
@@ -194,4 +205,18 @@ Timestamp: 2026-12-02
   Evidence: user-confirmed exact-SHA external approval and existing 80 lightweight
   controls; no rerun in this documentation-only closeout. This closes only this
   implemented boundary, not real-model, full-pipeline, storage or deployment acceptance.
+Timestamp: 2026-12-02
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Inject a narrow ConfiguredImageTranscriber borrowing the active llm_provider Resource into DocumentLoaderFactory. Native creation does not initialize SDKs. The image adapter uses the same registry/settings/model/client lifetime; no second key or fallback. Preserve explicit resource restart and embedding isolation. Namespace extension changes retain qualified identities.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
 Timestamp: 2026-12-02

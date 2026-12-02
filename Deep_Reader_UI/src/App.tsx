@@ -894,9 +894,11 @@ export default function App() {
         openError={fileManagement.openError}
         prepareState={fileManagement.prepareState}
         onChangeUploadPdfMode={fileManagement.changeUploadPdfMode}
+        onChangeUploadEpubMode={fileManagement.changeUploadEpubMode}
         onChangeUploadTocHint={fileManagement.changeUploadTocHint}
         onChangePrepareTocHint={fileManagement.changePrepareTocHint}
         onChangePreparePdfMode={fileManagement.changePreparePdfMode}
+        onChangePrepareEpubMode={fileManagement.changePrepareEpubMode}
         onRequestPrepare={fileManagement.requestPrepareDocument}
         onClosePrepare={fileManagement.closePrepareDocument}
         onPrepareExisting={() => { void fileManagement.prepareExistingDocument(); }}

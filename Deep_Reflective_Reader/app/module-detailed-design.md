@@ -75,6 +75,14 @@ history and never retries the provider. Diagnostics report update acceptance,
 not the captured snapshot's anchor as if it were current. Lifecycle ownership and
 locking stay in session; preparation/model work stays outside that lock.
 
+## EPUB rename journal raw-extension support (2026-12-01, locally verified)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+`app/document_rename.py` accepts `.epub` alongside `.txt` and `.pdf` when validating raw move records in pending rename journals, preserving existing generation and stat fences.
+
 ## TASK-05 legacy output validation (2026-11-15, locally verified)
 
 Legacy summary/quiz orchestration validates usable content before artifact construction and reuses strict question parsing for section/chapter/task-unit cache checks. Invalid refresh returns failure before repository mutation, preserving the previous valid result. Invalid persisted caches are unavailable; only an explicit generation request may replace them. Source bindings and the owner mutation boundary remain unchanged.
@@ -1996,3 +2004,33 @@ without changing that product logic. An intermediate17-pass run is overlapping e
 not additional unique coverage. Reads remain zero-write; no database, concurrency,
 model quality, real paid dispatch or deployment acceptance. Legacy submitted artifacts
 without a persisted revision remain read/check-only; no implicit migration or repair.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+Accept EPUB raw moves in the existing rename journal validator only; keep generation, inode, source token and recovery checks. No new lifecycle algorithm or journal format.
+
+The partner sections dated 2026-12-01 record source-branch claims only. This
+merge requires new bounded evidence; real DB/model/books/deployment remain unverified.
+
+### WINTER-INTEGRATION bounded result (2026-12-02; pending exact-SHA review)
+
+Only the raw extension allowlist of rename journal validation changes; generation/token/journal recovery logic is preserved. Synthetic journal validation and current lifecycle API preflight are covered, not actual rename/delete execution.
+
+Final non-overlapping selections: EPUB partner/integration 48 passed (pytest 2.74s,
+process 3.57s); registry/lifetime/SDK/wiring/current API adjacent 131 passed
+(pytest 7.76s, process 8.97s). These are 179 distinct nodes in two invocations,
+not one full-suite run. Earlier failed executions are preserved under
+`/tmp/deep-reader-winter-integration-20261202/`; overlapping retries are not added.
+UI fixed-JSON contracts 4/4 and mounted StrictMode scenarios 4/4 pass; project and
+fixture types and build pass. Browser fixture cleanup emitted one React act warning;
+build retains its large-chunk advisory. No true DB, model, private-book, Docker,
+deployment, push, complete UI or semantic-quality acceptance is claimed.
+
+Current configuration supersedes partner environment/model selection: only
+DEEP_READER_LLM_TYPE and DEEP_READER_LLM_API_KEY; no vendor-key fallback or model
+environment override. Native extraction is model-free, but full preparation can
+still require language/profile services. Gemini local token counting and compatible
+Embedding remain unavailable; capacity-required learning/profile/structure work and
+embedding-dependent index/retrieval/QA are not certified by this image capability.
+No estimate, fallback, index migration or additional provider implementation is added.

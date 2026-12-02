@@ -1,5 +1,12 @@
 # Deep_Reader_UI Checklist
 
+## EPUB upload and Gemini Vision preparation control (2026-12-01)
+
+- [x] UI-EPUB-01: Support `.epub` selection, `EPUB` source-type labels, `EpubModeControl` (`native` / `gemini_vision`), and `epub_extraction` provenance verification in Library upload and preparation flows.
+  Acceptance: `.epub` draft validation, mode toggle (`native` default, `gemini_vision` opt-in), `TaskLayoutService`/`DocumentPreparationService` request/response checks, and model/service unit tests pass without affecting `.pdf`/`.txt` flows.
+  Evidence: `src/types/api.ts`, `src/services/TaskLayoutService.ts`, `src/services/DocumentPreparationService.ts`, `src/features/file-management/EpubModeControl.tsx`, `src/features/file-management/{model.ts,controller.ts,view.tsx}`, `src/App.tsx`; `node --experimental-transform-types scripts/test-epub-modes-contract.mjs` passes (`node_modules`/Playwright not installed on host).
+  Timestamp: 2026-12-01
+
 ## Learning public recovery audit (2026-11-17)
 
 - [x] LEARN-03: Preserve known recovery failures across the public contract.
@@ -1210,3 +1217,14 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
 - [ ] CT-RECOVERY-R3 — replace cancelled readonly checks without unlocking unsettled writes.
   78dec506 review: R1/R2 closed, R3 CHANGES_REQUIRED. Corrected readonly admission only; equality-checked cleanup and write single-flight retained. Red loading reproduced; green mounted16/16 (556.700ms), Node5/5, fixture/project types and build exit0. Pending new exact-SHA review. Evidence: /tmp/deep-reader-thinking-r3-20261202/. No Refresh/deployment.
   Timestamp: 2026-12-02
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Retain current Library controller ownership, not-ready/unknown Open admission and no preferences reads before ready. Add EPUB native/explicit Gemini Vision selection and typed forwarding/provenance confirmation. Backend capability refusal remains authoritative; no client key checks, paid calls or hidden fallback. Fixed JSON tests and type/build checks cover only affected UI; no complete mobile/live acceptance.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent backend nodes;
+4 pure UI + 4 mounted scenarios; type/build pass. Exact-SHA external review pending.
+No real DB/model/books/deployment acceptance. Historical evidence remains intact.
+Timestamp: 2026-12-02

@@ -52,15 +52,17 @@ Returns:
         )
 
     def open_source(self, doc_name: str, *, mode=None):
+        from .epub_extraction_contract import EpubExtractionMode
         from .source_session import SourceSession, SourceArtifact
         from .pdf_extraction_contract import PdfExtractionError, PdfExtractionFailureReason
-        if mode not in (None, "fast", "native"):
+        if isinstance(mode, EpubExtractionMode) or mode not in (None, "fast", "native"):
             raise PdfExtractionError(PdfExtractionFailureReason.MODE_NOT_APPLICABLE,
-                                     "OCR and auto extraction modes apply only to PDF sources.")
+                                     "OCR, auto, and EPUB extraction modes do not apply to TXT sources.")
         path = self.source_path(doc_name)
         source = path.read_bytes()
         return SourceSession(identity=self._identity(source), source_path=path,
             source_resolver=lambda: self.source_path(doc_name),
             extract=lambda: SourceArtifact(self.extract(doc_name, source_bytes=source)),
             status=lambda state: {"requested_pdf_extraction_mode": mode,
-                                  "pdf_extraction_provenance": "not_applicable"})
+                                  "pdf_extraction_provenance": "not_applicable",
+                                  "epub_extraction_provenance": "not_applicable"})

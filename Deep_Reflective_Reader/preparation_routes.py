@@ -8,7 +8,7 @@ from app.task_layout_readiness import TaskLayoutNotReadyError
 from doc_loaders.pdf_extraction_contract import PdfExtractionError, PdfExtractionFailureReason
 from api_schemas import (PrepareDocumentRequest, PrepareDocumentResponse,
     PrepareTaskLayoutRequest, PrepareTaskLayoutResponse, PdfExtractionFailureResponse,
-    PdfExtractionMetadataResponse, PreparationValidationFailureResponse, GetDocumentTaskLayoutRequest)
+    PdfExtractionMetadataResponse, EpubExtractionMetadataResponse, PreparationValidationFailureResponse, GetDocumentTaskLayoutRequest)
 from reading_content_routes import get_document_task_layout
 
 router = APIRouter()
@@ -64,6 +64,7 @@ def _pdf_extraction_failure_response(request, error: PdfExtractionError) -> JSON
         reason=error.reason,
         detail=str(error),
         pdf_extraction=PdfExtractionMetadataResponse(requested_mode=request.pdf_extraction_mode),
+        epub_extraction=EpubExtractionMetadataResponse(requested_mode=request.epub_extraction_mode),
     )
     return JSONResponse(
         status_code=_PDF_EXTRACTION_FAILURE_HTTP_STATUS[error.reason],
@@ -79,6 +80,14 @@ def _pdf_extraction_metadata(request, assets) -> PdfExtractionMetadataResponse:
     )
 
 
+def _epub_extraction_metadata(request, assets) -> EpubExtractionMetadataResponse:
+    return EpubExtractionMetadataResponse(
+        requested_mode=request.epub_extraction_mode,
+        effective_mode=assets.effective_epub_extraction_mode,
+        provenance=assets.epub_extraction_provenance,
+    )
+
+
 @router.post("/documents/prepare", response_model=PrepareDocumentResponse, responses=_PREPARATION_ERROR_RESPONSES)
 @_track_current_preparation
 def prepare_document(request: PrepareDocumentRequest, response: Response, *, ports: PreparationPorts):
@@ -90,6 +99,7 @@ def prepare_document(request: PrepareDocumentRequest, response: Response, *, por
             mode=request.mode,
             structured_parser_mode=request.structured_parser_mode,
             pdf_extraction_mode=request.pdf_extraction_mode,
+            epub_extraction_mode=request.epub_extraction_mode,
             toc_hint=request.toc_hint,
             enhancement_intent=request.enhancement_intent,
         )
@@ -116,6 +126,7 @@ def prepare_document(request: PrepareDocumentRequest, response: Response, *, por
             bundle_ready=assets.bundle_ready,
             errors=list(assets.errors),
             pdf_extraction=_pdf_extraction_metadata(request, assets),
+            epub_extraction=_epub_extraction_metadata(request, assets),
         )
     except PdfExtractionError as error:
         return _pdf_extraction_failure_response(request, error)
@@ -146,6 +157,7 @@ def prepare_task_layout(request: PrepareTaskLayoutRequest, *, ports: Preparation
                 mode="base",
                 structured_parser_mode=request.structured_parser_mode,
                 pdf_extraction_mode=request.pdf_extraction_mode,
+                epub_extraction_mode=request.epub_extraction_mode,
                 toc_hint=request.toc_hint,
                 enhancement_intent=request.enhancement_intent,
             )
@@ -174,6 +186,10 @@ def prepare_task_layout(request: PrepareTaskLayoutRequest, *, ports: Preparation
             pdf_extraction=(
                 _pdf_extraction_metadata(request, assets) if assets is not None
                 else PdfExtractionMetadataResponse(requested_mode=request.pdf_extraction_mode)
+            ),
+            epub_extraction=(
+                _epub_extraction_metadata(request, assets) if assets is not None
+                else EpubExtractionMetadataResponse(requested_mode=request.epub_extraction_mode)
             ),
         )
     except TaskLayoutNotReadyError as error:

@@ -15,6 +15,7 @@ import type {
   DocumentManagementItem,
   DocumentTaskLayout,
   DocumentUploadConflictPolicy,
+  EpubExtractionMode,
   RequestStatus,
   PdfExtractionMode,
   TocHint,
@@ -62,6 +63,7 @@ export function useFileManagementController({
   const libraryOpenRef = useRef(false);
   const uploadRequestRef = useRef(0);
   const uploadPdfModeRef = useRef<PdfExtractionMode>("fast");
+  const uploadEpubModeRef = useRef<EpubExtractionMode>("native");
   const uploadBusyRef = useRef(false);
   const prepareBusyRef = useRef(false);
   const openingRequest = useRef<AbortController | null>(null);
@@ -272,7 +274,7 @@ export function useFileManagementController({
 
     setUploadStatus("validating");
     const extension = file.name.split(".").pop()?.toLowerCase() || "";
-    if (!["txt", "pdf"].includes(extension)) {
+    if (!["txt", "pdf", "epub"].includes(extension)) {
       setUploadDraft({
         file,
         fileName: file.name,
@@ -290,6 +292,7 @@ export function useFileManagementController({
       fileSizeBytes: file.size,
       fileType: file.type || extension,
       pdfMode: extension === "pdf" ? uploadPdfModeRef.current : undefined,
+      epubMode: extension === "epub" ? uploadEpubModeRef.current : undefined,
     });
     setUploadStatus("selected");
   }
@@ -354,6 +357,7 @@ export function useFileManagementController({
         prepareStatus: "queued",
         prepareMessage: "Preparation queued.",
         pdfMode: draft.pdfMode,
+        epubMode: draft.epubMode,
         tocHint: draft.tocHint || "auto",
       };
       if (!result.docName?.trim()) throw new Error("Upload returned no document name.");
@@ -409,7 +413,7 @@ export function useFileManagementController({
         uncertainPreparations.current.delete(snapshot.docName);
       } else {
         operation.dispatched = true;
-        await preparationService.prepareReader(snapshot.docName, snapshot.pdfMode, abort.signal, snapshot.tocHint);
+        await preparationService.prepareReader(snapshot.docName, snapshot.pdfMode, abort.signal, snapshot.tocHint, snapshot.epubMode);
       }
       if (uploadPreparation.current !== operation) return;
       blockedDocuments.current.delete(snapshot.docName);
@@ -631,17 +635,42 @@ export function useFileManagementController({
     }
   }
 
+  function changeUploadEpubMode(mode: EpubExtractionMode) {
+    if (uploadBusyRef.current || prepareBusyRef.current || uploadStatus === "conflict") return;
+    if (uploadResult && uncertainPreparations.current.has(uploadResult.docName)) return;
+    invalidateOpen();
+    if (uploadResult?.epubMode) {
+      uploadEpubModeRef.current = mode;
+      setUploadResult({ ...uploadResult, epubMode: mode, prepareStatus: "initial", prepareMessage: "" });
+    } else if (uploadDraft?.epubMode) {
+      uploadEpubModeRef.current = mode;
+      setUploadDraft({ ...uploadDraft, epubMode: mode });
+    }
+  }
+
   function requestPrepareDocument(item: DocumentManagementItem) {
     if (prepareBusyRef.current || uploadBusyRef.current || item.sourceStatus !== "available" || item.preparationStatus === "building") return;
     invalidateOpen();
-    setPrepareState({ item, pdfMode: item.sourceType === "pdf" ? "fast" : undefined,
-      status: "initial", message: "", readerReady: false });
+    setPrepareState({
+      item,
+      pdfMode: item.sourceType === "pdf" ? "fast" : undefined,
+      epubMode: item.sourceType === "epub" ? "native" : undefined,
+      status: "initial",
+      message: "",
+      readerReady: false,
+    });
   }
 
   function changePreparePdfMode(pdfMode: PdfExtractionMode) {
     if (prepareBusyRef.current) return;
     invalidateOpen();
     setPrepareState((current) => current && ({ ...current, pdfMode, status: "initial", message: "" }));
+  }
+
+  function changePrepareEpubMode(epubMode: EpubExtractionMode) {
+    if (prepareBusyRef.current) return;
+    invalidateOpen();
+    setPrepareState((current) => current && ({ ...current, epubMode, status: "initial", message: "" }));
   }
 
   function changeUploadTocHint(tocHint: TocHint) {
@@ -689,7 +718,7 @@ export function useFileManagementController({
           message: readerReady ? "Existing layout is available." : "Server work may still be running. No new preparation was submitted." });
         return;
       }
-      await preparationService.prepareReader(snapshot.item.docName, snapshot.pdfMode, undefined, snapshot.tocHint);
+      await preparationService.prepareReader(snapshot.item.docName, snapshot.pdfMode, undefined, snapshot.tocHint, snapshot.epubMode);
       acceptReadableDocument(snapshot.item.docName);
       setPrepareState({ ...snapshot, status: "success", message: "Document prepared.", readerReady: true });
     } catch (error) {
@@ -715,6 +744,8 @@ export function useFileManagementController({
     changePrepareTocHint,
     changeUploadPdfMode,
     changePreparePdfMode,
+    changeUploadEpubMode,
+    changePrepareEpubMode,
     requestPrepareDocument,
     closePrepareDocument,
     prepareExistingDocument,

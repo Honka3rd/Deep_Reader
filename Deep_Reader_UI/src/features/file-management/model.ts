@@ -2,6 +2,7 @@ import type {
   DocumentLifecycleActionResponse,
   DocumentManagementItem,
   DocumentUploadResponse,
+  EpubExtractionMode,
   RequestStatus,
   PdfExtractionMode,
   TocHint,
@@ -20,6 +21,7 @@ export type FileUploadStatus =
 export interface FileUploadDraft {
   tocHint?: TocHint;
   pdfMode?: PdfExtractionMode;
+  epubMode?: EpubExtractionMode;
   file: File;
   fileName: string;
   fileSizeBytes: number;
@@ -29,6 +31,7 @@ export interface FileUploadDraft {
 export interface FileUploadResult {
   tocHint?: TocHint;
   pdfMode?: PdfExtractionMode;
+  epubMode?: EpubExtractionMode;
   docName: string;
   sourceFilename: string;
   message: string;
@@ -41,6 +44,7 @@ export interface DocumentPrepareState {
   tocHint?: TocHint;
   item: DocumentManagementItem;
   pdfMode?: PdfExtractionMode;
+  epubMode?: EpubExtractionMode;
   status: RequestStatus;
   message: string;
   readerReady: boolean;
@@ -176,6 +180,8 @@ export function getDocumentSourceTypeLabel(
       return "PDF";
     case "txt":
       return "TXT";
+    case "epub":
+      return "EPUB";
     case "unknown":
     default:
       return "Unknown type";

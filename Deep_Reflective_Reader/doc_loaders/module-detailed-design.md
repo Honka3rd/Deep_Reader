@@ -1,5 +1,38 @@
 # doc_loaders Detailed Design
 
+## EPUB Loader and Gemini Multimodal Extraction (2026-12-01, locally verified)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+`doc_loaders/` adds `EpubDocumentLoader` (`epub_document_loader.py`) and
+`EpubExtractionMode` (`epub_extraction_contract.py`: `native` | `gemini_vision`),
+registered in `DocumentLoaderFactory` for `.epub` sources and unambiguous bare
+stems. Source resolution reuses `resolve_raw_source_path(base_dir, doc_name, ".epub")`
+and `SourceSession` revision/hash verification before structured save.
+
+- **Archive and XML safety**: enforce bounded ZIP entry count, per-entry and total
+  uncompressed byte caps, reject encrypted entries/path traversal, and reject DTD/entity
+  declarations before XML parsing.
+- **`native` mode (default)**: deterministic local extraction from `META-INF/container.xml`,
+  OPF manifest/spine reading order and XHTML/HTML/SVG text blocks, with zero external
+  network or model calls. Empty text raises `PdfExtractionError(NO_TEXT)`. Bounded
+  spine/TOC/image counts are recorded in provenance metadata without fabricating page
+  boundaries or overriding downstream parser authority.
+- **`gemini_vision` mode (explicit opt-in)**: uses `google-genai` Interactions API
+  (`client.interactions.create(..., store=False)`) with `gemini-3.5-flash-lite` by
+  default (configurable via `DEEP_READER_EPUB_GEMINI_MODEL`; deprecated `gemini-2.5-*` /
+  `2.0-*` / `1.5-*` models rejected) to transcribe embedded spine images within bounded
+  image count and inline byte caps (`BUDGET_EXCEEDED` on overflow, `ENGINE_UNAVAILABLE`
+  when `GEMINI_API_KEY` / SDK is absent, `EXTRACTION_FAILED` on provider errors).
+  `ExtractionIdentity` binds `mode="gemini_vision"` and extraction-affecting vision
+  settings so `native` and `gemini_vision` caches never collide and warm cache hits
+  perform zero paid calls.
+- **Cross-loader mode isolation**: `PdfDocumentLoader` and `TextDocumentLoader` reject
+  `EpubExtractionMode` values with `MODE_NOT_APPLICABLE`, while `EpubDocumentLoader`
+  rejects PDF `ocr`/`auto` modes with `MODE_NOT_APPLICABLE`.
+
 ## DOCLOAD-01–03 Source Boundary Audit (2026-11-13)
 
 Implemented correction: PDF and TXT source resolution validates the shared logical
@@ -1882,3 +1915,45 @@ No production deployment or user-artifact writes occurred. Updated requirements
 must be installed or the image rebuilt to supply fontTools. Unsupported Auto
 graphics remain conservative as specified in 18.7; passing this matrix does not
 claim universal PDF coverage. Loader follow-up is 5/5 complete.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+Preserve OPF spine order, canonical Unicode and SourceSession identity/revalidation. Native is local only; explicit vision requires the injected selected-provider image port even on warm reuse. Reject hidden-void parsing loss, decoded XML declarations, missing spine/image references and ambiguous ZIP entries; do not interpret blank model output as decorative. Version extraction identities for the corrected parser, prompt, model, image/output/archive limits.
+
+The partner sections dated 2026-12-01 record source-branch claims only. This
+merge requires new bounded evidence; real DB/model/books/deployment remain unverified.
+
+### WINTER-INTEGRATION bounded result (2026-12-02; pending exact-SHA review)
+
+Actual native parsing and bounded archive/XML/HTML controls; SourceSession capture/revalidation and mode/settings/source cache isolation. Formal pipeline rejects changed sources without saving. Vision transport exercises the real pinned SDK with synthetic HTTP.
+
+Final non-overlapping selections: EPUB partner/integration 48 passed (pytest 2.74s,
+process 3.57s); registry/lifetime/SDK/wiring/current API adjacent 131 passed
+(pytest 7.76s, process 8.97s). These are 179 distinct nodes in two invocations,
+not one full-suite run. Earlier failed executions are preserved under
+`/tmp/deep-reader-winter-integration-20261202/`; overlapping retries are not added.
+UI fixed-JSON contracts 4/4 and mounted StrictMode scenarios 4/4 pass; project and
+fixture types and build pass. Browser fixture cleanup emitted one React act warning;
+build retains its large-chunk advisory. No true DB, model, private-book, Docker,
+deployment, push, complete UI or semantic-quality acceptance is claimed.
+
+Current configuration supersedes partner environment/model selection: only
+DEEP_READER_LLM_TYPE and DEEP_READER_LLM_API_KEY; no vendor-key fallback or model
+environment override. Native extraction is model-free, but full preparation can
+still require language/profile services. Gemini local token counting and compatible
+Embedding remain unavailable; capacity-required learning/profile/structure work and
+embedding-dependent index/retrieval/QA are not certified by this image capability.
+No estimate, fallback, index migration or additional provider implementation is added.
+
+Current image identity: registry model gemini-3.5-flash-lite, prompt
+`epub-image-transcribe-v2`, output budget8192, image count20/image bytes15MiB,
+archive entry4096/member32MiB/total128MiB. Limits are constructor-owned, not new
+environment variables. Native and vision version2 identify corrected parsing.
+Only exact `[DECORATIVE]` denotes a non-informational image; blank/refusal/partial/
+continuation/transport failure rejects. Unsupported/external images reject explicit
+vision; native never fetches them. Decoded DTD/entity declarations (including UTF16),
+hidden HTML void elements, duplicate members, missing spine content and member CRC
+failure have bounded controls. This is not a universal EPUB rendering engine.
+Model input/output contract: https://aistudio.google.com/docs/models/gemini-3.5-flash-lite .
+Pinned google-genai3.6.1 actual HTTP serialization is tested, not just create kwargs.

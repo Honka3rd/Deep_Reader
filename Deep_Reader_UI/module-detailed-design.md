@@ -1,5 +1,9 @@
 # Deep_Reader_UI Detailed Design
 
+## EPUB upload and Gemini Vision preparation control (2026-12-01, locally verified)
+
+`Deep_Reader_UI` extends `DocumentManagementSourceType` with `"epub"`, enables `.epub` (`application/epub+zip`) file selection in `file-management`, displays `"EPUB"` source-type labels, and adds `EpubModeControl` (`native` | `gemini_vision`) during post-upload preparation and in the existing-document Prepare dialog for `.epub` items. `TaskLayoutService` and `DocumentPreparationService` forward `epub_extraction_mode` and validate returned `epub_extraction` provenance (`applied` | `reused`) without introducing UI-owned backend state or hidden mutations.
+
 ## LEARN-03 public recovery contract (2026-11-17, locally verified)
 
 The typed learning service accepts the two backend-defined known recovery failure codes while preserving submission reason/admission and source/settings/current-slot guards. Existing session recovery displays failed, retains saved/partial data and permits only explicit retry with a fresh command. Unknown-cost consent and zero automatic paid retry remain. UI is a projection of backend truth; no new backend behavior is defined here.
@@ -4932,3 +4936,30 @@ Existing >500kB chunk warning remains. Raw logs/diff/source identity:
 prior backend20/20 evidence is reused, not claimed rerun. No live storage/model,
 full App, fresh keyboard/mobile or deployment verification. Owned Vite/tab closed.
 A new exact-SHA review is required; Refresh remains excluded.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+Retain current Library controller ownership, not-ready/unknown Open admission and no preferences reads before ready. Add EPUB native/explicit Gemini Vision selection and typed forwarding/provenance confirmation. Backend capability refusal remains authoritative; no client key checks, paid calls or hidden fallback. Fixed JSON tests and type/build checks cover only affected UI; no complete mobile/live acceptance.
+
+### WINTER-INTEGRATION bounded result (2026-12-02; pending exact-SHA review)
+
+Library forwards EPUB mode through the existing typed services and retains readiness/abort/late-result ownership. Mode control explains that Vision requires configured Gemini and never changes provider automatically. Four Node contracts preserve partner label/filter/payload/provenance assertions. Four actual mounted scenarios verify native, MUI vision rejection, cancelled-upload late success and unmount isolation; all external fetches are fixed JSON and unexpected ports fail.
+
+Final non-overlapping selections: EPUB partner/integration 48 passed (pytest 2.74s,
+process 3.57s); registry/lifetime/SDK/wiring/current API adjacent 131 passed
+(pytest 7.76s, process 8.97s). These are 179 distinct nodes in two invocations,
+not one full-suite run. Earlier failed executions are preserved under
+`/tmp/deep-reader-winter-integration-20261202/`; overlapping retries are not added.
+UI fixed-JSON contracts 4/4 and mounted StrictMode scenarios 4/4 pass; project and
+fixture types and build pass. Browser fixture cleanup emitted one React act warning;
+build retains its large-chunk advisory. No true DB, model, private-book, Docker,
+deployment, push, complete UI or semantic-quality acceptance is claimed.
+
+Current configuration supersedes partner environment/model selection: only
+DEEP_READER_LLM_TYPE and DEEP_READER_LLM_API_KEY; no vendor-key fallback or model
+environment override. Native extraction is model-free, but full preparation can
+still require language/profile services. Gemini local token counting and compatible
+Embedding remain unavailable; capacity-required learning/profile/structure work and
+embedding-dependent index/retrieval/QA are not certified by this image capability.
+No estimate, fallback, index migration or additional provider implementation is added.

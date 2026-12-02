@@ -19,6 +19,7 @@ from llm.provider_types import LLMProviderType, ProviderConfigurationError, norm
 
 
 class ProviderCapability(StrEnum):
+    IMAGE_TRANSCRIPTION = "image_transcription"
     TEXT = "text"
     OUTPUT_BUDGET = "output_budget"
     STRUCTURED_OUTPUT = "structured_output"
@@ -71,7 +72,7 @@ PROVIDER_REGISTRY = {
     LLMProviderType.GEMINI: ProviderRegistration(
         builder=_build_gemini, default_model="gemini-3.5-flash-lite",
         supported_models=frozenset({"gemini-3.5-flash-lite"}),
-        capabilities=frozenset({ProviderCapability.TEXT, ProviderCapability.OUTPUT_BUDGET,
+        capabilities=frozenset({ProviderCapability.IMAGE_TRANSCRIPTION, ProviderCapability.TEXT, ProviderCapability.OUTPUT_BUDGET,
                                 ProviderCapability.STRUCTURED_OUTPUT, ProviderCapability.SINGLE_ATTEMPT}),
         required_modules=("google.genai",),
     ),
@@ -133,6 +134,15 @@ class LLMProviderResolver:
         if not present:
             raise ProviderConfigurationError("provider_dependency_unavailable", stage="dependencies", provider=self.provider_type)
 
+    def admit_capability(self, capability: ProviderCapability) -> str:
+        """Return selected model without building a client; closed lifetimes reject."""
+        registration, model = self._admit(required_capabilities=frozenset({capability}))
+        with self._lock:
+            if self._closed:
+                raise ProviderConfigurationError("provider_closed", stage="lifecycle", provider=self.provider_type)
+            self._check_dependencies(registration)
+        return model
+
     def get(self, provider_type: object = _USE_CONFIGURED, *,
             required_capabilities: frozenset[ProviderCapability] = frozenset()) -> LLMProvider:
         registration, model = self._admit(provider_type, required_capabilities=required_capabilities)
@@ -149,6 +159,7 @@ class LLMProviderResolver:
                                                 target_max_output_tokens=self._output_budget)
                 valid = isinstance(instance, LLMProvider) and instance.get_model_capabilities().model_name == model
                 methods = {
+                    ProviderCapability.IMAGE_TRANSCRIPTION: "transcribe_image",
                     ProviderCapability.TEXT: "complete_text",
                     ProviderCapability.OUTPUT_BUDGET: "complete_text_with_output_budget",
                     ProviderCapability.STRUCTURED_OUTPUT: "complete_text_with_output_budget",

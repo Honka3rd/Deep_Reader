@@ -48,12 +48,21 @@ export interface DocumentTaskLayout {
 
 export type StructureParserMode = "common" | "llm_enhanced";
 export type PdfExtractionMode = "fast" | "ocr" | "auto";
+export type EpubExtractionMode = "native" | "gemini_vision";
 export interface PdfExtractionMetadata {
   requested_mode: PdfExtractionMode;
   effective_mode: PdfExtractionMode | null;
   provenance: "unknown" | "not_applicable" | "applied" | "reused";
 }
-export type PreparedTaskLayout = DocumentTaskLayout & { pdf_extraction?: PdfExtractionMetadata };
+export interface EpubExtractionMetadata {
+  requested_mode: EpubExtractionMode | null;
+  effective_mode: EpubExtractionMode | null;
+  provenance: "unknown" | "not_applicable" | "applied" | "reused";
+}
+export type PreparedTaskLayout = DocumentTaskLayout & {
+  pdf_extraction?: PdfExtractionMetadata;
+  epub_extraction?: EpubExtractionMetadata;
+};
 export type ManualStructureAnchorType = "char_range" | "page_range";
 
 export interface AnchorEvidence {
@@ -238,7 +247,7 @@ export interface DocumentListResponse {
   total: number;
 }
 
-export type DocumentManagementSourceType = "txt" | "pdf" | "unknown";
+export type DocumentManagementSourceType = "txt" | "pdf" | "epub" | "unknown";
 export type DocumentManagementSourceStatus =
   | "unknown"
   | "available"

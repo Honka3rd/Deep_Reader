@@ -65,7 +65,7 @@ class PostgresStructuredDocumentStore:
     use ``data/structured`` as the structured document read/write location.
     """
 
-    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt")
+    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt", ".epub")
 
     def __init__(
         self,
@@ -1786,8 +1786,10 @@ class PostgresStructuredDocumentStore:
                 "SELECT document_name FROM documents WHERE namespace = %s AND "
                 "(document_name = ANY(%s) OR "
                 "(left(document_name, -4) = ANY(%s) AND "
-                "lower(right(document_name, 4)) IN ('.pdf', '.txt')))",
-                (self.namespace, stems, stems)).fetchall()
+                "lower(right(document_name, 4)) IN ('.pdf', '.txt')) OR "
+                "(left(document_name, -5) = ANY(%s) AND "
+                "lower(right(document_name, 5)) = '.epub'))",
+                (self.namespace, stems, stems, stems)).fetchall()
         existing = {row[0] for row in rows}
         return {name: StorageNamespaceHelper.resolve(name, existing=existing,
             raw_names=StorageNamespaceHelper.raw_names(getattr(self, 'raw_root', Path('data/raw')), name))

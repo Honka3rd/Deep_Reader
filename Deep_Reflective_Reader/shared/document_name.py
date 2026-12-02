@@ -13,7 +13,7 @@ def document_name(value: str) -> str:
             or drive_prefix or any(c in name for c in "/\\")):
         raise ValueError("invalid_document_name")
     # A suffix cannot turn an empty/dot identity into a valid storage namespace.
-    for suffix in (".structured.json", ".pdf", ".txt"):
+    for suffix in (".structured.json", ".pdf", ".txt", ".epub"):
         if name.lower().endswith(suffix) and name[:-len(suffix)].strip() in {"", ".", ".."}:
             raise ValueError("invalid_document_name")
     return name

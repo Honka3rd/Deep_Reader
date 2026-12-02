@@ -18,6 +18,7 @@ from doc_loaders.document_load_errors import (
     RawTextRequiresOcrError,
 )
 from doc_loaders.document_loader_factory import DocumentLoaderFactory
+from doc_loaders.epub_extraction_contract import EpubExtractionMode
 from doc_loaders.pdf_extraction_contract import (
     PdfExtractionMode,
 )
@@ -159,6 +160,7 @@ class DocumentPreparationPipeline:
         structured_parser_mode: SectionSplitterMode | str = SectionSplitterMode.COMMON,
         *,
         pdf_extraction_mode: PdfExtractionMode | str | None = None,
+        epub_extraction_mode: EpubExtractionMode | str | None = None,
         toc_hint: str | None = None,
         enhancement_intent: str = "restore_source",
     ) -> PreparedDocumentAssets:
@@ -172,7 +174,7 @@ class DocumentPreparationPipeline:
         if self.identity_resolver is not None:
             doc_name = self.identity_resolver(doc_name)
         if (PreparationMode.resolve(mode) == PreparationMode.FREE_QA
-                and not force_rebuild and pdf_extraction_mode is None
+                and not force_rebuild and pdf_extraction_mode is None and epub_extraction_mode is None
                 and SectionSplitterMode.resolve(structured_parser_mode) == SectionSplitterMode.COMMON
                 and toc_hint is None
                 and self.structured_document_store.exists(self._structured_config(doc_name))):
@@ -184,12 +186,18 @@ class DocumentPreparationPipeline:
                     assets.bundle_ready = self._prepare_bundle(doc_name, assets.raw_text, assets, False)
             self._log_preparation_result(assets, reused=True)
             return assets
+        resolved_epub_mode = (
+            EpubExtractionMode(epub_extraction_mode)
+            if epub_extraction_mode is not None
+            else None
+        )
+        selected_mode = resolved_epub_mode if resolved_epub_mode is not None else pdf_extraction_mode
         scope = getattr(self.loader_factory, "preparation_scope", nullcontext)
         with scope():
             loader = self.loader_factory.get(doc_name)
             open_source = getattr(loader, "open_source", None)
             with log_stage(logger, "source_capture"):
-                session = open_source(doc_name, mode=pdf_extraction_mode) if callable(open_source) else None
+                session = open_source(doc_name, mode=selected_mode) if callable(open_source) else None
             assets = self._prepare_in_scope(doc_name, force_rebuild, mode, structured_parser_mode,
                 source_session=session, **hint_options)
         return assets
@@ -371,11 +379,12 @@ class DocumentPreparationPipeline:
         structured_parser_mode: SectionSplitterMode | str = SectionSplitterMode.COMMON,
         *, toc_hint: str | None = None, enhancement_intent: str = "restore_source",
         pdf_extraction_mode: PdfExtractionMode | str | None = None,
+        epub_extraction_mode: EpubExtractionMode | str | None = None,
     ) -> PreparedDocumentResult:
         """Prepare document artifacts, then load reusable runtime artifacts."""
         preparation_mode = PreparationMode.resolve(mode)
         if (preparation_mode == PreparationMode.FREE_QA and not force_rebuild
-                and pdf_extraction_mode is None and toc_hint is None
+                and pdf_extraction_mode is None and epub_extraction_mode is None and toc_hint is None
                 and SectionSplitterMode.resolve(structured_parser_mode) == SectionSplitterMode.COMMON):
             if self.identity_resolver is not None:
                 doc_name = self.identity_resolver(doc_name)
@@ -394,6 +403,7 @@ class DocumentPreparationPipeline:
             mode=preparation_mode,
             structured_parser_mode=structured_parser_mode,
             **({"pdf_extraction_mode": pdf_extraction_mode} if pdf_extraction_mode is not None else {}),
+            **({"epub_extraction_mode": epub_extraction_mode} if epub_extraction_mode is not None else {}),
             **({"toc_hint": toc_hint} if toc_hint is not None else {}),
             **({"enhancement_intent": enhancement_intent} if enhancement_intent != "restore_source" else {}),
         )

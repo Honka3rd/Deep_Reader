@@ -56,7 +56,7 @@ def expected_preparation(*, mode='base', structured=True, faiss=False, profile=F
         'success': success, 'structured_document_ready': structured,
         'structured_document_path': '/memory/Prepared.json', 'faiss_ready': faiss,
         'profile_ready': profile, 'bundle_ready': bundle, 'errors': errors or [],
-        'pdf_extraction': pdf or pdf_metadata()}
+        'pdf_extraction': pdf or pdf_metadata(), 'epub_extraction': {'requested_mode':None,'effective_mode':None,'provenance':'unknown'}}
 
 
 def expected_layout(layout_only):
@@ -78,7 +78,7 @@ def expected_layout(layout_only):
                 'fallback_task_unit_ratio': 0.0, 'raw_text_length': 10, 'avg_chars_per_section': 10.0,
                 'sections_per_10k_chars': 1000.0, 'fallback_section_like_count': 0}},
         'profile_diagnostics': None, 'parse_provenance': None,
-        'pdf_extraction': pdf_metadata(effective=None, provenance='unknown') if layout_only else pdf_metadata()}
+        'pdf_extraction': pdf_metadata(effective=None, provenance='unknown') if layout_only else pdf_metadata(), 'epub_extraction': {'requested_mode':None,'effective_mode':None,'provenance':'unknown'}}
 
 
 @pytest.fixture
@@ -181,7 +181,7 @@ def post(c, endpoint='prepare', **fields):
 def assert_prepare_call(c, **changes):
     c.pipeline.prepare.assert_called_once_with(doc_name=DOC, force_rebuild=False, mode='base',
         structured_parser_mode='common', pdf_extraction_mode=changes.get('pdf_extraction_mode', 'fast'),
-        toc_hint=changes.get('toc_hint', 'auto'), enhancement_intent='restore_source')
+        epub_extraction_mode=None, toc_hint=changes.get('toc_hint', 'auto'), enhancement_intent='restore_source')
 
 
 @pytest.mark.parametrize('mode,flags,status,success', [
@@ -201,7 +201,7 @@ def test_readiness_uses_formal_mode_requirements(preparation_api, mode, flags, s
     assert response.json() == expected_preparation(mode=mode, structured=structured,
         faiss=faiss, profile=profile, bundle=bundle, success=success)
     c.pipeline.prepare.assert_called_once_with(doc_name=DOC, force_rebuild=False, mode=mode,
-        structured_parser_mode='common', pdf_extraction_mode='fast', toc_hint='auto', enhancement_intent='restore_source')
+        structured_parser_mode='common', pdf_extraction_mode='fast', epub_extraction_mode=None, toc_hint='auto', enhancement_intent='restore_source')
     assert c.calls == ['prepare'] and not c.repository.mock_calls and not c.profiles.mock_calls
     assert c.activity.snapshot() == ({OTHER: 'failed'} if success else {OTHER: 'failed', DOC: 'failed'})
 
@@ -209,11 +209,11 @@ def test_readiness_uses_formal_mode_requirements(preparation_api, mode, flags, s
 def test_explicit_options_are_forwarded_once(preparation_api):
     c = preparation_api(asset_changes={'requested_pdf_extraction_mode': 'auto',
         'effective_pdf_extraction_mode': 'auto', 'pdf_extraction_provenance': 'applied'})
-    response = post(c, force_rebuild=True, pdf_extraction_mode='auto', toc_hint='absent')
+    response = post(c, force_rebuild=True, pdf_extraction_mode='auto', epub_extraction_mode=None, toc_hint='absent')
     assert response.status_code == 200
     assert response.json() == expected_preparation(pdf=pdf_metadata(requested='auto', effective='auto', provenance='applied'))
     c.pipeline.prepare.assert_called_once_with(doc_name=DOC, force_rebuild=True, mode='base',
-        structured_parser_mode='common', pdf_extraction_mode='auto', toc_hint='absent', enhancement_intent='restore_source')
+        structured_parser_mode='common', pdf_extraction_mode='auto', epub_extraction_mode=None, toc_hint='absent', enhancement_intent='restore_source')
     assert c.calls == ['prepare'] and c.activity.snapshot() == {OTHER: 'failed'}
 
 
@@ -290,7 +290,8 @@ def test_pdf_error_contract_is_preserved(preparation_api, endpoint, reason, stat
     response = post(c, endpoint)
     assert response.status_code == status and response.json() == {'doc_name': DOC,
         'reason': reason.value, 'detail': 'fixed extraction failure',
-        'pdf_extraction': pdf_metadata(effective=None, provenance='unknown')}
+        'pdf_extraction': pdf_metadata(effective=None, provenance='unknown'),
+        'epub_extraction': {'requested_mode':None,'effective_mode':None,'provenance':'unknown'}}
     assert_prepare_call(c)
     assert not c.repository.mock_calls
     assert c.activity.snapshot() == {OTHER: 'failed', DOC: 'failed'}

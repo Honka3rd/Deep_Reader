@@ -59,3 +59,16 @@ def open_llm_provider(resolver):
         yield ConfiguredLLMProvider(resolver)
     finally:
         resolver.close()
+
+
+class ConfiguredImageTranscriber:
+    """The loader borrows this capability; the LLM Resource owns/ends its client."""
+    def __init__(self, provider):
+        self.provider = provider
+
+    @property
+    def model_name(self):
+        return self.provider.resolver.admit_capability(Capability.IMAGE_TRANSCRIPTION)
+
+    def transcribe_image(self, image_bytes, mime_type):
+        return self.provider.resolver.get(required_capabilities=frozenset({Capability.IMAGE_TRANSCRIPTION})).transcribe_image(image_bytes, mime_type)

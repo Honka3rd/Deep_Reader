@@ -209,6 +209,17 @@
   Timestamp: 2026-11-17
 
 
+## EPUB loader and Gemini multimodal suite (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-10: Add `scripts/test_epub_loader_and_gemini_vision.py` and allow `"epub"` in `private_book_corpus.py`.
+  Acceptance: Deterministic EPUB parsing, ZIP/DTD security bounds, `gemini_vision` SDK contract/failure modes, namespace/schema checks and existing loader boundary tests pass.
+  Evidence: `scripts/test_epub_loader_and_gemini_vision.py`, `scripts/private_book_corpus.py`; 15/15 tests pass without skips.
+  Timestamp: 2026-12-01
+
 ## Learning public recovery audit (2026-11-17)
 
 - [x] LEARN-03: Preserve known recovery failures across the public contract.
@@ -791,4 +802,18 @@ Timestamp: 2026-12-02
   Evidence: user-confirmed exact-SHA external approval and existing 80 lightweight
   controls; no rerun in this documentation-only closeout. This closes only this
   implemented boundary, not real-model, full-pipeline, storage or deployment acceptance.
+Timestamp: 2026-12-02
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Adapt the eight original EPUB test methods (the reported fifteen included seven imported tests). Remove dependency fabrication/sys.modules replacement and duplicate collection. Preserve independent native/cache/naming assertions, replace private profile-method mocking with formal orchestration over memory ports, and verify actual Gemini SDK through mocked transport. No full/live suite.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
 Timestamp: 2026-12-02

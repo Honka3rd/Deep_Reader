@@ -498,6 +498,14 @@ Add normalization, detector and captured-log regression matrices; real profile b
 Verification: New boundary suite 13/13 (real file/PostgreSQL); external detector 4/4 and normalization 3/3; adjacent/focused total 207/207, zero skips after documented runner cwd correction. Two full hash-verified book copies across file/SQL retain accepted assets under three invalid rebuild replies. `/tmp/lang-unit1-847f0d6/report.txt`. Unit 1 evidence is retained; LANG-03 is verified in its separate design section. External language approval remains pending.
 
 
+## EPUB loader and Gemini multimodal regression suite (2026-12-01, locally verified)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+Add `scripts/test_epub_loader_and_gemini_vision.py` covering deterministic OPF/spine/XHTML extraction, archive/XML security limits, `SourceSession` lazy capture and warm cache reuse, `gemini_vision` Interactions API multimodal transcription (`store=False`, missing key `ENGINE_UNAVAILABLE`, image budget `BUDGET_EXCEEDED`, cross-format `MODE_NOT_APPLICABLE`), and schema/namespace/SQL suffix contracts. `private_book_corpus.py` also accepts `"epub"` manifests.
+
 ## LEARN-03 public recovery contract (2026-11-17, locally verified)
 
 Add actual router + service + file/real PostgreSQL coverage for translation/hints and both new known failure codes. Verify first reconcile, read/wait/partial, command lookup, unchanged saved/checkpoints/receipts, zero recovery calls and explicit new-fence retry. UI-owned browser tests cover typed validators and the real learning session. Preserve existing LEARN-01/02 regression assertions.
@@ -2553,3 +2561,33 @@ Docker or deployment acceptance follows from this approval. Gemini local countin
 and compatible Embedding remain separate follow-up proposals, not implementation
 in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
 for the current two-field contract and feature limits.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+Adapt the eight original EPUB test methods (the reported fifteen included seven imported tests). Remove dependency fabrication/sys.modules replacement and duplicate collection. Preserve independent native/cache/naming assertions, replace private profile-method mocking with formal orchestration over memory ports, and verify actual Gemini SDK through mocked transport. No full/live suite.
+
+The partner sections dated 2026-12-01 record source-branch claims only. This
+merge requires new bounded evidence; real DB/model/books/deployment remain unverified.
+
+### WINTER-INTEGRATION bounded result (2026-12-02; pending exact-SHA review)
+
+Partner tests no longer fabricate dependencies in sys.modules or import another test class. Eight partner methods retain valid independent assertions, complemented by forty integration nodes; original source-branch 15-count included seven imported methods and is not reused as this merge evidence.
+
+Final non-overlapping selections: EPUB partner/integration 48 passed (pytest 2.74s,
+process 3.57s); registry/lifetime/SDK/wiring/current API adjacent 131 passed
+(pytest 7.76s, process 8.97s). These are 179 distinct nodes in two invocations,
+not one full-suite run. Earlier failed executions are preserved under
+`/tmp/deep-reader-winter-integration-20261202/`; overlapping retries are not added.
+UI fixed-JSON contracts 4/4 and mounted StrictMode scenarios 4/4 pass; project and
+fixture types and build pass. Browser fixture cleanup emitted one React act warning;
+build retains its large-chunk advisory. No true DB, model, private-book, Docker,
+deployment, push, complete UI or semantic-quality acceptance is claimed.
+
+Current configuration supersedes partner environment/model selection: only
+DEEP_READER_LLM_TYPE and DEEP_READER_LLM_API_KEY; no vendor-key fallback or model
+environment override. Native extraction is model-free, but full preparation can
+still require language/profile services. Gemini local token counting and compatible
+Embedding remain unavailable; capacity-required learning/profile/structure work and
+embedding-dependent index/retrieval/QA are not certified by this image capability.
+No estimate, fallback, index migration or additional provider implementation is added.

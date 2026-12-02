@@ -1,5 +1,16 @@
 # shared Checklist
 
+## EPUB logical suffix guard (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-03: Reject empty or dot-only stems before `.epub` in `document_name` while preserving valid `.epub` titles.
+  Acceptance: `".epub"`, `"..epub"` and `" .epub"` reject; Unicode/spaced `.epub` names pass.
+  Evidence: `shared/document_name.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## TASK-05 supporting contract (2026-11-15)
 
 - [x] TASK-05: Validate legacy summary/quiz outputs without masking corruption or losing valid prior artifacts.
@@ -123,3 +134,17 @@ No coding task should be considered complete unless the corresponding module che
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Extend only the recognized EPUB suffix for name validation; retain safe Unicode/legacy punctuation, qualified identity, length, containment and empty-stem rejection.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02

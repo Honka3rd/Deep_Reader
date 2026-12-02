@@ -187,7 +187,7 @@ class DocumentRename:
             kinds.add(move['kind'])
             names = (move['source'], move['target'])
             if move['kind'] == 'raw':
-                if any(Path(name).suffix.lower() not in ('.txt','.pdf') for name in names):
+                if any(Path(name).suffix.lower() not in ('.txt', '.pdf', '.epub') for name in names):
                     raise RenameRecoveryRequired(record['operation_id'])
                 names = tuple(logical if actual == logical or Path(actual).stem == logical else actual
                               for actual, logical in zip(names, (old, new)))

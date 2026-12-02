@@ -1,5 +1,16 @@
 # doc_loaders Checklist
 
+## EPUB Loader and Gemini Multimodal Extraction (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-01: Deliver deterministic `EpubDocumentLoader` (`native` mode), archive/XML safety bounds, `DocumentLoaderFactory` `.epub` selection, and explicit `gemini_vision` multimodal image extraction via `google-genai` Interactions API (`store=False`).
+  Acceptance: Valid OPF/spine/XHTML order, bounded ZIP/DTD rejection, lazy `SourceSession` capture/verify, zero external calls in `native` mode and on warm cache hits, bounded `gemini_vision` image transcription with `ENGINE_UNAVAILABLE`/`BUDGET_EXCEEDED`/`NO_TEXT`/`MODE_NOT_APPLICABLE` guards, and unchanged PDF/TXT behavior.
+  Evidence: `doc_loaders/epub_extraction_contract.py`, `doc_loaders/epub_document_loader.py`, `doc_loaders/document_loader_factory.py`, `doc_loaders/text_document_loader.py`, `doc_loaders/pdf_document_loader.py`; `scripts/test_epub_loader_and_gemini_vision.py` + `scripts/test_loader_boundary.py` 15/15 tests pass without skips. Local host verification only (Docker/PostgreSQL/Playwright not installed on host; external review pending).
+  Timestamp: 2026-12-01
+
 ## Source Boundary Audit (2026-11-13)
 
 - [x] DOCLOAD-01: Enforce logical-name and raw-root boundaries at every PDF read entry.
@@ -428,3 +439,17 @@ remain evidence of the old implementation, not delivery of the three-mode contra
 - It does not replace the module detailed design document.
 - It does not replace tests and test evidence.
 - It does not replace proposal/HLD decisions and governance context.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Preserve OPF spine order, canonical Unicode and SourceSession identity/revalidation. Native is local only; explicit vision requires the injected selected-provider image port even on warm reuse. Reject hidden-void parsing loss, decoded XML declarations, missing spine/image references and ambiguous ZIP entries; do not interpret blank model output as decorative. Version extraction identities for the corrected parser, prompt, model, image/output/archive limits.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02

@@ -35,6 +35,9 @@ class MemoryAdapter(LLMProvider):
     def complete_text_once_with_output_budget(self, prompt, output_tokens):
         return self.complete_text(prompt)
 
+    def transcribe_image(self, image_bytes, mime_type):
+        raise AssertionError("lifecycle text controls must not request images")
+
     def close(self):
         self.close_count += 1
         self.events.append('close')

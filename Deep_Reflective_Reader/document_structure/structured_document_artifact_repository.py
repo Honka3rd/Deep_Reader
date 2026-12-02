@@ -44,7 +44,7 @@ from shared.task_unit_model import TaskUnit
 class StructuredDocumentArtifactRepository(DocumentArtifactRepository):
     """File-based repository for task-artifact persistence inside structured JSON."""
 
-    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt")
+    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt", ".epub")
 
     def __init__(
         self,

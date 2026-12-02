@@ -12,7 +12,7 @@ class FaissStorageConfig:
     meta_path: Path
     doc_name: str
     profile_path: Path
-    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt")
+    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt", ".epub")
 
     def __init__(self, namespace="default", *, read_only=False, base_root="data/faiss",
                  identity_resolver=None):

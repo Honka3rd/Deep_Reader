@@ -581,3 +581,48 @@ Docker or deployment acceptance follows from this approval. Gemini local countin
 and compatible Embedding remain separate follow-up proposals, not implementation
 in this closeout. See [collaborator configuration](../../docs/python-environment-portability.md#llm-provider-configuration)
 for the current two-field contract and feature limits.
+
+## WINTER-INTEGRATION — scoped EPUB/Vision merge (2026-12-02, planned)
+
+Integrate partner c6203b65aba1a8a1f4e3f8bcd716da5cc6e2b34b into the current
+7b88152ea1648e8aa8692a5f9335498ed36fcc01 lineage with a true two-parent merge.
+Preserve the approved registry and explicit lifetime restart. EPUB native extraction
+is local only. Explicit gemini_vision uses a narrow image transcription capability
+on the selected provider, with the same immutable settings/model/client lifetime;
+OpenAI must reject this capability before SDK construction or persistence. No new
+vendor keys, model environment variables, provider fallback or embedding changes.
+
+The loader owns bounded archive/XML/HTML parsing, extraction identity and source
+verification. Current extracted routers own EPUB transport/lifecycle; UI forwards
+mode and consumes authoritative readiness/provenance. Partner main.py handlers must
+not replace current routers. Existing PDF/TXT and namespace/source protections stay.
+Vision must issue one request, disable continuation, validate completion/content,
+recognize only an explicit decorative sentinel and close owned resources exactly
+once. Native and vision/settings cache identities are distinct.
+
+Acceptance uses synthetic ZIP/JSON, formal services/routers and real SDK mocked
+transport, plus scoped UI checks. No real DB/model/books, Docker, deployment or
+push. Token counting and Gemini Embedding are separate follow-ups. Original partner
+claims and prior approvals are historical evidence, not approval of this merge.
+
+### WINTER-INTEGRATION bounded result (2026-12-02; pending exact-SHA review)
+
+IMAGE_TRANSCRIPTION is a separate registered capability only for Gemini. OpenAI rejects before SDK construction. The selected Gemini adapter uses its existing explicitly keyed client, one request, timeout, no automatic continuation, completion validation and exactly-once Resource close.
+
+Final non-overlapping selections: EPUB partner/integration 48 passed (pytest 2.74s,
+process 3.57s); registry/lifetime/SDK/wiring/current API adjacent 131 passed
+(pytest 7.76s, process 8.97s). These are 179 distinct nodes in two invocations,
+not one full-suite run. Earlier failed executions are preserved under
+`/tmp/deep-reader-winter-integration-20261202/`; overlapping retries are not added.
+UI fixed-JSON contracts 4/4 and mounted StrictMode scenarios 4/4 pass; project and
+fixture types and build pass. Browser fixture cleanup emitted one React act warning;
+build retains its large-chunk advisory. No true DB, model, private-book, Docker,
+deployment, push, complete UI or semantic-quality acceptance is claimed.
+
+Current configuration supersedes partner environment/model selection: only
+DEEP_READER_LLM_TYPE and DEEP_READER_LLM_API_KEY; no vendor-key fallback or model
+environment override. Native extraction is model-free, but full preparation can
+still require language/profile services. Gemini local token counting and compatible
+Embedding remain unavailable; capacity-required learning/profile/structure work and
+embedding-dependent index/retrieval/QA are not certified by this image capability.
+No estimate, fallback, index migration or additional provider implementation is added.

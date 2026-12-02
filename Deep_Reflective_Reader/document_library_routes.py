@@ -13,7 +13,7 @@ from shared.document_name import document_name
 from logging_config import log_stage
 from api_schemas import (DocumentListItemResponse,DocumentListResponse,DocumentManagementItemResponse,DocumentManagementListResponse,DocumentUploadResponse)
 
-_RAW_DOCUMENT_EXTENSIONS=(".pdf",".txt")
+_RAW_DOCUMENT_EXTENSIONS=(".pdf",".txt",".epub")
 logger=logging.getLogger(__name__)
 router=APIRouter()
 def get_library_ports(request:Request):
@@ -338,7 +338,7 @@ def _build_document_upload_response(
 def _document_upload_failure_source_type(filename: str) -> str:
     """Return a schema-safe source type for failed upload responses."""
     source_type = Path(filename).suffix.casefold().lstrip(".")
-    if source_type in {"txt", "pdf"}:
+    if source_type in {"txt", "pdf", "epub"}:
         return source_type
     return "unknown"
 
@@ -387,7 +387,7 @@ def _list_raw_documents(
 def _raw_document_source_type(path: Path) -> str:
     """Return schema-safe source type for supported raw document paths."""
     source_type = path.suffix.casefold().lstrip(".")
-    if source_type in {"txt", "pdf"}:
+    if source_type in {"txt", "pdf", "epub"}:
         return source_type
     return "unknown"
 

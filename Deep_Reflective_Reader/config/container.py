@@ -55,7 +55,7 @@ from embeddings.configured_embedder import ConfiguredEmbedder
 from embeddings.embedding_similarity_service import EmbeddingSimilarityService
 from llm.provider_registry import LLMProviderResolver
 from config.llm_settings import LLMSettings
-from config.llm_runtime import open_llm_provider
+from config.llm_runtime import ConfiguredImageTranscriber, open_llm_provider
 from prompts.prompt_assembler import PromptAssembler
 from question.question_scope_keywords_provider import QuestionScopeKeywordsProvider
 from question.question_scope_resolver import QuestionScopeResolver
@@ -241,6 +241,7 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
 
     document_loader_factory = providers.Singleton(
         DocumentLoaderFactory,
+        vision_transcriber=providers.Singleton(ConfiguredImageTranscriber, provider=llm_provider),
     )
 
     common_heading_normalization_plugin = providers.Singleton(

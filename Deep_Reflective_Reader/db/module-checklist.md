@@ -1,5 +1,16 @@
 # db Checklist
 
+## EPUB document-name resolution support (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-06: Support 5-character `.epub` suffix resolution in `PostgresStructuredDocumentStore` alongside `.pdf` and `.txt`.
+  Acceptance: `resolve_document_names` and `_NAMESPACE_EXTENSIONS` handle `.epub` qualified and legacy stems cleanly without DDL changes.
+  Evidence: `db/postgres_structured_document_store.py`; SQL query and legacy/ambiguous resolution verified in `scripts/test_epub_loader_and_gemini_vision.py` (live PostgreSQL not running on host).
+  Timestamp: 2026-12-01
+
 ## Section tasks audit unit 4 (2026-11-15)
 
 - [x] TASK-04: Support exact explicit compatibility translation targets without duplicate enumeration.
@@ -437,3 +448,17 @@ No DB coding task should be considered complete unless the corresponding module 
   real storage, deletion or integration acceptance. Evidence: recovery record and
   `/tmp/deep-reader-recovery-final-20261129/`; selected70/70, exit0, wall2.18s.
   Timestamp: 2026-11-29
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Carry the partner EPUB suffix handling into existing namespaced resolution, including the five-character suffix. Verify only synthetic schema-shaped rows through a mocked connection; no SQL engine, database migration or persistence acceptance.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02

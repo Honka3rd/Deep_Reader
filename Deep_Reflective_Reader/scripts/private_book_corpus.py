@@ -66,7 +66,7 @@ def load_book(case_id):
     corpus = fixture_path(case_id)
     manifest = json.loads((corpus / "manifest.json").read_text())
     source_format = "pdf" if manifest.get("schema_version") == 1 else manifest.get("source_format")
-    if source_format not in ("pdf", "txt"):
+    if source_format not in ("pdf", "txt", "epub"):
         raise ValueError("invalid_backup_format")
     source_name = "source." + source_format
     names = {source_name, "snapshot.json", "original-document.json"}

@@ -224,7 +224,7 @@ async def request_logging_middleware(request, call_next):
     finally:
         request_id_context.reset(token)
 
-_RAW_DOCUMENT_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt")
+_RAW_DOCUMENT_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt", ".epub")
 _RAW_DOCUMENT_BASE_DIR = Path("data/raw")
 _DERIVED_DOCUMENT_BASE_DIR = Path("data/faiss")
 _DOCUMENT_UPLOAD_MAX_BYTES = 50 * 1024 * 1024

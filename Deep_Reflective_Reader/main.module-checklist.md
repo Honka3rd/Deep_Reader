@@ -9,6 +9,13 @@
   Status: Locally verified; exact-SHA external review required. No deployment/push.
   Timestamp: 2026-11-18
 
+## EPUB upload, lifecycle and preparation transport (2026-12-01)
+
+- [x] EPUB-09: Enable `.epub` in upload, raw discovery, delete/rename target resolution and preparation route metadata projection.
+  Acceptance: `.epub` uploads, catalog/management listings, rename/delete and `/documents/prepare` + `/documents/prepare-task-layout` (`native` and `gemini_vision`) succeed with existing error mappings preserved.
+  Evidence: `main.py` (`py_compile` clean; route helpers and pipeline/schema contracts verified in `scripts/test_epub_loader_and_gemini_vision.py`; live FastAPI/Docker runtime not installed on host).
+  Timestamp: 2026-12-01
+
 - [x] MAIN-06 pending recovery: reject same-byte reimports using durable file generations and move-stage identity.
   Evidence: `scripts/test_main_rename_audit.py`: 120 file/real PostgreSQL rename cases including 10 TCP cases; before/after-move same-byte reimport and simulated inode/stat reuse leave replacement/journal unchanged. All existing normal recovery stages plus new stage-write/ack cases pass. Related regression: 393 tests, no skips; nine route/schema scripts and compile/diff checks pass. Red/green evidence: `/tmp/audit-main-b6d5df24/`; external review pending.
   Timestamp: 2026-11-11
@@ -372,4 +379,15 @@ No coding task should be considered complete unless the corresponding module che
   Evidence: user-confirmed exact-SHA external approval and existing 80 lightweight
   controls; no rerun in this documentation-only closeout. This closes only this
   implemented boundary, not real-model, full-pipeline, storage or deployment acceptance.
+Timestamp: 2026-12-02
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Port EPUB transport deltas to current document_library_routes, document_lifecycle_routes and preparation_routes, not removed main handlers. Keep authoritative readiness, source/namespace/delete token/rename checks and PDF/TXT error contracts. Preparation includes requested/effective EPUB provenance; no implicit generation on catalog reads.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent backend nodes;
+4 pure UI + 4 mounted scenarios; type/build pass. Exact-SHA external review pending.
+No real DB/model/books/deployment acceptance. Historical evidence remains intact.
 Timestamp: 2026-12-02

@@ -152,7 +152,13 @@ class PdfDocumentLoader(AbstractDocumentLoader):
         from .pdf_extraction_identity import identity_for_loader
         path = self.source_path(doc_name)
         source = path.read_bytes()
-        selected = PdfExtractionMode.FAST if mode is None else PdfExtractionMode(mode)
+        try:
+            selected = PdfExtractionMode.FAST if mode is None else PdfExtractionMode(mode)
+        except ValueError as error:
+            raise PdfExtractionError(
+                PdfExtractionFailureReason.MODE_NOT_APPLICABLE,
+                f"Extraction mode '{mode}' does not apply to PDF sources.",
+            ) from error
         identity = identity_for_loader(self, source_sha256=hashlib.sha256(source).hexdigest(), mode=selected)
 
         def extract():
@@ -188,7 +194,8 @@ class PdfDocumentLoader(AbstractDocumentLoader):
             status=lambda state: {"requested_pdf_extraction_mode": selected,
                 "effective_pdf_extraction_mode": selected if state != "pending" else None,
                 "pdf_extraction_identity": identity,
-                "pdf_extraction_provenance": state if state != "pending" else "unknown"})
+                "pdf_extraction_provenance": state if state != "pending" else "unknown",
+                "epub_extraction_provenance": "not_applicable"})
     base_dir: Path
 
     def __init__(

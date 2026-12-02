@@ -1,5 +1,16 @@
 # document_structure Checklist
 
+## EPUB repository namespace extension (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-05: Include `.epub` in `StructuredDocumentArtifactRepository._NAMESPACE_EXTENSIONS`.
+  Acceptance: File-backed repository resolves `.epub` document names and legacy aliases consistently with `StorageNamespaceHelper`.
+  Evidence: `document_structure/structured_document_artifact_repository.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## Section tasks audit unit 4 (2026-11-15)
 
 - [x] TASK-04: Support exact explicit compatibility translation targets without duplicate enumeration.
@@ -838,3 +849,17 @@ pass. No extra checklist task or broader layout-roadmap completion is counted.
   real storage, deletion or integration acceptance. Evidence: recovery record and
   `/tmp/deep-reader-recovery-final-20261129/`; selected70/70, exit0, wall2.18s.
   Timestamp: 2026-11-29
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Include EPUB in existing namespace resolution without changing hierarchy ownership, source validity, artifact writes or backup identity semantics.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02

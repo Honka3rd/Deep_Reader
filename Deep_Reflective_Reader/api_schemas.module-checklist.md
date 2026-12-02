@@ -1,5 +1,12 @@
 # api_schemas.py Checklist
 
+## EPUB transport schemas (2026-12-01)
+
+- [x] EPUB-08: Add `"epub"` to `DOCUMENT_SOURCE_TYPES` and expose `epub_extraction_mode` / `EpubExtractionMetadataResponse` without altering `PdfExtractionMode`.
+  Acceptance: `PdfExtractionMode` enum stays `["fast", "ocr", "auto"]`; `"epub"` upload/management items and `native`/`gemini_vision` provenance validate strictly; conflicting explicit PDF+EPUB modes reject.
+  Evidence: `api_schemas.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## Learning public recovery audit (2026-11-17)
 
 - [x] LEARN-03: Preserve known recovery failures across the public contract.
@@ -261,3 +268,14 @@ No coding task should be considered complete unless the corresponding module che
 - [ ] CT-RECOVERY-01 — submitted-answer recovery with readback, revision and explicit unknown-cost consent.
   Scope: Deep_Reflective_Reader/api_schemas; preserve source/CAS and zero automatic dispatch. Limited mock verification passed (backend18/18; UI4 pure/static +9 mounted scenarios; type/build). External exact-SHA review still required before deployment. Refresh excluded.
   Timestamp: 2026-12-02
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Retain partner EPUB request/source/provenance DTO additions; explicit non-default PDF and EPUB modes cannot be combined. Effective EPUB mode requires applied/reused matching intent. Optional EPUB metadata is also returned for non-EPUB as unknown/null; bounded existing response assertions are updated explicitly.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent backend nodes;
+4 pure UI + 4 mounted scenarios; type/build pass. Exact-SHA external review pending.
+No real DB/model/books/deployment acceptance. Historical evidence remains intact.
+Timestamp: 2026-12-02

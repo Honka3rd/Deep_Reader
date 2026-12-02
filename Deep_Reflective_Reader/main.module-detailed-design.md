@@ -26,6 +26,10 @@ and eight SDK adapter methods pass. Numeric 17/17 and caller 16/16 named control
 pass separately. No live model, private-book semantics, SQL, full app/TCP/UI or
 Docker acceptance. Latest local review SHA still requires external approval.
 
+## EPUB upload, lifecycle and preparation transport (2026-12-01, locally verified)
+
+`_RAW_DOCUMENT_EXTENSIONS` and raw/upload source-type helpers include `.epub` (`"epub"`). `/documents/prepare`, `/documents/prepare-task-layout` and `_pdf_extraction_failure_response` forward `request.epub_extraction_mode` to `DocumentPreparationPipeline` and project `epub_extraction` (`EpubExtractionMetadataResponse`) alongside `pdf_extraction` while preserving all existing upload bounds, conflict policies and generation fences.
+
 ## CONFIG-01 name-resolution dependency (2026-11-12)
 
 Raw candidates keep their source suffix unless the active repository proves a
@@ -1148,3 +1152,30 @@ Docker or deployment acceptance follows from this approval. Gemini local countin
 and compatible Embedding remain separate follow-up proposals, not implementation
 in this closeout. See [collaborator configuration](../docs/python-environment-portability.md#llm-provider-configuration)
 for the current two-field contract and feature limits.
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+Port EPUB transport deltas to current document_library_routes, document_lifecycle_routes and preparation_routes, not removed main handlers. Keep authoritative readiness, source/namespace/delete token/rename checks and PDF/TXT error contracts. Preparation includes requested/effective EPUB provenance; no implicit generation on catalog reads.
+
+### WINTER-INTEGRATION bounded result (2026-12-02; pending exact-SHA review)
+
+Current document_library_routes, document_lifecycle_routes and preparation_routes implement EPUB integration. No partner main handlers are restored. main.py changes only its raw extension tuple; existing router registration and all function bodies are preserved.
+
+Final non-overlapping selections: EPUB partner/integration 48 passed (pytest 2.74s,
+process 3.57s); registry/lifetime/SDK/wiring/current API adjacent 131 passed
+(pytest 7.76s, process 8.97s). These are 179 distinct nodes in two invocations,
+not one full-suite run. Earlier failed executions are preserved under
+`/tmp/deep-reader-winter-integration-20261202/`; overlapping retries are not added.
+UI fixed-JSON contracts 4/4 and mounted StrictMode scenarios 4/4 pass; project and
+fixture types and build pass. Browser fixture cleanup emitted one React act warning;
+build retains its large-chunk advisory. No true DB, model, private-book, Docker,
+deployment, push, complete UI or semantic-quality acceptance is claimed.
+
+Current configuration supersedes partner environment/model selection: only
+DEEP_READER_LLM_TYPE and DEEP_READER_LLM_API_KEY; no vendor-key fallback or model
+environment override. Native extraction is model-free, but full preparation can
+still require language/profile services. Gemini local token counting and compatible
+Embedding remain unavailable; capacity-required learning/profile/structure work and
+embedding-dependent index/retrieval/QA are not certified by this image capability.
+No estimate, fallback, index migration or additional provider implementation is added.

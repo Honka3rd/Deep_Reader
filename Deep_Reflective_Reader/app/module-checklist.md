@@ -27,6 +27,17 @@
   Status: Locally verified; exact-SHA external review required; no deployment/push.
   Timestamp: 2026-11-18
 
+## EPUB rename journal support (2026-12-01)
+
+Source-branch history from c6203b65; retained as historical evidence only.
+The WINTER-INTEGRATION section supersedes its settings and acceptance claims.
+
+
+- [x] EPUB-07: Allow `.epub` raw move entries in `app/document_rename.py` journal validation while preserving generation and inode fences.
+  Acceptance: Pending/completed `.epub` rename journals validate cleanly; invalid extensions still raise `RenameRecoveryRequired`.
+  Evidence: `app/document_rename.py`; `DocumentRename._validate_record` positive `.epub` and negative `.exe` cases pass in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## TASK-05 supporting contract (2026-11-15)
 
 - [x] TASK-05: Validate legacy summary/quiz outputs without masking corruption or losing valid prior artifacts.
@@ -504,3 +515,17 @@ Existing preparation language-cache tasks are not duplicated.
 - [ ] CT-RECOVERY-01 — submitted-answer recovery with readback, revision and explicit unknown-cost consent.
   Scope: Deep_Reflective_Reader/app; preserve source/CAS and zero automatic dispatch. Limited mock verification passed (backend18/18; UI4 pure/static +9 mounted scenarios; type/build). External exact-SHA review still required before deployment. Refresh excluded.
   Timestamp: 2026-12-02
+
+
+## WINTER-INTEGRATION (2026-12-02, pending review)
+
+- [ ] Integrate the EPUB increment under current owner contracts.
+  Accept EPUB raw moves in the existing rename journal validator only; keep generation, inode, source token and recovery checks. No new lifecycle algorithm or journal format.
+  Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02

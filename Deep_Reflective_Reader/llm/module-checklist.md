@@ -177,3 +177,15 @@ Timestamp: 2026-12-02
   controls; no rerun in this documentation-only closeout. This closes only this
   implemented boundary, not real-model, full-pipeline, storage or deployment acceptance.
 Timestamp: 2026-12-02
+
+- [ ] WINTER-INTEGRATION: selected-provider EPUB image capability and bounded integration review.
+  Preserve two-field settings, lazy/lifetime contracts, once-only completion admission
+  and OpenAI rejection before dispatch; synthetic native/router/cache/UI and actual
+  SDK mocked-transport evidence required. No real-model or deployment acceptance.
+Timestamp: 2026-12-02
+
+WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
+UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
+Integration remains unchecked pending exact-SHA external review; historical
+partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02
