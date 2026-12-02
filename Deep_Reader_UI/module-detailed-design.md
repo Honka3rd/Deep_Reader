@@ -4803,8 +4803,9 @@ local `evaluation_unknown`, never question-generation failures. Preserve questio
 answer draft and session identity; unknown permits readback only, not blind retry.
 A read returning `answer_submitted` with a revision offers explicit re-evaluation
 with acknowledgement that the prior provider call might still finish or incur cost.
-Known `evaluation_failed` can retry without this acknowledgement. Both paths send the
-observed session revision; no question regeneration or answer replacement. Completed
+Known `evaluation_failed` can retry without this acknowledgement, forwarding the
+observed revision when present. Legacy known-failure records may omit the revision;
+submitted/unknown-cost recovery still requires it. No question regeneration or answer replacement. Completed
 readback shows saved feedback with zero evaluation. A missing explicit session does
 not automatically generate another question.
 
@@ -4859,3 +4860,44 @@ notification presentation remains outside this fixture. Final current-source bui
 exit0, command2.18s (Vite224ms), same chunk-size warning; fixture strict typecheck
 exit0/1.81s. Latest unchanged pure-group run4/4, native759.125541ms/command0.80s.
 Temporary pages and owned Vite stopped; no live backend/model/database used.
+
+### CT recovery external findings R1/R2 (2026-12-02; implemented, pending external review)
+
+Candidate f4b90de4cd912d14823b661861524a05465c35c0 received CHANGES_REQUIRED.
+R1: legacy evaluation_failed records can legitimately omit session_revision; the
+formal backend still claims that exact session before evaluation. UI Retry must
+allow this known-failure case without a revision, while answer_submitted recovery
+still requires an observed revision and explicit duplicate-cost consent. Reads
+must not migrate records. Unknown outcomes are never reclassified as known failed.
+R2: close/reopen must retain an identity-scoped evaluation recovery handle, including
+while a read is loading. Reopen reads that exact session through the same bounded
+readback action; failed/missing readback stays evaluation_unknown with Check saved
+result, never generic validation_failed/Generate question. Initial question read
+errors and valid stale-source responses keep their separate existing contracts.
+Reset/source guards, single-flight mutations, drafts and late-reply fencing remain.
+Acceptance: legacy failed/submitted controls; lost submit + failed reopen +
+successful readback, aborted reopen, explicit missing/stale session and ordinary
+initial-read error. Fixed JSON/memory only, no new backend policy or Refresh work.
+Historical review evidence: /tmp/thinking-review-f4b90de-yx_hyhyj/.
+
+R1/R2 validation: original new static-render control failed (4 passed / 1 failed,
+native631.479458ms); actual lost-submit/failed-reopen scenario reproduced
+validation_failed instead of evaluation_unknown (198.900ms). After correction,
+5/5 Node controls passed (597.714583ms native, command0.63s); 20/20 memory API
+cases passed (pytest1.16s, command1.64s, one existing TestClient warning).
+The 20 include two new legacy records and the previous 18; no backend production
+code changed. Fresh compilation1.73s, project noEmit3.45s, final fixture types1.33s,
+build2.32s (Vite247ms), all exit0; existing chunk-size warning remains.
+
+Final actual StrictMode hook/view/service fixture: 14/14 scenarios in451.900ms,
+zero console warnings/errors on a fresh page and zero unauthorized ports. This
+includes five new bounded scenarios plus the prior nine, not a cumulative sum
+of repeated runs. An intermediate test failed because its fixture omitted the
+Generate-question callback: a forbidden-action spy now supplies the same prop
+as App, so initial question errors and recovery errors are both observable.
+Earlier editing of the open red page produced HMR createRoot/hook-order errors;
+that history is retained, not counted as the final fresh-page result.
+Evidence: /tmp/deep-reader-thinking-review-fixes-20261202/ (raw logs/report/diff).
+Only UI owner contracts changed; source/CAS/consent contracts and environment
+remain unchanged. No real database, model, full App, new mobile/keyboard acceptance,
+Refresh recovery or deployment; new exact-SHA external review required.

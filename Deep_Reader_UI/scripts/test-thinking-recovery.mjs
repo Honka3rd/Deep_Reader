@@ -35,3 +35,10 @@ test('formal service forwards bounded recovery bundle and owned signal without g
  assert.deepEqual(JSON.parse(calls[1].init.body),{target:request,session_id:'session-1',expected_session_revision:'revision-2',acknowledge_possible_duplicate_cost:true});
  assert.ok(calls.every(x=>x.init.signal===signal));
 });
+
+test('legacy known failure may retry without revision; submitted without revision stays check-only',()=>{
+ const failed=response('evaluation_failed');failed.payload.session_revision=null;
+ const html=markup(map(target,failed));assert.match(html,/>Retry evaluation/);assert.doesNotMatch(html,/Generate question|possible duplicate model cost/);
+ const submitted=response();submitted.payload.session_revision=null;submitted.payload.retry_eligible=false;
+ const checkOnly=markup(map(target,submitted));assert.match(checkOnly,/Check saved result/);assert.doesNotMatch(checkOnly,/>Retry evaluation|Generate question|Submit answer/);
+});

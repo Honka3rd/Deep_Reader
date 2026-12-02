@@ -135,3 +135,34 @@ def test_final_commit_ack_loss_reads_exact_saved_revision_without_re_evaluation(
     assert post(c,'read',session_id=sid).json()==r.json()
     assert c.repo.state==before and (len(c.qprompts),len(c.eprompts),c.repo.commits)==(1,1,3)
     assert c.repo.events==['load','question','save','load','load','save','evaluation','save','load','load','load']
+
+
+def test_legacy_failed_without_revision_retries_same_answer_after_formal_claim(thinking_api):
+    c = thinking_api(); sid = generate(c); c.controls['failure'] = True
+    assert post(c, 'submit-answer', session_id=sid, answer=ANSWER).json()['envelope']['status'] == 'evaluation_failed'
+    record(c, sid)['metadata'].pop('session_revision')
+    before = deepcopy(c.repo.state); c.repo.events.clear()
+    r = post(c, 'read', session_id=sid)
+    assert r.status_code == 200
+    assert r.json() == expected('evaluation_failed', sid, ANSWER, reason='evaluation_provider_failed')
+    assert c.repo.state == before and c.repo.events == ['load', 'load']
+    c.controls['failure'] = False; c.repo.events.clear()
+    r = post(c, 'retry-evaluation', session_id=sid)
+    assert r.status_code == 200
+    assert r.json() == expected('completed', sid, ANSWER, EVALUATION, revision=revision(c, sid))
+    assert c.repo.events == ['load', 'load', 'save', 'evaluation', 'save']
+    assert (len(c.qprompts), len(c.eprompts), c.repo.commits) == (1, 2, 5)
+
+
+def test_legacy_submitted_without_revision_remains_readonly_until_confirmable(thinking_api, monkeypatch):
+    c = thinking_api(); sid = leave_submitted(c, monkeypatch)
+    record(c, sid)['metadata'].pop('session_revision')
+    before = deepcopy(c.repo.state); c.repo.events.clear()
+    r = post(c, 'read', session_id=sid)
+    assert r.status_code == 200 and r.json() == expected('answer_submitted', sid, ANSWER)
+    assert c.repo.events == ['load', 'load'] and c.repo.state == before
+    c.repo.events.clear()
+    r = post(c, 'retry-evaluation', session_id=sid, acknowledge_possible_duplicate_cost=True)
+    assert r.status_code == 400 and r.json() == {'detail':'critical_thinking_recovery_confirmation_required'}
+    assert c.repo.events == ['load', 'load'] and c.repo.state == before
+    assert (len(c.qprompts), len(c.eprompts), c.repo.commits) == (1, 1, 2)

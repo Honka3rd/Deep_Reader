@@ -56,6 +56,9 @@ export function useReadingInteractionMenuController() {
     useState<CriticalThinkingStateByTarget>({});
   const requestIdRef = useRef(0);
   const evaluationRequests = useRef(new Map<string, AbortController>());
+  // Retain the observed evaluation identity while presentation is closed/loading.
+  // This is a readback handle, never evidence of server completion or retry consent.
+  const evaluationRecoverySessions = useRef(new Map<string, string>());
   const [generationTasks] = useState(() => new InteractionGenerationTasks());
   const activationRef = useRef<{ controller: AbortController; targetKey: string; kind: ReadingInteractionKind } | null>(null);
   useEffect(() => () => {
@@ -82,6 +85,13 @@ export function useReadingInteractionMenuController() {
   async function activateInteraction(selection: ReadingInteractionMenuSelection,
     target: ReadingInteractionTargetRequest, service: ReadingInteractionService,
     onError: (message: string) => void, retryGeneration = false, onQuestionGenerated?: (key: string) => void) {
+    const retained = criticalThinkingStateByTarget[selection.targetKey];
+    if (selection.kind === "critical_thinking" && retained?.metadata?.sessionId
+      && evaluationRecoverySessions.current.get(selection.targetKey) === retained.metadata.sessionId) {
+      // Reopening an evaluation cannot enter the question read-or-generate path.
+      await performCriticalThinkingAction("check", retained, target, service, { onError });
+      return;
+    }
     cancelActivation();
     const activation = { controller: new AbortController(), targetKey: selection.targetKey, kind: selection.kind };
     activationRef.current = activation;
@@ -355,9 +365,10 @@ export function useReadingInteractionMenuController() {
     const flightKey = JSON.stringify([action === "check" ? "read" : "write", key]);
     if (!sessionId || evaluationRequests.current.has(flightKey)) return;
     if (action === "submit" && (session.status !== "question_generated" || !options.answer?.trim())) return;
-    if (action === "retry" && !(session.retryEligible && session.sessionRevision
+    if (action === "retry" && !(session.retryEligible
       && (session.status === "evaluation_failed" || (session.status === "answer_submitted"
-        && options.acknowledgePossibleDuplicateCost === true)))) return;
+        && session.sessionRevision && options.acknowledgePossibleDuplicateCost === true)))) return;
+    evaluationRecoverySessions.current.set(key, sessionId);
     cancelActivation();
     const controller = new AbortController();
     evaluationRequests.current.set(flightKey, controller);
@@ -422,6 +433,12 @@ export function useReadingInteractionMenuController() {
     if (!isLatestInteractionRequest(requestId)) {
       return;
     }
+    const sessionId = nextSession.metadata?.sessionId;
+    if (sessionId && ["answer_submitted", "evaluation_failed"].includes(nextSession.status)) {
+      evaluationRecoverySessions.current.set(targetKey, sessionId);
+    } else {
+      evaluationRecoverySessions.current.delete(targetKey);
+    }
     setCriticalThinkingStateByTarget((current) => ({
       ...current,
       [targetKey]: nextSession,
@@ -479,6 +496,7 @@ export function useReadingInteractionMenuController() {
     setOpenInlineInsightsByTarget({});
     setQuizStateByTarget({});
     setCriticalThinkingStateByTarget({});
+    evaluationRecoverySessions.current.clear();
   }
 
   function closeInlineInsight(targetKey: ReadingInteractionTargetKey) {

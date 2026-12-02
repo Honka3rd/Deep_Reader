@@ -1202,3 +1202,7 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
 - [ ] CT-RECOVERY-01 — submitted-answer recovery with readback, revision and explicit unknown-cost consent.
   Scope: Deep_Reader_UI; preserve source/CAS and zero automatic dispatch. Limited mock verification passed (backend18/18; UI4 pure/static +9 mounted scenarios; type/build). External exact-SHA review still required before deployment. Refresh excluded.
   Timestamp: 2026-12-02
+
+- [ ] CT-RECOVERY-R1/R2 — correct legacy failed retry admission and preserve exact-session recovery after failed reopening reads.
+  Previous f4b90de review: CHANGES_REQUIRED; original red evidence preserved. Corrected known-failure revision admission and exact-session reopening. New evidence: backend20/20, Node5/5, mounted14/14 (451.900ms); type/build exit0. Pending new exact-SHA external review; no Refresh/deployment. Evidence: /tmp/deep-reader-thinking-review-fixes-20261202/.
+  Timestamp: 2026-12-02

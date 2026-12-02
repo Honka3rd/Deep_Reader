@@ -853,8 +853,8 @@ function getCriticalThinkingStatusView(session: CriticalThinkingViewState): {
   ].includes(session.status) || (session.status === "stale_target" && session.errorMessage === "interaction_policy_stale");
   const canSubmitAnswer = session.status === "question_generated";
   const canRetryEvaluation =
-    ["answer_submitted", "evaluation_failed"].includes(session.status) && session.retryEligible === true
-    && Boolean(session.sessionRevision);
+    session.retryEligible === true && (session.status === "evaluation_failed"
+      || (session.status === "answer_submitted" && Boolean(session.sessionRevision)));
   const canCheckResult = ["answer_submitted", "evaluation_unknown", "evaluation_failed"].includes(session.status);
 
   return {
