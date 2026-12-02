@@ -1206,3 +1206,7 @@ runtime/API behavior is changed by this index update. Timestamp: 2026-10-16
 - [ ] CT-RECOVERY-R1/R2 — correct legacy failed retry admission and preserve exact-session recovery after failed reopening reads.
   Previous f4b90de review: CHANGES_REQUIRED; original red evidence preserved. Corrected known-failure revision admission and exact-session reopening. New evidence: backend20/20, Node5/5, mounted14/14 (451.900ms); type/build exit0. Pending new exact-SHA external review; no Refresh/deployment. Evidence: /tmp/deep-reader-thinking-review-fixes-20261202/.
   Timestamp: 2026-12-02
+
+- [ ] CT-RECOVERY-R3 — replace cancelled readonly checks without unlocking unsettled writes.
+  78dec506 review: R1/R2 closed, R3 CHANGES_REQUIRED. Corrected readonly admission only; equality-checked cleanup and write single-flight retained. Red loading reproduced; green mounted16/16 (556.700ms), Node5/5, fixture/project types and build exit0. Pending new exact-SHA review. Evidence: /tmp/deep-reader-thinking-r3-20261202/. No Refresh/deployment.
+  Timestamp: 2026-12-02

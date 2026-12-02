@@ -4901,3 +4901,34 @@ Evidence: /tmp/deep-reader-thinking-review-fixes-20261202/ (raw logs/report/diff
 Only UI owner contracts changed; source/CAS/consent contracts and environment
 remain unchanged. No real database, model, full App, new mobile/keyboard acceptance,
 Refresh recovery or deployment; new exact-SHA external review required.
+
+### CT-RECOVERY-R3 — cancelled readonly observation (2026-12-02; implemented, pending review)
+
+External review of 78dec506 closed the original R1/R2 reproductions but found an
+unsettled aborted read occupying its single-flight key. Reopen was silently dropped
+and remained loading even after the obsolete result settled. Retain this rejected
+candidate history; no Refresh or deployment approval.
+
+A cancelled readonly check may be replaced by a new owned check of the same
+session. An active check still deduplicates; writes remain occupied until settlement
+even when aborted, since cancellation does not establish mutation rollback. Keep
+existing source/session/request guards and controller-equality finally cleanup so
+obsolete success/error/finally cannot affect or remove its replacement. No polling,
+timeout, new retry policy or backend change. Controls use held promises for
+old success/rejection both before and after replacement settlement, duplicate checks
+and the existing detached-write case. Fixed JSON only.
+
+R3 red: official fixture reproduced loading instead of completed on immediate
+reopen before old read settlement (252.200ms). Green:16/16 actual StrictMode
+hook/view/service scenarios,556.700ms in page, no console warnings/errors or
+unauthorized ports. Two new scenarios each exercise old success and rejection:
+one settles the obsolete read after the replacement completes, the other while
+the replacement remains pending and verifies duplicate Check still deduplicates.
+The previous14 scenarios remain, including detached-write recovery and R1/R2.
+Fresh Node controls5/5 (991.341125ms native, command1.04s); compilation2.16s,
+fixture strict types2.18s, project noEmit3.46s, build2.60s/Vite319ms, all exit0.
+Existing >500kB chunk warning remains. Raw logs/diff/source identity:
+/tmp/deep-reader-thinking-r3-20261202/. No backend production/test changes; the
+prior backend20/20 evidence is reused, not claimed rerun. No live storage/model,
+full App, fresh keyboard/mobile or deployment verification. Owned Vite/tab closed.
+A new exact-SHA review is required; Refresh remains excluded.

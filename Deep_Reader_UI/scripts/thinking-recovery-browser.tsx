@@ -43,6 +43,42 @@ const count=(kind:string)=>calls.filter(x=>x.action===kind).length;
 async function fresh(){await step(()=>{mounted=false;render();});for(const pending of held.splice(0))await step(pending.resolve);readReply=response('answer_submitted');writeReply=response('completed');failure='';hold='';calls.length=0;violations.length=0;notices.length=0;saved.length=0;outcomes.length=0;draft=answer;await step(()=>{mounted=true;render();});}
 const results:{name:string;passed:boolean;error?:string}[]=[];
 const scenarios:[string,()=>Promise<void>][]=[
+ ['reopen replaces cancelled pending read; late success or error cannot replace completion',async()=>{
+  for(const outcome of ['resolve','reject'] as const){
+   if(outcome==='reject')await fresh();
+   await open();hold='read';let pending:Promise<void>;
+   await step(()=>{pending=action('check');});const oldSignal=calls.at(-1)!.signal;
+   await step(()=>c.clearSelectedInteraction());check(oldSignal?.aborted,'Closed read aborted');
+   hold='';readReply=response('completed');await open();
+   equal(state().status,'completed','Replacement read completes before obsolete settlement');
+   equal(count('read'),3,'Reopen dispatches replacement');equal(calls.at(-1)!.body.session_id,'session-1','Same session');
+   await step(async()=>{held.shift()![outcome]();await pending;});
+   equal(state().status,'completed','Obsolete result ignored');equal(count('read'),3,'No extra read');
+   equal(notices,[],'No obsolete error');equal(saved,[],'No obsolete draft callback');
+   equal(outcomes,[],'Readonly has no mutation outcome');equal(draft,answer,'Draft unchanged');
+   equal(calls.map(x=>x.action),['read','read','read'],'Zero writes/generation');
+  }
+ }],
+ ['obsolete finally preserves pending replacement and same-session check single-flight',async()=>{
+  for(const outcome of ['resolve','reject'] as const){
+   if(outcome==='reject')await fresh();
+   await open();hold='read';let obsolete:Promise<void>,replacement:Promise<void>;
+   await step(()=>{obsolete=action('check');});await step(()=>c.clearSelectedInteraction());
+   readReply=response('completed');let selected:ReturnType<typeof c.selectInteractionAction>;
+   await step(()=>{selected=c.selectInteractionAction('critical_thinking',A);});
+   await step(()=>{replacement=c.activateInteraction(selected!,toReadingInteractionTargetRequest(A),service,m=>notices.push(m));});
+   equal(count('read'),3,'New owned read while old pending');const replacementSignal=calls.at(-1)!.signal;
+   await step(()=>action('check'));equal(count('read'),3,'Active replacement deduplicates checks');
+   await step(async()=>{held.shift()![outcome]();await obsolete;});
+   equal(state().status,'loading','Obsolete settlement cannot clear current busy');
+   check(!replacementSignal?.aborted,'Replacement observer remains active');
+   await step(()=>action('check'));equal(count('read'),3,'Old finally cannot remove replacement key');
+   equal(notices,[],'No obsolete notification');
+   await step(async()=>{held.shift()!.resolve();await replacement;});
+   equal(state().status,'completed','Replacement publishes');equal(saved,[],'No obsolete callback');
+   equal(calls.map(x=>x.action),['read','read','read'],'No additional ports');
+  }
+ }],
  ['lost submit and failed reopen retain exact-session readback without generation',async()=>{
   readReply=response('question_generated');await open();failure='submit-answer';await step(()=>action('submit'));
   equal(state().status,'evaluation_unknown','Lost submission');await step(()=>c.clearSelectedInteraction());

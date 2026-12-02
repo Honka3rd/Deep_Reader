@@ -363,7 +363,10 @@ export function useReadingInteractionMenuController() {
     const sessionId = session.metadata?.sessionId;
     const key = session.targetKey;
     const flightKey = JSON.stringify([action === "check" ? "read" : "write", key]);
-    if (!sessionId || evaluationRequests.current.has(flightKey)) return;
+    const existing = evaluationRequests.current.get(flightKey);
+    // Aborted reads no longer own observation; writes still own their single-flight
+    // key until settlement because abort does not establish server-side rollback.
+    if (!sessionId || (existing && (action !== "check" || !existing.signal.aborted))) return;
     if (action === "submit" && (session.status !== "question_generated" || !options.answer?.trim())) return;
     if (action === "retry" && !(session.retryEligible
       && (session.status === "evaluation_failed" || (session.status === "answer_submitted"
