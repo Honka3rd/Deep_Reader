@@ -1237,3 +1237,12 @@ Timestamp: 2026-12-02
   /tmp/deep-reader-epub-capability-20261202/ retains failures, commands and bounds.
   This is mock/local contract evidence, not real model/storage/deployment approval.
 Timestamp: 2026-12-02
+
+- [ ] EPUB-CAPABILITY-R1: combine image child operation lock and capability restriction.
+  Preserve rejected cbd71d74 evidence; cover all four busy/available combinations
+  with actual MUI mounted disabled states and zero busy click callbacks.
+  Only UI condition, existing fixture and owned documents; external review pending.
+  Red3/4 -> green11/11 (four matrix + seven unchanged mounted scenarios);
+  project/fixture typechecks and build exit0. Evidence: /tmp/deep-reader-epub-r1-20261202/.
+  Prior backend82/pure6 not rerun; no live model/storage or deployment acceptance.
+Timestamp: 2026-12-02

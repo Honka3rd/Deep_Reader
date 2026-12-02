@@ -40,7 +40,27 @@ const step=async(fn:()=>unknown)=>{await act(async()=>{await fn();});};
 function Probe(){c=useFileManagementController();return <><EpubModeControl capability={c.epubCapability} value={c.prepareState?.epubMode||'native'} disabled={c.prepareState?.status==='loading'} onChange={c.changePrepareEpubMode}/><pre id="epub-state">{JSON.stringify({prepare:c.prepareState,upload:c.uploadResult,canOpen:c.canOpenDocument('A.epub')})}</pre></>;}
 async function fresh(){await step(()=>{mounted=false;render();});hold=false;fail=false;capAvailable=true;capHold=false;capReject=false;calls.length=0;violations.length=0;await step(()=>{mounted=true;render();});await step(()=>c.openLibrary());calls.length=0;}
 const results:{name:string;passed:boolean;error?:string}[]=[];
+const modeLockScenarios:[string,()=>Promise<void>][] = [false, true].flatMap(busy =>
+ [false, true].map(available => [`mode controls busy=${busy}, capability=${available}`, async()=>{
+  const host=document.createElement('div');document.body.appendChild(host);
+  const root=createRoot(host), selections:EpubExtractionMode[]=[];
+  try {
+   await step(()=>root.render(<StrictMode><ThemeProvider theme={theme}><EpubModeControl
+    value="native" disabled={busy} capability={{status:'ready',feature:available
+     ?{available:true,reason:null}:{available:false,reason:'feature_unavailable'}}}
+    onChange={mode=>selections.push(mode)}/></ThemeProvider></StrictMode>));
+   const native=host.querySelector<HTMLButtonElement>('button[value="native"]')!;
+   const image=host.querySelector<HTMLButtonElement>('button[value="image_transcription"]')!;
+   check(native.disabled===busy,'Native respects operation lock');
+   check(image.disabled===(busy||!available),'Image composes operation lock and availability');
+   await step(()=>{native.click();image.click();});
+   check(JSON.stringify(selections)===JSON.stringify(!busy&&available?['image_transcription']:[]),
+    'Only unlocked available image click emits one selection; busy clicks emit none');
+  } finally {await step(()=>root.unmount());host.remove();}
+ }] as [string,()=>Promise<void>])
+);
 const scenarios:[string,()=>Promise<void>][]=[
+ ...modeLockScenarios,
  ['native EPUB is explicit, prepared readiness uses confirmed response',async()=>{
   await step(()=>c.requestPrepareDocument(item));check(c.prepareState?.epubMode==='native','Native initial');
   check(!c.canOpenDocument('A.epub'),'No preferences/open before ready');

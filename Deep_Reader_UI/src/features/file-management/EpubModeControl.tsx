@@ -20,7 +20,7 @@ export function EpubModeControl({ value, disabled, capability, onChange }: {
       onChange={(_, mode: EpubExtractionMode | null) => { if (mode) onChange(mode); }}
       sx={{ my: 1, maxWidth: "100%", "& button": { minWidth: 80 } }}>
       <ToggleButton value="native">擷取文字</ToggleButton>
-      <ToggleButton value="image_transcription" disabled={!capability.feature?.available}>辨識圖片中的文字</ToggleButton>
+      <ToggleButton value="image_transcription" disabled={disabled || !capability.feature?.available}>辨識圖片中的文字</ToggleButton>
     </ToggleButtonGroup>
       <Typography className="epub-capability-message" variant="caption" component="p">{message}</Typography>
     </Box>

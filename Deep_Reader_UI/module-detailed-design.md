@@ -4996,3 +4996,30 @@ mounted-1.json,mounted-2.txt,mounted-3.json,commands.txt,delivery.md}.
 Times/counts overlap across tests; they are not one combined or full-suite result.
 No new adapter, PDF OCR/Embedding change, real storage/model/whole-book pipeline,
 full App/PWA or deployment validation. Exact-SHA external review remains required.
+
+## EPUB-CAPABILITY-R1 — operation lock composes with capability (2026-12-02, implemented; pending review)
+
+External review rejected cbd71d74d446c7b87629e820c1e79b91d00553da: installed MUI
+ToggleButton child props override group context. With an available image capability,
+child disabled=false incorrectly defeats the group's operation lock. Existing
+controller guards still prevented busy mode mutation; no duplicate generation or
+backend safety bypass was demonstrated. Preserve this distinction and prior evidence.
+
+The image child must explicitly combine caller lock OR unavailable capability.
+Native remains disabled by the group lock. No changes to labels, request ownership,
+capability query, Registry, compatibility or cache contracts. Add four mounted real
+MUI controls for busy x available; independently check both disabled properties and
+click callback counts. Busy controls must emit zero selection callbacks. Use the
+existing fixed-JSON fixture, retain its seven scenarios, type/build checks; no backend
+rerun is needed for this one JSX condition. Leave status pending external review.
+
+R1 bounded evidence: before the one-line fix, the same mounted matrix had3 pass/1
+fail (busy=true, available=true),277.2ms. After correction all11 scenarios passed
+(four new actual MUI disabled/click controls plus seven unchanged lifecycle/provenance
+scenarios),556.1ms fixture elapsed. These are browser DOM .click controls, not true
+touch or whole-App acceptance. Project noEmit1.81s, strict fixture noEmit1.23s and
+build0.88s all exit0. Existing fixture act warning and chunk advisory remain noted.
+Evidence: /tmp/deep-reader-epub-r1-20261202/{mounted-red.json,mounted-green.json,
+types.log,fixture-types.log,build.log,delivery.md}. Backend82/82 and pure UI6/6 are
+prior evidence only, not rerun this fix. No backend/settings/provider/cache changes;
+no DB/model/deployment/push. New exact-SHA approval remains required.
