@@ -1919,7 +1919,7 @@ claim universal PDF coverage. Loader follow-up is 5/5 complete.
 
 ## WINTER-INTEGRATION (2026-12-02, pending review)
 
-Preserve OPF spine order, canonical Unicode and SourceSession identity/revalidation. Native is local only; explicit vision requires the injected selected-provider image port even on warm reuse. Reject hidden-void parsing loss, decoded XML declarations, missing spine/image references and ambiguous ZIP entries; do not interpret blank model output as decorative. Version extraction identities for the corrected parser, prompt, model, image/output/archive limits.
+Preserve OPF spine order, canonical Unicode and SourceSession identity/revalidation. Native is local only; explicit vision requires the injected selected-provider image port even on warm reuse. Reject hidden-void parsing loss, unsafe decoded declarations (see WINTER-R1 for benign spine DOCTYPEs), missing spine/image references and ambiguous ZIP entries; do not interpret blank model output as decorative. Version extraction identities for the corrected parser, prompt, model, image/output/archive limits.
 
 The partner sections dated 2026-12-01 record source-branch claims only. This
 merge requires new bounded evidence; real DB/model/books/deployment remain unverified.
@@ -1949,11 +1949,76 @@ No estimate, fallback, index migration or additional provider implementation is 
 Current image identity: registry model gemini-3.5-flash-lite, prompt
 `epub-image-transcribe-v2`, output budget8192, image count20/image bytes15MiB,
 archive entry4096/member32MiB/total128MiB. Limits are constructor-owned, not new
-environment variables. Native and vision version2 identify corrected parsing.
+environment variables. The merge candidate used native and vision version2;
+WINTER-R1 below advances both parsing identities to version3.
 Only exact `[DECORATIVE]` denotes a non-informational image; blank/refusal/partial/
 continuation/transport failure rejects. Unsupported/external images reject explicit
-vision; native never fetches them. Decoded DTD/entity declarations (including UTF16),
-hidden HTML void elements, duplicate members, missing spine content and member CRC
-failure have bounded controls. This is not a universal EPUB rendering engine.
+vision; native never fetches them. Historical v2 tests rejected all decoded DTD/entity
+declarations (including UTF16); WINTER-R1 corrects benign spine declarations. Other
+bounded controls cover hidden HTML void elements, duplicate members, missing spine
+content and member CRC failure. This is not a universal EPUB rendering engine.
 Model input/output contract: https://aistudio.google.com/docs/models/gemini-3.5-flash-lite .
 Pinned google-genai3.6.1 actual HTTP serialization is tested, not just create kwargs.
+
+## WINTER-R1 — benign XHTML declarations (2026-12-02, pending external review)
+
+The external review rejected merge candidate
+4e91daa602007a5d1c193e89339249a5980a55e8: the spine precheck rejected
+ordinary HTML5 and XHTML PUBLIC DOCTYPEs, including all seven chapters of the
+supplied EPUB. The previous 179 green nodes did not contain these positive fixtures.
+Preserve that failure record; neither the merge nor this correction is approved yet.
+
+The spine uses HTMLParser, which does not load DTDs or resolve external entities.
+Admit the bounded HTML DOCTYPE grammar: html alone, or html with quoted PUBLIC
+(public and system identifiers) / SYSTEM identifier, without an internal subset.
+Identifiers are inert strings, never resolved, fetched, expanded or used for schema
+validation. Retain rejection of ENTITY declarations, all internal subsets (including
+empty subsets), malformed/incomplete declarations and other DOCTYPE roots. This
+changes the spine boundary only; container/OPF/NCX XML declaration protections stay.
+Keep strict decoded-text checks, ZIP limits, source revalidation and no implicit
+Vision/provider fallback. Native/vision extraction versions advance to v3 so explicit
+preparation cannot confuse results across the parsing-policy change.
+
+Acceptance: reproduce original six review nodes unchanged (excluding the derivative
+which rewrites reviewer evidence); positive HTML5/XHTML, encoded/malformed/entity
+controls, all existing EPUB/archive/source/cache and mocked Vision controls. Extract
+an untouched protected copy of the supplied book natively, verify hash, OPF order and
+independent body-text integrity rather than nonempty output. No book text enters
+logs, repository, model calls or storage publication. No UI/provider/DB/deployment
+work. References: [OPS2.0.1 §2.1](https://idpf.org/epub/20/spec/OPS_2.0.1_draft.htm)
+and [EPUB Reading Systems3.3 §15](https://www.w3.org/TR/epub-rs-33/#sec-security-privacy).
+
+Implemented only in the spine precheck, with the existing HTMLParser still owning
+text extraction. External identifiers are not validated as reachable or valid DTDs;
+the tests demonstrate that file/HTTPS identifiers are inert and custom entities stay
+literal. This bounded grammar is not a general DTD validator. Existing metadata XML
+protection and all archive/source/provider code are unchanged. Extraction versions
+change future explicit cache admission, without rewriting existing saved artifacts.
+
+Evidence at `/tmp/deep-reader-winter-r1-20261202/`:
+- `red.log`: unchanged original six review nodes, 3 failed / 3 passed, pytest0.10s,
+  process0.35s, exit1. The omitted seventh diagnostic rewrites reviewer evidence;
+  its original result remains preserved in the review directory.
+- `green.log`: 74 passed, zero skip/xfail, pytest2.84s / process3.68s, exit0.
+  Selection: existing48 EPUB controls + new19 declaration controls + unchanged6
+  external reproductions + one explicit original-book integrity control. These are
+  overlapping red/green selections, not counts to add together. New controls cover
+  HTML5, XHTML PUBLIC, quoting/whitespace, SYSTEM, UTF16, the vision text path,
+  internal/parameter/external entities, empty subsets and malformed declarations.
+- `book-integrity.json` / `test_original_integrity.py`: native extraction of an
+  untouched, read-only original-byte copy; source25537bytes, SHA256
+  `836efa671f810087b39b2055651f0a6751e25b10e92a8c25926ef1b25247f303`.
+  Independent OPF/ElementTree body traversal verifies all seven chapters and every
+  non-whitespace codepoint in order. Canonical12312characters, SHA256
+  `e4bb75c7a0e66fae354838e664f794bb8e642c4291b31e04973738b9e7589c31`,
+  equal to the earlier diagnostic digest without removing any declarations now.
+  Original/copy bytes, permissions and modification times remain unchanged; no raw
+  book text in reports, no provider dispatch, no stored-result publication.
+
+Only loader source, its two owner documents and the existing integration test file
+change. No UI or unrelated131-node rerun; prior evidence remains historical. This
+is local native extraction and mocked transport evidence, not full upload/Prepare,
+real storage, Gemini token counting/Embedding, model quality or deployment acceptance.
+The new ordinary review commit must retain rejected merge4e91daa and both ancestors;
+external approval is still required. Exact commands and commit identity are in the
+delivery evidence, not replaced by an inferred PASS from prior179 tests.

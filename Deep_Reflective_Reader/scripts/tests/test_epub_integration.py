@@ -51,6 +51,100 @@ def test_hidden_void_elements_do_not_swallow_visible_text(tmp_path, body):
     assert EpubDocumentLoader(tmp_path).load(path.name) == '正文 🌊'
 
 
+XHTML_DOCTYPE = '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">'
+
+
+def declared_spine(tmp_path, declaration, encoding='utf-8'):
+    html = (f'<?xml version="1.0" encoding="{encoding}"?>{declaration}'
+            '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Not body</title></head>'
+            '<body><p>第一段 🌊 &amp; café</p><p>第二段 &#x4E2D;</p></body></html>')
+    path = epub(tmp_path, html)
+    if encoding != 'utf-8':
+        with zipfile.ZipFile(path) as source:
+            entries = [(entry, source.read(entry)) for entry in source.infolist()]
+        with zipfile.ZipFile(path, 'w') as target:
+            for entry, content in entries:
+                target.writestr(entry, html.encode(encoding) if entry.filename == 'OEBPS/c.xhtml' else content)
+    return path
+
+
+@pytest.mark.parametrize('declaration,encoding,mode,version', [
+    ('<!DOCTYPE html>', 'utf-8', 'native', 'epub-opf-xhtml-v3'),
+    (XHTML_DOCTYPE, 'utf-8', 'native', 'epub-opf-xhtml-v3'),
+    ("<!doctype\nhtml PUBLIC '-//W3C//DTD XHTML 1.1//EN' 'http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd' >", 'utf-8', 'native', 'epub-opf-xhtml-v3'),
+    ('<!DOCTYPE html SYSTEM "about:legacy-compat">', 'utf-8', 'native', 'epub-opf-xhtml-v3'),
+    (XHTML_DOCTYPE, 'utf-16', 'native', 'epub-opf-xhtml-v3'),
+    (XHTML_DOCTYPE, 'utf-8', 'gemini_vision', 'epub-gemini-vision-v3'),
+], ids=['html5', 'xhtml11', 'quoted-whitespace', 'system', 'utf16', 'vision-text'])
+def test_benign_spine_doctype_preserves_complete_body(tmp_path, declaration, encoding, mode, version):
+    path = declared_spine(tmp_path, declaration, encoding)
+    original = path.read_bytes()
+    port = partner.image_port(lambda *_: pytest.fail('text must not dispatch vision'))
+    try:
+        session = EpubDocumentLoader(tmp_path, vision_transcriber=port).open_source(path.name, mode=mode)
+        result = session.extract().result
+        assert result.canonical_text == '第一段 🌊 & café\n\n第二段 中'
+        assert result.identity.source_sha256 == sha256(original).hexdigest()
+        assert result.identity.extraction_version == version
+        assert result.identity.mode == mode
+        session.verify_source()
+    finally:
+        port.transcribe_image.assert_not_called()
+        assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize('declaration,encoding', [
+    ('<!DOCTYPE html []>', 'utf-8'),
+    ('<!DOCTYPE html [<!ENTITY secret "private">]>', 'utf-8'),
+    ('<!DOCTYPE html [<!ENTITY secret SYSTEM "file:///must-not-read">]>', 'utf-8'),
+    ('<!DOCTYPE html [<!ENTITY secret SYSTEM "https://invalid.example/never-fetch">]>', 'utf-8'),
+    ('<!DOCTYPE html [<!ENTITY % remote SYSTEM "https://invalid.example/dtd">%remote;]>', 'utf-8'),
+    ('<!ENTITY secret "private">', 'utf-8'),
+    ('<!DOCTYPE html [<!ENTITY secret "private">]>', 'utf-16'),
+    ('<!DOCTYPE html', 'utf-8'),
+    ('<!DOCTYPE html PUBLIC "missing-system-identifier">', 'utf-8'),
+    ('<!DOCTYPE html SYSTEM "unterminated>', 'utf-8'),
+    ('<!DOCTYPE other>', 'utf-8'),
+], ids=['empty-subset', 'internal-entity', 'file-entity', 'https-entity', 'parameter-entity',
+        'standalone-entity', 'utf16-entity', 'incomplete', 'missing-system', 'bad-quote', 'wrong-root'])
+def test_unsafe_spine_declarations_remain_rejected(tmp_path, declaration, encoding):
+    path = declared_spine(tmp_path, declaration, encoding)
+    original = path.read_bytes()
+    port = partner.image_port(lambda *_: pytest.fail('unsafe spine must not dispatch vision'))
+    try:
+        with pytest.raises(PdfExtractionError, match='^epub_xml_declaration_forbidden$') as caught:
+            EpubDocumentLoader(tmp_path, vision_transcriber=port).extract(path.name, mode='gemini_vision')
+        assert caught.value.reason == PdfExtractionFailureReason.EXTRACTION_FAILED
+    finally:
+        port.transcribe_image.assert_not_called()
+        assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize('external', ['file', 'https'])
+def test_spine_external_identifier_is_inert(tmp_path, monkeypatch, external):
+    dtd = tmp_path / 'must-not-read.dtd'
+    dtd.write_text('<!ENTITY secret "private-dtd-marker">', encoding='utf-8')
+    identifier = dtd.as_uri() if external == 'file' else 'https://invalid.example/never-fetch.dtd'
+    path = epub(tmp_path, f'<!DOCTYPE html SYSTEM "{identifier}"><p>Before &secret; After &amp; 🌊</p>')
+    original = path.read_bytes()
+    original_open = Path.open
+    reads = []
+
+    def guarded_open(target, *args, **kwargs):
+        reads.append(target)
+        assert target != dtd, 'external DTD must not be read'
+        return original_open(target, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'open', guarded_open)
+    try:
+        # Only HTMLParser's built-in character references are decoded. A DTD
+        # entity remains literal; the external identifier does not define it.
+        assert EpubDocumentLoader(tmp_path).load(path.name) == 'Before &secret; After & 🌊'
+    finally:
+        assert dtd not in reads
+        assert path.read_bytes() == original
+
+
 @pytest.mark.parametrize('encoding', ['utf-8', 'utf-16', 'utf-16-be'])
 @pytest.mark.parametrize('declaration', ['<!DOCTYPE container>', '<!DOCTYPE container [<!ENTITY x "private">]>'])
 def test_xml_declarations_rejected_after_decoding(tmp_path, encoding, declaration):

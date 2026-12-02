@@ -444,7 +444,7 @@ remain evidence of the old implementation, not delivery of the three-mode contra
 ## WINTER-INTEGRATION (2026-12-02, pending review)
 
 - [ ] Integrate the EPUB increment under current owner contracts.
-  Preserve OPF spine order, canonical Unicode and SourceSession identity/revalidation. Native is local only; explicit vision requires the injected selected-provider image port even on warm reuse. Reject hidden-void parsing loss, decoded XML declarations, missing spine/image references and ambiguous ZIP entries; do not interpret blank model output as decorative. Version extraction identities for the corrected parser, prompt, model, image/output/archive limits.
+  Preserve OPF spine order, canonical Unicode and SourceSession identity/revalidation. Native is local only; explicit vision requires the injected selected-provider image port even on warm reuse. Reject hidden-void parsing loss, unsafe decoded declarations (benign spine DOCTYPEs governed by WINTER-R1), missing spine/image references and ambiguous ZIP entries; do not interpret blank model output as decorative. Version extraction identities for the corrected parser, prompt, model, image/output/archive limits.
   Partner entries dated 2026-12-01 are source-branch history, not acceptance of this merge.
 Timestamp: 2026-12-02
 
@@ -452,4 +452,17 @@ WINTER-INTEGRATION evidence: 48 EPUB + 131 disjoint adjacent nodes pass;
 UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
 Integration remains unchecked pending exact-SHA external review; historical
 partner checkmarks do not approve this candidate or real storage/models/deployment.
+Timestamp: 2026-12-02
+
+- [ ] WINTER-R1: Admit benign HTML/XHTML DOCTYPEs without resolving external resources.
+  Reject entity/internal-subset and malformed declarations; retain metadata XML,
+  archive, source/cache and provider boundaries. Preserve the rejected merge and
+  red evidence; validate an untouched protected real EPUB copy, body/spine integrity
+  and unchanged input. New review SHA required; no deployment/push acceptance.
+  Local evidence: original6 red3fail/3pass (0.10s pytest/0.35s process); focused
+  green74/74 (2.84s/3.68s, exit0, zero skip/xfail): existing48 + new19 + external6
+  + original-book integrity1. Original25537bytes SHA256836efa67… unchanged; all
+  seven chapters and full body verified, canonical12312characters. Evidence under
+  `/tmp/deep-reader-winter-r1-20261202/`; no full pipeline/model/storage acceptance.
+  Remains unchecked pending external review of the new ordinary fix commit.
 Timestamp: 2026-12-02

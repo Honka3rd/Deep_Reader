@@ -28,8 +28,8 @@ from .pdf_extraction_contract import (
 )
 from .raw_data_paths import resolve_raw_data_dir, resolve_raw_source_path
 
-EPUB_NATIVE_EXTRACTION_VERSION = "epub-opf-xhtml-v2"
-EPUB_GEMINI_EXTRACTION_VERSION = "epub-gemini-vision-v2"
+EPUB_NATIVE_EXTRACTION_VERSION = "epub-opf-xhtml-v3"
+EPUB_GEMINI_EXTRACTION_VERSION = "epub-gemini-vision-v3"
 EPUB_GEMINI_PROMPT_VERSION = IMAGE_TRANSCRIPTION_PROMPT_VERSION
 
 _SUPPORTED_XHTML_MEDIA_TYPES: frozenset[str] = frozenset(
@@ -175,6 +175,29 @@ def _parse_safe_xml(xml_bytes: bytes, *, context: str) -> ET.Element:
     except (expat.ExpatError, ET.ParseError, UnicodeError, ValueError):
         raise PdfExtractionError(PdfExtractionFailureReason.EXTRACTION_FAILED,
                                  "epub_xml_invalid") from None
+
+
+# Spine content is handled by HTMLParser, not a DTD-capable XML parser. These
+# identifiers are syntax only: neither PUBLIC nor SYSTEM is ever dereferenced.
+# Restrict to a complete declaration without subsets before HTMLParser's lenient
+# declaration handling can skip malformed/partial constructs.
+_SPINE_DECLARATION_START = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_DECLARATION_SPACE = r"[ \t\r\n]"
+_DECLARATION_LITERAL = r"(?:\"[^\"<>\[\]]*\"|'[^'<>\[\]]*')"
+_BENIGN_SPINE_DOCTYPE = re.compile(
+    rf"<!DOCTYPE{_DECLARATION_SPACE}+html"
+    rf"(?:{_DECLARATION_SPACE}+(?:"
+    rf"PUBLIC{_DECLARATION_SPACE}+{_DECLARATION_LITERAL}{_DECLARATION_SPACE}+{_DECLARATION_LITERAL}"
+    rf"|SYSTEM{_DECLARATION_SPACE}+{_DECLARATION_LITERAL}))?{_DECLARATION_SPACE}*>",
+    re.IGNORECASE,
+)
+
+
+def _validate_spine_declarations(decoded_html: str) -> None:
+    for declaration in _SPINE_DECLARATION_START.finditer(decoded_html):
+        if _BENIGN_SPINE_DOCTYPE.match(decoded_html, declaration.start()) is None:
+            raise PdfExtractionError(PdfExtractionFailureReason.EXTRACTION_FAILED,
+                                     "epub_xml_declaration_forbidden")
 
 
 def _local_tag(tag: str) -> str:
@@ -646,9 +669,7 @@ class EpubDocumentLoader(AbstractDocumentLoader):
                 except UnicodeDecodeError:
                     raise PdfExtractionError(PdfExtractionFailureReason.EXTRACTION_FAILED,
                                              "epub_text_encoding_invalid") from None
-                if re.search(r"<!\s*(?:DOCTYPE|ENTITY)\b", decoded_html, re.IGNORECASE):
-                    raise PdfExtractionError(PdfExtractionFailureReason.EXTRACTION_FAILED,
-                                             "epub_xml_declaration_forbidden")
+                _validate_spine_declarations(decoded_html)
                 parser = _EpubSpineHtmlParser(item.archive_path)
                 parser.feed(decoded_html)
                 tokens = parser.finish()
