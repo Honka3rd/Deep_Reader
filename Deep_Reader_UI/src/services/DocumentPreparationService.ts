@@ -1,10 +1,23 @@
-import type { DocumentTaskLayout, EpubExtractionMode, PdfExtractionMode, PreparedTaskLayout, PrepareDocumentResponse, StructureParserMode } from "../types/api";
+import type { DocumentTaskLayout, PreparationCapabilities, EpubExtractionMode, PdfExtractionMode, PreparedTaskLayout, PrepareDocumentResponse, StructureParserMode } from "../types/api";
 import { RestClient } from "./RestClient";
 import { TaskLayoutService } from "./TaskLayoutService";
 import type { TocHint } from "../types/api";
 
 export class DocumentPreparationService {
   constructor(private readonly restClient: RestClient) {}
+
+  async capabilities(signal?: AbortSignal): Promise<PreparationCapabilities> {
+    const value = await this.restClient.requestJson<PreparationCapabilities>("/documents/preparation-capabilities", { signal, cache: "no-store" });
+    const reasons = ["feature_unavailable", "dependency_unavailable", "configuration_unavailable", "temporarily_unavailable"];
+    for (const feature of [value?.epub?.native, value?.epub?.image_transcription]) {
+      if (!feature || typeof feature.available !== "boolean" ||
+        (feature.available ? feature.reason !== null : !reasons.includes(feature.reason as string))) {
+        throw new Error("Preparation capabilities are unavailable.");
+      }
+    }
+    if (!value.epub.native.available) throw new Error("Preparation capabilities are unavailable.");
+    return value;
+  }
 
   async prepareReader(
     docName: string,
@@ -13,7 +26,7 @@ export class DocumentPreparationService {
     tocHint: TocHint = "auto",
     epubExtractionMode?: EpubExtractionMode,
   ): Promise<PreparedTaskLayout> {
-    const result = await new TaskLayoutService(this.restClient).prepareTaskLayout(docName, {
+    let result = await new TaskLayoutService(this.restClient).prepareTaskLayout(docName, {
       pdfExtractionMode,
       epubExtractionMode,
       signal,
@@ -25,6 +38,14 @@ export class DocumentPreparationService {
     if (pdfExtractionMode && (result.pdf_extraction?.requested_mode !== pdfExtractionMode || result.pdf_extraction?.effective_mode !== pdfExtractionMode ||
       !["applied", "reused"].includes(result.pdf_extraction.provenance))) {
       throw new Error("Preparation did not confirm the selected PDF mode.");
+    }
+    if (result.epub_extraction) {
+      // Read old server metadata without relabelling any persisted artifact.
+      const canonical = (value: unknown) => value === "gemini_vision" ? "image_transcription" : value;
+      result = { ...result, epub_extraction: { ...result.epub_extraction,
+        requested_mode: canonical(result.epub_extraction.requested_mode) as EpubExtractionMode | null,
+        effective_mode: canonical(result.epub_extraction.effective_mode) as EpubExtractionMode | null,
+      } };
     }
     if (epubExtractionMode && (result.epub_extraction?.requested_mode !== epubExtractionMode || result.epub_extraction?.effective_mode !== epubExtractionMode ||
       !["applied", "reused"].includes(result.epub_extraction.provenance))) {

@@ -3,7 +3,7 @@ from api_document_name import DocumentName
 
 from typing import Annotated, Any, ClassVar, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 from api_learning_schemas import (
     ReadingBookReadRequest, ReadingWorkspaceSaveRequest, ReadingBookApplyRequest,
     NormalModeSelection, LearningModeSelection, ReadingOptionsResponse,
@@ -249,6 +249,29 @@ class PdfExtractionMetadataResponse(BaseModel):
         return self
 
 
+class PreparationFeatureAvailability(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    available: StrictBool
+    reason: Literal["feature_unavailable", "dependency_unavailable", "configuration_unavailable", "temporarily_unavailable"] | None
+
+    @model_validator(mode="after")
+    def _coherent(self):
+        if self.available != (self.reason is None):
+            raise ValueError("inconsistent feature availability")
+        return self
+
+
+class EpubPreparationCapabilities(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    native: PreparationFeatureAvailability
+    image_transcription: PreparationFeatureAvailability
+
+
+class PreparationCapabilitiesResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    epub: EpubPreparationCapabilities
+
+
 class EpubExtractionMetadataResponse(BaseModel):
     """EPUB extraction request intent and proven provenance."""
 
@@ -294,7 +317,7 @@ class PrepareDocumentRequest(BaseModel):
     )
     epub_extraction_mode: EpubExtractionMode | None = Field(
         None,
-        description="EPUB extraction: native | gemini_vision. Omit for non-EPUB documents.",
+        description="EPUB extraction: native | image_transcription (legacy gemini_vision is accepted as an alias). Omit for non-EPUB documents.",
     )
     mode: str = Field("base", description="Preparation mode: base | free_qa")
     force_rebuild: bool = Field(
@@ -357,7 +380,7 @@ class PrepareTaskLayoutRequest(BaseModel):
     )
     epub_extraction_mode: EpubExtractionMode | None = Field(
         None,
-        description="EPUB extraction: native | gemini_vision; independent of structure/task splitting.",
+        description="EPUB extraction: native | image_transcription (legacy gemini_vision is accepted as an alias); independent of structure/task splitting.",
     )
     force_rebuild: bool = Field(
         False,

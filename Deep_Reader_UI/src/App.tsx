@@ -888,6 +888,7 @@ export default function App() {
         </Box>
       </Paper>
       <FileManagementView
+        epubCapability={fileManagement.epubCapability}
         readingSettings={readingSettings}
         canOpenDocument={fileManagement.canOpenDocument}
         openingDocName={fileManagement.openingDocName}

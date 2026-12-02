@@ -2022,3 +2022,59 @@ real storage, Gemini token counting/Embedding, model quality or deployment accep
 The new ordinary review commit must retain rejected merge4e91daa and both ancestors;
 external approval is still required. Exact commands and commit identity are in the
 delivery evidence, not replaced by an inferred PASS from prior179 tests.
+
+
+## EPUB-CAPABILITY-01 — provider-neutral extraction (2026-12-02, implemented; pending review)
+
+Supersedes the current vendor-labelled EPUB strategy in WINTER-INTEGRATION;
+those test/delivery records remain historical, not current UI/API policy.
+Public modes are native and image_transcription. Legacy gemini_vision input is an
+explicit compatibility alias for image_transcription, never a provider selector.
+New responses are canonical; old persisted extraction records remain readable and
+unmodified. Existing generic ExtractionIdentity preserves old raw mode/version values;
+explicit Prepare compares them against the new identity and rebuilds when needed.
+Native keeps v3 identity (no semantic change). Image transcription uses v4 identity
+with actual provider, model, prompt, image/output/archive limits, source digest and
+strategy. An old vision cache is not silently relabelled or reused across providers.
+
+Loader receives only the narrow ImageTranscriber port; it does not inspect vendor
+names, keys, environment or SDKs. Its provider_name/model_name metadata are admitted
+by DI/Registry and used solely for provenance/cache identity. Capability refusal
+precedes image dispatch and publication, including warm-cache admission; no fallback.
+The existing source revalidation, bounded ZIP/declaration checks and once contract
+remain. No adapter gains capabilities merely by changing a label.
+
+Capability boundaries:
+| Function | Input/output and authority | This unit |
+| --- | --- | --- |
+| EPUB text | Local archive → canonical text; no provider | unchanged extraction |
+| EPUB image text | bytes + MIME → text/decorative sentinel; selected optional IMAGE_TRANSCRIPTION port | generalize strategy, capability query and cache identity |
+| PDF OCR | PDF pages/regions → text plus page evidence; existing OCR engine admission | no engine/contract changes |
+| Text generation | prompt/budget/schema → validated completion; existing LLM capabilities | unchanged |
+| Embedding | text → model/dimension-bound vectors; existing compatible embedder gate | unchanged; no new provider/index migration |
+Shared principle: local declared capability admission then independent execution-time
+validation. These distinct contracts are not forced into mandatory LLMProvider methods.
+Gemini local token counting and compatible Embedding remain unavailable; image capability
+does not imply full Prepare/index/QA availability. Only the two existing LLM env fields.
+
+Acceptance: formal loader/router/resolver with synthetic ZIP/JSON/memory ports;
+native zero image calls, any registered supporting provider works, unsupported zero
+other-builder calls, alias and new response semantics, provider/cache/source isolation,
+failed extraction protects saved data, retained lifetime and UI late-result guards.
+No real DB/model, no new provider adapter or paid request. Pending external review.
+
+Bounded verification (2026-12-02): backend82/82 (pytest3.64s, process4.69s,
+exit0, no skips/xfails) = new capability9 + existing EPUB67 + lifetime6.
+UI pure contracts6/6 (Node105.2995ms, process0.18s); fresh compile0.75s,
+project noEmit3.31s, final fixture noEmit1.33s, build0.95s, all exit0.
+Mounted StrictMode/formal hook/service/MUI fixed-JSON scenarios7/7,380.3ms native;
+manual keyboard selection and390px controls checked. No model/backend/DB requests.
+Initial mounted selection clicked before the mock Response.json body completed;
+the fixture now awaits its owned body promise, without sleep/polling or product
+policy relaxation. Both original failure captures remain in evidence. The previous
+React act cleanup warning and build chunk advisory are recorded, not hidden.
+Evidence: /tmp/deep-reader-epub-capability-20261202/{backend-1.log,ui-node.log,
+mounted-1.json,mounted-2.txt,mounted-3.json,commands.txt,delivery.md}.
+Times/counts overlap across tests; they are not one combined or full-suite result.
+No new adapter, PDF OCR/Embedding change, real storage/model/whole-book pipeline,
+full App/PWA or deployment validation. Exact-SHA external review remains required.

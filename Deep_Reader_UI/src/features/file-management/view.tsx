@@ -1,3 +1,4 @@
+import type { EpubCapabilityState } from "./useEpubCapability";
 import { ReadingSettingsView, type ReadingSettingsController } from "../reading-settings";
 import { useState } from "react";
 import { ReadingModeLabel } from "./ReadingModeLabel";
@@ -64,6 +65,7 @@ import {
 } from "./model";
 
 interface FileManagementViewProps {
+  epubCapability: EpubCapabilityState;
   readingSettings: ReadingSettingsController;
   canOpenDocument: (docName: string) => boolean;
   openingDocName: string | null;
@@ -127,6 +129,7 @@ export function FileManagementView({
   onChangePrepareTocHint,
   onChangeUploadPdfMode,
   onChangePreparePdfMode,
+  epubCapability,
   onChangeUploadEpubMode,
   onChangePrepareEpubMode,
   onRequestPrepare,
@@ -287,7 +290,7 @@ export function FileManagementView({
               onChange={onChangeUploadPdfMode} />
           )}
           {(uploadResult?.epubMode || uploadDraft?.epubMode) && (
-            <EpubModeControl value={uploadResult?.epubMode || uploadDraft?.epubMode || "native"}
+            <EpubModeControl capability={epubCapability} value={uploadResult?.epubMode || uploadDraft?.epubMode || "native"}
               disabled={Boolean(operationPending || uploadStatus === "conflict" || uploadResult?.needsReconciliation)}
               onChange={onChangeUploadEpubMode} />
           )}
@@ -846,7 +849,7 @@ export function FileManagementView({
           <TocHintControl value={prepareState?.tocHint || "auto"} disabled={Boolean(operationPending)} onChange={onChangePrepareTocHint} />
           {prepareState?.pdfMode && <PdfModeControl value={prepareState.pdfMode} disabled={Boolean(operationPending)}
             onChange={onChangePreparePdfMode} />}
-          {prepareState?.epubMode && <EpubModeControl value={prepareState.epubMode} disabled={Boolean(operationPending)}
+          {prepareState?.epubMode && <EpubModeControl capability={epubCapability} value={prepareState.epubMode} disabled={Boolean(operationPending)}
             onChange={onChangePrepareEpubMode} />}
           {openError && <Alert severity="warning">{openError}</Alert>}
           {prepareState?.message && <Alert severity={prepareState.status === "error" ? "error" : "success"}>

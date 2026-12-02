@@ -29,8 +29,8 @@ from .pdf_extraction_contract import (
 from .raw_data_paths import resolve_raw_data_dir, resolve_raw_source_path
 
 EPUB_NATIVE_EXTRACTION_VERSION = "epub-opf-xhtml-v3"
-EPUB_GEMINI_EXTRACTION_VERSION = "epub-gemini-vision-v3"
-EPUB_GEMINI_PROMPT_VERSION = IMAGE_TRANSCRIPTION_PROMPT_VERSION
+EPUB_IMAGE_EXTRACTION_VERSION = "epub-image-transcription-v4"
+EPUB_IMAGE_PROMPT_VERSION = IMAGE_TRANSCRIPTION_PROMPT_VERSION
 
 _SUPPORTED_XHTML_MEDIA_TYPES: frozenset[str] = frozenset(
     {
@@ -300,7 +300,7 @@ def _normalize_spine_text(raw_text: str) -> str:
 
 
 class EpubDocumentLoader(AbstractDocumentLoader):
-    """Load EPUB documents deterministically, with opt-in Gemini image extraction."""
+    """Load EPUB documents deterministically, with opt-in image transcription."""
 
     base_dir: Path
 
@@ -346,12 +346,12 @@ class EpubDocumentLoader(AbstractDocumentLoader):
             return EpubExtractionMode.NATIVE, PdfExtractionMode.FAST
         if mode == "native":
             return EpubExtractionMode.NATIVE, None
-        if mode == "gemini_vision":
-            return EpubExtractionMode.GEMINI_VISION, None
+        if mode in ("image_transcription", "gemini_vision"):
+            return EpubExtractionMode.IMAGE_TRANSCRIPTION, None
         raise PdfExtractionError(
             PdfExtractionFailureReason.MODE_NOT_APPLICABLE,
             "PDF OCR and auto extraction modes apply only to PDF sources; "
-            "use native or gemini_vision for EPUB.",
+            "use native or image_transcription for EPUB.",
         )
 
     def _identity(self, source_bytes: bytes, mode: EpubExtractionMode) -> ExtractionIdentity:
@@ -375,13 +375,14 @@ class EpubDocumentLoader(AbstractDocumentLoader):
             source_sha256=source_sha256,
             source_format="epub",
             extractor_id="epub-loader",
-            extraction_version=EPUB_GEMINI_EXTRACTION_VERSION,
-            mode=EpubExtractionMode.GEMINI_VISION.value,
+            extraction_version=EPUB_IMAGE_EXTRACTION_VERSION,
+            mode=EpubExtractionMode.IMAGE_TRANSCRIPTION.value,
             settings={
                 "parser": "opf-xhtml-spine",
                 "newlines": "universal",
+                "provider": self._image_provider(),
                 "vision_model": self._vision_model(),
-                "vision_prompt_version": EPUB_GEMINI_PROMPT_VERSION,
+                "vision_prompt_version": EPUB_IMAGE_PROMPT_VERSION,
                 "max_vision_images": self.max_vision_images,
                 "max_vision_image_bytes": self.max_vision_image_bytes,
                 "output_tokens": IMAGE_TRANSCRIPTION_OUTPUT_TOKENS,
@@ -613,15 +614,25 @@ class EpubDocumentLoader(AbstractDocumentLoader):
         ext = posixpath.splitext(image_path)[1].lower()
         return _EXTENSION_TO_IMAGE_MIME.get(ext)
 
+    def _image_provider(self) -> str:
+        # Metadata, never a vendor decision. The injected port admits the selected
+        # capability before returning identity, without constructing an SDK client.
+        self._vision_model()
+        provider = self._vision_transcriber.provider_name
+        if not isinstance(provider, str) or not provider.strip():
+            raise PdfExtractionError(PdfExtractionFailureReason.ENGINE_UNAVAILABLE,
+                                     "epub_image_transcription_unavailable")
+        return provider
+
     def _vision_model(self) -> str:
         if self._vision_transcriber is None:
             raise PdfExtractionError(PdfExtractionFailureReason.ENGINE_UNAVAILABLE,
-                                     "epub_vision_capability_unavailable")
+                                     "epub_image_transcription_unavailable")
         try:
             return self._vision_transcriber.model_name
         except ProviderConfigurationError:
             raise PdfExtractionError(PdfExtractionFailureReason.ENGINE_UNAVAILABLE,
-                                     "epub_vision_capability_unavailable") from None
+                                     "epub_image_transcription_unavailable") from None
 
     def _transcribe_image(self, data: bytes, mime_type: str) -> str:
         self._vision_model()
@@ -681,7 +692,7 @@ class EpubDocumentLoader(AbstractDocumentLoader):
             for kind, value in tokens:
                 if kind == "image" and value not in seen_images:
                     mime_type = self._resolve_image_mime_type(value, manifest_by_path)
-                    if mode == EpubExtractionMode.GEMINI_VISION and (value not in entries or mime_type is None):
+                    if mode == EpubExtractionMode.IMAGE_TRANSCRIPTION and (value not in entries or mime_type is None):
                         raise PdfExtractionError(PdfExtractionFailureReason.EXTRACTION_FAILED,
                                                  "epub_image_missing_or_unsupported")
                     if mime_type is not None:
@@ -689,12 +700,12 @@ class EpubDocumentLoader(AbstractDocumentLoader):
                         unique_vision_images.append((value, mime_type))
 
         transcribed_by_image: dict[str, str] = {}
-        if mode == EpubExtractionMode.GEMINI_VISION and unique_vision_images:
+        if mode == EpubExtractionMode.IMAGE_TRANSCRIPTION and unique_vision_images:
             if len(unique_vision_images) > self.max_vision_images:
                 raise PdfExtractionError(
                     PdfExtractionFailureReason.BUDGET_EXCEEDED,
                     f"EPUB contains {len(unique_vision_images)} supported images, "
-                    f"exceeding gemini_vision limit ({self.max_vision_images}).",
+                    f"exceeding image transcription limit ({self.max_vision_images}).",
                 )
             for image_path, _ in unique_vision_images:
                 if len(entries[image_path]) > self.max_vision_image_bytes:
@@ -722,7 +733,7 @@ class EpubDocumentLoader(AbstractDocumentLoader):
         canonical_text = "\n\n".join(spine_texts)
         if not canonical_text.strip():
             hint = (
-                " Retry with epub_extraction_mode='gemini_vision' if this EPUB contains scanned pages."
+                " Retry with epub_extraction_mode='image_transcription' if this EPUB contains scanned pages."
                 if mode == EpubExtractionMode.NATIVE and unique_vision_images
                 else ""
             )
@@ -738,8 +749,8 @@ class EpubDocumentLoader(AbstractDocumentLoader):
             "referenced_image_count": len(unique_vision_images),
             "transcribed_image_count": len(transcribed_by_image),
             **(
-                {"vision_model": self._vision_model()}
-                if mode == EpubExtractionMode.GEMINI_VISION
+                {"provider": self._image_provider(), "vision_model": self._vision_model()}
+                if mode == EpubExtractionMode.IMAGE_TRANSCRIPTION
                 else {}
             ),
         }

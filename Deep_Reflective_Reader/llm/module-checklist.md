@@ -189,3 +189,12 @@ UI 4 pure + 4 mounted scenarios pass. See owner design and preserved raw logs.
 Integration remains unchecked pending exact-SHA external review; historical
 partner checkmarks do not approve this candidate or real storage/models/deployment.
 Timestamp: 2026-12-02
+
+
+- [ ] EPUB-CAPABILITY-01: provider-neutral EPUB modes and local capability boundary.
+  Implement owner design; preserve legacy records, source/cache/lifetime and zero
+  implicit dispatch. Synthetic/memory and scoped UI evidence required; external review pending.
+  Evidence: backend82/82; UI pure6/6 and mounted7/7; type/build pass.
+  /tmp/deep-reader-epub-capability-20261202/ retains failures, commands and bounds.
+  This is mock/local contract evidence, not real model/storage/deployment approval.
+Timestamp: 2026-12-02

@@ -1,3 +1,4 @@
+import { useEpubCapability } from "./useEpubCapability";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   DocumentLifecycleService,
@@ -118,6 +119,11 @@ export function useFileManagementController({
     draftName: "",
     message: "",
   });
+
+  const epubCapabilityKey = !open ? null : prepareState?.epubMode ? `prepare:${prepareState.item.docName}`
+    : uploadResult?.epubMode ? `uploaded:${uploadResult.docName}`
+    : uploadDraft?.epubMode ? `draft:${uploadDraft.fileName}` : null;
+  const epubCapability = useEpubCapability(epubCapabilityKey, preparationService);
 
   const total = useMemo(() => items.length, [items]);
   const filteredItems = useMemo(() => filterDocumentManagementItems(items, filters), [
@@ -636,6 +642,7 @@ export function useFileManagementController({
   }
 
   function changeUploadEpubMode(mode: EpubExtractionMode) {
+    if (mode === "image_transcription" && !epubCapability.feature?.available) return;
     if (uploadBusyRef.current || prepareBusyRef.current || uploadStatus === "conflict") return;
     if (uploadResult && uncertainPreparations.current.has(uploadResult.docName)) return;
     invalidateOpen();
@@ -668,6 +675,7 @@ export function useFileManagementController({
   }
 
   function changePrepareEpubMode(epubMode: EpubExtractionMode) {
+    if (epubMode === "image_transcription" && !epubCapability.feature?.available) return;
     if (prepareBusyRef.current) return;
     invalidateOpen();
     setPrepareState((current) => current && ({ ...current, epubMode, status: "initial", message: "" }));
@@ -734,6 +742,7 @@ export function useFileManagementController({
   }
 
   return {
+    epubCapability,
     openingDocName,
     openError,
     canOpenDocument,

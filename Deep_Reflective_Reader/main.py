@@ -250,6 +250,7 @@ def _preparation_ports():
         coordinator=section_task_coordinator, activity=preparation_operations)
 
 
+app.state.epub_image_capability = lambda: qa_coordinator.container.image_transcriber().describe_availability()
 app.state.preparation_ports = _preparation_ports
 app.include_router(preparation_router)
 

@@ -74,6 +74,7 @@ from document_structure.structured_document import StructuredDocument
 def image_port(callback):
     port = Mock(spec_set=ImageTranscriber)
     port.model_name = "gemini-3.5-flash-lite"
+    port.provider_name = "gemini"
     port.transcribe_image.side_effect = callback
     return port
 
@@ -265,7 +266,7 @@ class EpubLoaderAndGeminiVisionTests(unittest.TestCase):
         with self.assertRaises(PdfExtractionError) as ctx:
             native_loader.extract("ImageOnly.epub", mode="native")
         self.assertEqual(ctx.exception.reason, PdfExtractionFailureReason.NO_TEXT)
-        self.assertIn("gemini_vision", str(ctx.exception))
+        self.assertIn("image_transcription", str(ctx.exception))
 
         calls: list[tuple[bytes, str]] = []
 
@@ -526,6 +527,20 @@ class EpubLoaderAndGeminiVisionTests(unittest.TestCase):
         self.assertEqual(warm_vision.effective_epub_extraction_mode, EpubExtractionMode.GEMINI_VISION)
         self.assertEqual(warm_vision.epub_extraction_provenance, PdfExtractionProvenance.REUSED)
         self.assertEqual(len(vision_calls), 1)
+
+        # Explicit replacement failure must retain the previously saved image result.
+        before_failure = deepcopy(records)
+        saves_before_failure = store.save_and_load.call_count
+        def fail_image(data, mime):
+            raise TimeoutError("synthetic private image failure")
+        failing_port = image_port(fail_image)
+        factory.epub_loader = EpubDocumentLoader(base_dir=self.raw_dir,
+            vision_transcriber=failing_port, max_vision_images=18)
+        with self.assertRaisesRegex(PdfExtractionError, "^epub_vision_transcription_failed$"):
+            pipeline.prepare("Illustrated.epub", mode="base", epub_extraction_mode="image_transcription")
+        failing_port.transcribe_image.assert_called_once()
+        self.assertEqual(records, before_failure)
+        self.assertEqual(store.save_and_load.call_count, saves_before_failure)
 
         # The real pipeline must not publish extraction after a source change.
         before = deepcopy(records)

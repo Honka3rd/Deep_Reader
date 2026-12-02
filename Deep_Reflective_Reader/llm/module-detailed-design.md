@@ -626,3 +626,28 @@ still require language/profile services. Gemini local token counting and compati
 Embedding remain unavailable; capacity-required learning/profile/structure work and
 embedding-dependent index/retrieval/QA are not certified by this image capability.
 No estimate, fallback, index migration or additional provider implementation is added.
+
+
+## EPUB-CAPABILITY-01 — provider-neutral extraction (2026-12-02, implemented; pending review)
+
+ImageTranscriber remains an optional narrow port, now carrying admitted actual
+provider_name as provenance alongside model_name. Registry alone maps configured
+provider to real capability implementation. No vendor-based decisions in UI/API/loader,
+no new implementations, no mandatory image method on text LLMProvider. Existing
+single attempt/completion/resource and no-network local admission remain unchanged.
+
+Bounded verification (2026-12-02): backend82/82 (pytest3.64s, process4.69s,
+exit0, no skips/xfails) = new capability9 + existing EPUB67 + lifetime6.
+UI pure contracts6/6 (Node105.2995ms, process0.18s); fresh compile0.75s,
+project noEmit3.31s, final fixture noEmit1.33s, build0.95s, all exit0.
+Mounted StrictMode/formal hook/service/MUI fixed-JSON scenarios7/7,380.3ms native;
+manual keyboard selection and390px controls checked. No model/backend/DB requests.
+Initial mounted selection clicked before the mock Response.json body completed;
+the fixture now awaits its owned body promise, without sleep/polling or product
+policy relaxation. Both original failure captures remain in evidence. The previous
+React act cleanup warning and build chunk advisory are recorded, not hidden.
+Evidence: /tmp/deep-reader-epub-capability-20261202/{backend-1.log,ui-node.log,
+mounted-1.json,mounted-2.txt,mounted-3.json,commands.txt,delivery.md}.
+Times/counts overlap across tests; they are not one combined or full-suite result.
+No new adapter, PDF OCR/Embedding change, real storage/model/whole-book pipeline,
+full App/PWA or deployment validation. Exact-SHA external review remains required.

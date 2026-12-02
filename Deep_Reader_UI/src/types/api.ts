@@ -48,7 +48,15 @@ export interface DocumentTaskLayout {
 
 export type StructureParserMode = "common" | "llm_enhanced";
 export type PdfExtractionMode = "fast" | "ocr" | "auto";
-export type EpubExtractionMode = "native" | "gemini_vision";
+export type EpubExtractionMode = "native" | "image_transcription";
+export type PreparationCapabilityReason = "feature_unavailable" | "dependency_unavailable" | "configuration_unavailable" | "temporarily_unavailable";
+export interface PreparationFeatureAvailability {
+  available: boolean;
+  reason: PreparationCapabilityReason | null;
+}
+export interface PreparationCapabilities {
+  epub: { native: PreparationFeatureAvailability; image_transcription: PreparationFeatureAvailability };
+}
 export interface PdfExtractionMetadata {
   requested_mode: PdfExtractionMode;
   effective_mode: PdfExtractionMode | null;

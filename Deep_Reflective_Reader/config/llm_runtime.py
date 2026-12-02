@@ -1,5 +1,6 @@
 """Application resource owns one lazily selected provider and its lifetime."""
 from llm.llm_provider import LLMProvider
+from llm.provider_types import ProviderConfigurationError
 from llm.provider_registry import LLMProviderResolver, ProviderCapability as Capability
 
 
@@ -69,6 +70,23 @@ class ConfiguredImageTranscriber:
     @property
     def model_name(self):
         return self.provider.resolver.admit_capability(Capability.IMAGE_TRANSCRIPTION)
+
+    @property
+    def provider_name(self):
+        self.model_name  # Local admission also fences closed lifetimes.
+        return self.provider.provider_name
+
+    def describe_availability(self):
+        try:
+            self.model_name
+        except ProviderConfigurationError as error:
+            reasons = {
+                "provider_capability_unavailable": "feature_unavailable",
+                "provider_dependency_unavailable": "dependency_unavailable",
+                "provider_closed": "temporarily_unavailable",
+            }
+            return {"available": False, "reason": reasons.get(error.code, "configuration_unavailable")}
+        return {"available": True, "reason": None}
 
     def transcribe_image(self, image_bytes, mime_type):
         return self.provider.resolver.get(required_capabilities=frozenset({Capability.IMAGE_TRANSCRIPTION})).transcribe_image(image_bytes, mime_type)

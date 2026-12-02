@@ -239,9 +239,11 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
         cache_capacity=config.bundle_cache_capacity,
     )
 
+    image_transcriber = providers.Singleton(ConfiguredImageTranscriber, provider=llm_provider)
+
     document_loader_factory = providers.Singleton(
         DocumentLoaderFactory,
-        vision_transcriber=providers.Singleton(ConfiguredImageTranscriber, provider=llm_provider),
+        vision_transcriber=image_transcriber,
     )
 
     common_heading_normalization_plugin = providers.Singleton(

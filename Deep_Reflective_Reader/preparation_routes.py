@@ -6,7 +6,8 @@ from fastapi.responses import JSONResponse
 from app.preparation_operations import PreparationBusyError
 from app.task_layout_readiness import TaskLayoutNotReadyError
 from doc_loaders.pdf_extraction_contract import PdfExtractionError, PdfExtractionFailureReason
-from api_schemas import (PrepareDocumentRequest, PrepareDocumentResponse,
+from llm.provider_types import ProviderConfigurationError
+from api_schemas import (PreparationCapabilitiesResponse, PrepareDocumentRequest, PrepareDocumentResponse,
     PrepareTaskLayoutRequest, PrepareTaskLayoutResponse, PdfExtractionFailureResponse,
     PdfExtractionMetadataResponse, EpubExtractionMetadataResponse, PreparationValidationFailureResponse, GetDocumentTaskLayoutRequest)
 from reading_content_routes import get_document_task_layout
@@ -19,6 +20,23 @@ def get_preparation_ports(request: Request):
 
 
 PreparationPorts = Annotated[object, Depends(get_preparation_ports)]
+
+
+def get_image_capability(request: Request):
+    # Separate from preparation ports: no coordinator/pipeline/book access.
+    return request.app.state.epub_image_capability
+
+
+@router.get("/documents/preparation-capabilities", response_model=PreparationCapabilitiesResponse)
+def preparation_capabilities(response: Response, capability=Depends(get_image_capability)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        image = capability()
+    except ProviderConfigurationError:
+        image = {"available": False, "reason": "configuration_unavailable"}
+    return PreparationCapabilitiesResponse(epub={
+        "native": {"available": True, "reason": None}, "image_transcription": image,
+    })
 
 
 def track_preparation(handler, activity_for):

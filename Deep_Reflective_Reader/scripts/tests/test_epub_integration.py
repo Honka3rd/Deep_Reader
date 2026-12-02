@@ -74,7 +74,7 @@ def declared_spine(tmp_path, declaration, encoding='utf-8'):
     ("<!doctype\nhtml PUBLIC '-//W3C//DTD XHTML 1.1//EN' 'http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd' >", 'utf-8', 'native', 'epub-opf-xhtml-v3'),
     ('<!DOCTYPE html SYSTEM "about:legacy-compat">', 'utf-8', 'native', 'epub-opf-xhtml-v3'),
     (XHTML_DOCTYPE, 'utf-16', 'native', 'epub-opf-xhtml-v3'),
-    (XHTML_DOCTYPE, 'utf-8', 'gemini_vision', 'epub-gemini-vision-v3'),
+    (XHTML_DOCTYPE, 'utf-8', 'gemini_vision', 'epub-image-transcription-v4'),
 ], ids=['html5', 'xhtml11', 'quoted-whitespace', 'system', 'utf16', 'vision-text'])
 def test_benign_spine_doctype_preserves_complete_body(tmp_path, declaration, encoding, mode, version):
     path = declared_spine(tmp_path, declaration, encoding)
@@ -86,7 +86,7 @@ def test_benign_spine_doctype_preserves_complete_body(tmp_path, declaration, enc
         assert result.canonical_text == '第一段 🌊 & café\n\n第二段 中'
         assert result.identity.source_sha256 == sha256(original).hexdigest()
         assert result.identity.extraction_version == version
-        assert result.identity.mode == mode
+        assert result.identity.mode == ('image_transcription' if mode == 'gemini_vision' else mode)
         session.verify_source()
     finally:
         port.transcribe_image.assert_not_called()
@@ -238,7 +238,7 @@ def test_openai_vision_admission_precedes_sdk_and_source_publication(tmp_path, m
     path = epub(tmp_path); before = path.read_bytes()
     loader = EpubDocumentLoader(tmp_path, vision_transcriber=ConfiguredImageTranscriber(ConfiguredLLMProvider(resolver)))
     assert loader.load(path.name) == '正文 🌊'
-    with pytest.raises(PdfExtractionError, match='epub_vision_capability_unavailable'):
+    with pytest.raises(PdfExtractionError, match='epub_image_transcription_unavailable'):
         loader.open_source(path.name,mode='gemini_vision')
     assert path.read_bytes()==before; builds.assert_not_called(); resolver.close()
 
@@ -308,7 +308,7 @@ from scripts.tests import test_preparation_api as prep_fixture
 preparation_api = prep_fixture.preparation_api
 
 
-@pytest.mark.parametrize('endpoint,mode', [('prepare','native'),('prepare-task-layout','gemini_vision')])
+@pytest.mark.parametrize('endpoint,mode', [('prepare','native'),('prepare-task-layout','image_transcription')])
 def test_current_preparation_router_forwards_epub_and_proves_provenance(preparation_api,monkeypatch,endpoint,mode):
     monkeypatch.setattr(prep_fixture,'DOC','Prepared.epub')
     c=preparation_api(asset_changes={'requested_pdf_extraction_mode':'fast',
@@ -327,12 +327,12 @@ def test_current_preparation_router_forwards_epub_and_proves_provenance(preparat
 
 def test_current_router_vision_unavailable_preserves_failed_activity(preparation_api,monkeypatch):
     monkeypatch.setattr(prep_fixture,'DOC','Prepared.epub')
-    c=preparation_api(prepare_error=PdfExtractionError(PdfExtractionFailureReason.ENGINE_UNAVAILABLE,'epub_vision_capability_unavailable'))
+    c=preparation_api(prepare_error=PdfExtractionError(PdfExtractionFailureReason.ENGINE_UNAVAILABLE,'epub_image_transcription_unavailable'))
     response=c.client.post('/documents/prepare-task-layout',json={'doc_name':'Prepared.epub','epub_extraction_mode':'gemini_vision'})
     assert response.status_code==503
-    assert response.json()=={'doc_name':'Prepared.epub','reason':'engine_unavailable','detail':'epub_vision_capability_unavailable',
+    assert response.json()=={'doc_name':'Prepared.epub','reason':'engine_unavailable','detail':'epub_image_transcription_unavailable',
         'pdf_extraction':{'requested_mode':'fast','effective_mode':None,'provenance':'unknown'},
-        'epub_extraction':{'requested_mode':'gemini_vision','effective_mode':None,'provenance':'unknown'}}
+        'epub_extraction':{'requested_mode':'image_transcription','effective_mode':None,'provenance':'unknown'}}
     assert c.pipeline.prepare.call_count==1 and not c.repository.mock_calls
     assert c.activity.snapshot()['Prepared.epub']=='failed'
 
