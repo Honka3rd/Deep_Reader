@@ -1,10 +1,10 @@
 from collections.abc import Mapping
-from enum import StrEnum
 from openai import OpenAI as OpenAIClient
 from llama_index.llms.openai import OpenAI
 from llama_index.llms.openai.responses import OpenAIResponses
 
 from auth.api_key_provider import APIKeyProvider
+from llm.openai_models import OpenAIModelName, RETIRED_OPENAI_MODELS
 from llm.llm_model_capabilities import (
     ENDPOINT_KIND_CHAT_COMPLETIONS,
     ENDPOINT_KIND_RESPONSES,
@@ -12,15 +12,6 @@ from llm.llm_model_capabilities import (
 )
 from llm.llm_provider import LLMProvider
 from llm.offline_token_counter import TOKEN_COUNTER
-
-
-class OpenAIModelName(StrEnum):
-    """Canonical OpenAI model names used by this provider."""
-    GPT_4_1 = "gpt-4.1"
-    GPT_4_1_MINI = "gpt-4.1-mini"
-    GPT_4_1_NANO = "gpt-4.1-nano"
-    GPT_4O = "gpt-4o"
-    GPT_4O_MINI = "gpt-4o-mini"
 
 
 class OpenAILLMProvider(LLMProvider):
@@ -33,7 +24,7 @@ class OpenAILLMProvider(LLMProvider):
 
     # Historical capability facts are not a live-dispatch allowlist. Keep these
     # identities available for stored provenance and offline tokenizer consumers.
-    RETIRED_MODELS = frozenset({OpenAIModelName.GPT_4_1_NANO})
+    RETIRED_MODELS = RETIRED_OPENAI_MODELS
     MODEL_CAPABILITIES_BY_NAME: dict[OpenAIModelName, LLMModelCapabilities] = {
         OpenAIModelName.GPT_4_1: LLMModelCapabilities(
             model_name=OpenAIModelName.GPT_4_1.value,

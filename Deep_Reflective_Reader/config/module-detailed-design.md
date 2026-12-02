@@ -376,3 +376,35 @@ Backend governance may select and route storage implementations, but it must not
 6. Current code wires the analysis/insight vertical slice through DI: `AnalysisInteractionLLMGenerator -> AnalysisInteractionService -> DocumentReadingInteractionArtifactStore -> AnalysisInteractionOrchestrator -> SectionTaskCoordinator`. This is dependency assembly only; `config/` does not own the analysis prompt contract, target resolution semantics, route mapping, or artifact storage semantics. **[Code-Confirmed]**
 7. Current code wires the generic quiz drawer API through DI: `QuizInteractionLLMGenerator -> QuizInteractionService -> DocumentReadingInteractionArtifactStore -> QuizInteractionOrchestrator -> SectionTaskCoordinator`. This makes the exposed `/documents/reading-interactions/quiz/*` route family runtime-usable without using the legacy section/chapter quiz routes. **[Code-Confirmed]**
 8. Current code wires the critical-thinking session API through DI: `CriticalThinkingLLMGenerator -> CriticalThinkingSessionService -> DocumentReadingInteractionArtifactStore -> SectionTaskCoordinator`. The store persists session ids and session-shaped artifacts through the shared reading-interaction metadata path. **[Code-Confirmed]**
+
+## LLM-REGISTRY-01 — two-field configuration boundary (2026-12-02)
+
+Unit 1 introduces a frozen `LLMSettings` snapshot from the environment mapping
+already loaded by the application's environment entry. Only
+`DEEP_READER_LLM_TYPE` and `DEEP_READER_LLM_API_KEY` are consumed; type is required,
+trimmed/normalized before key validation, and key is trimmed/nonempty with repr
+redaction. No `.env.local` reads, SDK initialization or environment writes occur.
+Changes require a new configuration/resolver lifecycle (application restart).
+`AppDIConfig` uses the lightweight OpenAI model Enum, preserving its values and
+existing constructor contract. New resolver integration is intentionally separate
+from the legacy application's OpenAI key provider until unit 2 is reviewed.
+
+Inspected unit-2 worklist: container.py currently creates OpenAILLMProvider and
+OpenAIEmbedder from one OpenAIAPIKeyProvider; load_local_env.sh bridges the generic
+key to OPENAI_API_KEY and back; runtime Compose maps generic key into OPENAI_API_KEY,
+while regular Compose passes OPENAI_API_KEY. These are NOT migrated by unit 1.
+Do not configure/deploy Gemini through these legacy entry points. Next unit must
+pass the same two fields in local/container startup, use Python's single registry
+instead of a shell provider dictionary, and gate incompatible embedding. Templates
+will show a required type and empty key only; private environment remains unread.
+Availability is local implementation/key/dependency/capability admission, not
+remote authentication/quota or end-to-end Prepare readiness.
+
+Unit-1 result: final limited pytest 36 passed (33 new + 3 adjacent), 1.89s / wall
+2.70s, exit 0, zero skips/xfails. Evidence and native output:
+`/tmp/deep-reader-llm-registry-unit1-20261202/`. Settings use synthetic values;
+private `.env.local` was not read or changed. The container, OpenAI key provider,
+embedder, local loader/start script, Compose and templates match the baseline.
+This intentionally does not claim that the existing startup already honors
+DEEP_READER_LLM_TYPE. Application/startup migration remains unit 2 and is blocked
+on review of unit 1 plus the real Gemini adapter; no deployment in this unit.

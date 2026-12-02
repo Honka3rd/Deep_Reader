@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 import os
 from typing import Any
-from llm.openai_llm_provider import OpenAIModelName
+from llm.openai_models import OpenAIModelName
 
 
 @dataclass(frozen=True)

@@ -410,3 +410,64 @@ client close, unchanged model/output budget/ordinary retries, and both API modes
 Combined preparation selection: 44 passed, pytest 2.59s / wall 3.43s, exit 0; no live
 model or network/deployment acceptance. Logs in
 `/tmp/deep-reader-prepare-fix-20261201-w5aUHr/`; pending external review.
+
+## LLM-REGISTRY-01 — explicit provider selection (2026-12-02)
+
+This design replaces the proposed multi-key/order/automatic-candidate design.
+Unit 1 (implemented, external review pending): `LLMProviderType` canonical Enum,
+explicit dictionary registrations, lazy resolver and existing OpenAI adapter.
+`get()` uses the immutable configured type; string/Enum requests normalize trim
+and case and must match it. Unknown/empty/wrong-type requests and mismatches fail
+before dependency import or builder calls. No key guessing, fallback, probing,
+polling, retry or alternate-provider dispatch. One resolver owns one cached
+provider/model, including budgets and dispatch; requirements are checked even on
+cached lookup. Errors contain only canonical type, stage and fixed reason codes.
+
+Registration owns default model, supported models, declared capabilities and lazy
+builder/dependencies. Unit 1 registers only real OpenAI; Gemini is a known type
+but `provider_not_implemented` until its actual adapter is reviewed. Tests may
+inject explicitly fake Gemini registration; that is not production support.
+Registration capability declarations are adapter contracts, not remote guarantees.
+The resolver verifies required methods and actual model identity before publishing
+the instance. Text, structured-output and single-attempt capabilities remain
+separate; no assumption that schema output and once dispatch can be combined.
+OpenAI public model Enum moves to a lightweight module and is re-exported at its
+old path. `llm` package exports become lazy; import-only paths do not load SDKs.
+The existing APIKeyProvider get() injection remains; the new builder supplies a
+private immutable key snapshot, never OpenAIAPIKeyProvider's environment lookup.
+Ordinary and single-attempt transport/budget/completion policies remain unchanged.
+
+Unit 2 (not implemented here): real Gemini adapter, ApplicationLookupContainer,
+startup loader/Compose and provenance wiring. It must use the two fields from
+config, remove the OpenAI bridge, preserve provider/model identity across count,
+admission/dispatch/provenance, and reject incompatible embedding before any call.
+Current OpenAIEmbedder cannot accept a Gemini key; no second key, vector model
+switch, index rewrite or claim that Gemini completes Prepare/index is authorized.
+Existing stored provenance remains readable without rewriting results.
+
+Acceptance: synthetic keys and fake builders for selection/normalization/isolated
+construction/snapshot/reuse/dependency/capability/model/errors; actual OpenAI with
+mocked SDK transport for explicit-key injection, completion admission and a single
+failed dispatch with close. No real services, databases, books or deployment.
+
+Unit-1 local evidence: `/tmp/deep-reader-llm-registry-unit1-20261202/`.
+First selection: new tests 30 passed, pytest 1.93s / command 2.72s, exit 0.
+After explicit-None admission and dependency-error controls, final selection:
+33 new cases + 3 existing detector/transport regressions = 36 passed,
+pytest 1.89s / command 2.70s, exit 0, zero skip/xfail. Executions overlap;
+they are not 66 unique cases. Both SDK endpoint transports stay mocked and close
+after exactly one timeout attempt. Existing regressions also admit completed
+responses for both endpoints. No remote credential/quota/quality acceptance.
+AST comparison preserves the OpenAI Enum and entire adapter class except its
+shared retired-model constant; AppDIConfig changes only the Enum import. This is
+supporting static evidence, not a substitute for the native pytest result.
+
+Explicit `get(None)` is invalid; only omitted selection uses configuration.
+The new resolver model argument is programmatic/canonical and fixed per instance,
+not a new environment field. Legacy direct adapter model aliases remain unchanged.
+No new embedding builder or application wiring is present: registry tests prove
+that selecting a fake Gemini does not import/create embeddings, not that the
+legacy production bootstrap is safe to run with a Gemini key. Unit 2 must replace
+that bootstrap before Gemini can be configured there. No stored provenance or
+book content is touched. A real Gemini adapter must also reconcile its capability
+DTO/endpoint contract before registration; OpenAI endpoint facts are not Gemini facts.

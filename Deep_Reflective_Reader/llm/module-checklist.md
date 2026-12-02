@@ -136,3 +136,11 @@ No coding task should be considered complete unless the corresponding module che
   Evidence: /tmp/deep-reader-prepare-fix-20261201-w5aUHr/.
   Pending external review; no live network/model or deployment acceptance.
   Timestamp: 2026-12-01
+
+- [ ] LLM-REGISTRY-01: two-field snapshot, explicit lazy registry/resolver and OpenAI compatibility (unit 1).
+  Final synthetic-key/fake-builder and mocked-SDK selection: 33 new + 3 adjacent
+  cases passed, pytest 1.89s / wall 2.70s, exit 0, zero skip/xfail. No remote calls.
+  Evidence: /tmp/deep-reader-llm-registry-unit1-20261202/.
+  Gemini production adapter, application/startup/embedding/provenance wiring are
+  deferred to unit 2; this item remains pending exact-SHA external review.
+  Timestamp: 2026-12-02
