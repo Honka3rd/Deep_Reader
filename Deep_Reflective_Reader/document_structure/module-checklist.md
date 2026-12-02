@@ -1,5 +1,12 @@
 # document_structure Checklist
 
+## EPUB repository namespace extension (2026-12-01)
+
+- [x] EPUB-05: Include `.epub` in `StructuredDocumentArtifactRepository._NAMESPACE_EXTENSIONS`.
+  Acceptance: File-backed repository resolves `.epub` document names and legacy aliases consistently with `StorageNamespaceHelper`.
+  Evidence: `document_structure/structured_document_artifact_repository.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## Section tasks audit unit 4 (2026-11-15)
 
 - [x] TASK-04: Support exact explicit compatibility translation targets without duplicate enumeration.

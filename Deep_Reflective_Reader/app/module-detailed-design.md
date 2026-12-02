@@ -1,5 +1,9 @@
 # app Detailed Design
 
+## EPUB rename journal raw-extension support (2026-12-01, locally verified)
+
+`app/document_rename.py` accepts `.epub` alongside `.txt` and `.pdf` when validating raw move records in pending rename journals, preserving existing generation and stat fences.
+
 ## TASK-05 legacy output validation (2026-11-15, locally verified)
 
 Legacy summary/quiz orchestration validates usable content before artifact construction and reuses strict question parsing for section/chapter/task-unit cache checks. Invalid refresh returns failure before repository mutation, preserving the previous valid result. Invalid persisted caches are unavailable; only an explicit generation request may replace them. Source bindings and the owner mutation boundary remain unchanged.

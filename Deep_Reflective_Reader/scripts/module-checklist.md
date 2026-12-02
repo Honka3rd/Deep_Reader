@@ -1,5 +1,12 @@
 # scripts Checklist
 
+## EPUB loader and Gemini multimodal suite (2026-12-01)
+
+- [x] EPUB-10: Add `scripts/test_epub_loader_and_gemini_vision.py` and allow `"epub"` in `private_book_corpus.py`.
+  Acceptance: Deterministic EPUB parsing, ZIP/DTD security bounds, `gemini_vision` SDK contract/failure modes, namespace/schema checks and existing loader boundary tests pass.
+  Evidence: `scripts/test_epub_loader_and_gemini_vision.py`, `scripts/private_book_corpus.py`; 15/15 tests pass without skips.
+  Timestamp: 2026-12-01
+
 ## Learning public recovery audit (2026-11-17)
 
 - [x] LEARN-03: Preserve known recovery failures across the public contract.

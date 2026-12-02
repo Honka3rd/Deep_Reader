@@ -6,7 +6,7 @@ from config.storage_namespace_helper import StorageNamespaceHelper
 class StructuredDocumentStorageConfig:
     """Resolve filesystem paths for per-document structured document artifacts."""
 
-    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt")
+    _NAMESPACE_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt", ".epub")
 
     base_dir: Path
     document_path: Path

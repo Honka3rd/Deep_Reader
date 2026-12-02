@@ -39,9 +39,10 @@ import {
   IconButton,
   Tooltip,
 } from "@mui/material";
+import { EpubModeControl } from "./EpubModeControl";
 import { PdfModeControl } from "./PdfModeControl";
 import { StateView } from "../../shared/components/StateView";
-import type { DocumentManagementItem, PdfExtractionMode, RequestStatus } from "../../types/api";
+import type { DocumentManagementItem, EpubExtractionMode, PdfExtractionMode, RequestStatus } from "../../types/api";
 import {
   formatUploadFileSize,
   getDocumentPreparationStatusLabel,
@@ -72,6 +73,8 @@ interface FileManagementViewProps {
   onChangePrepareTocHint: (hint: TocHint) => void;
   onChangeUploadPdfMode: (mode: PdfExtractionMode) => void;
   onChangePreparePdfMode: (mode: PdfExtractionMode) => void;
+  onChangeUploadEpubMode: (mode: EpubExtractionMode) => void;
+  onChangePrepareEpubMode: (mode: EpubExtractionMode) => void;
   onRequestPrepare: (item: DocumentManagementItem) => void;
   onClosePrepare: () => void;
   onPrepareExisting: () => void;
@@ -124,6 +127,8 @@ export function FileManagementView({
   onChangePrepareTocHint,
   onChangeUploadPdfMode,
   onChangePreparePdfMode,
+  onChangeUploadEpubMode,
+  onChangePrepareEpubMode,
   onRequestPrepare,
   onClosePrepare,
   onPrepareExisting,
@@ -281,6 +286,11 @@ export function FileManagementView({
               disabled={Boolean(operationPending || uploadStatus === "conflict" || uploadResult?.needsReconciliation)}
               onChange={onChangeUploadPdfMode} />
           )}
+          {(uploadResult?.epubMode || uploadDraft?.epubMode) && (
+            <EpubModeControl value={uploadResult?.epubMode || uploadDraft?.epubMode || "native"}
+              disabled={Boolean(operationPending || uploadStatus === "conflict" || uploadResult?.needsReconciliation)}
+              onChange={onChangeUploadEpubMode} />
+          )}
           {(uploadDraft || uploadResult) && <TocHintControl value={uploadResult?.tocHint || uploadDraft?.tocHint || "auto"}
             disabled={Boolean(operationPending) || uploadStatus === "conflict" || Boolean(uploadResult?.needsReconciliation)}
             onChange={onChangeUploadTocHint} />}
@@ -296,7 +306,7 @@ export function FileManagementView({
               Select file
               <input
                 disabled={operationPending}
-                accept=".pdf,.txt,application/pdf,text/plain"
+                accept=".pdf,.txt,.epub,application/pdf,text/plain,application/epub+zip"
                 hidden
                 type="file"
                 onChange={(event) => {
@@ -610,8 +620,8 @@ export function FileManagementView({
                           gap={1}
                         >
                           {item.sourceStatus === "available" && (
-                            <Tooltip title={item.sourceType === "pdf" ? "Prepare PDF" : "Prepare document"}>
-                              <span><IconButton aria-label={`Prepare ${item.sourceType === "pdf" ? "PDF" : "document"} ${item.docName}`} size="small"
+                            <Tooltip title={item.sourceType === "pdf" ? "Prepare PDF" : item.sourceType === "epub" ? "Prepare EPUB" : "Prepare document"}>
+                              <span><IconButton aria-label={`Prepare ${item.sourceType === "pdf" ? "PDF" : item.sourceType === "epub" ? "EPUB" : "document"} ${item.docName}`} size="small"
                                 disabled={operationPending || renaming || deleting || item.preparationStatus === "building"}
                                 onClick={() => onRequestPrepare(item)}><BuildOutlinedIcon fontSize="small" /></IconButton></span>
                             </Tooltip>
@@ -826,12 +836,14 @@ export function FileManagementView({
         </DialogActions>
       </Dialog>
       <Dialog open={open && prepareState !== null} onClose={onClosePrepare} maxWidth="xs" fullWidth>
-        <DialogTitle>{prepareState?.item.sourceType === "pdf" ? "Prepare PDF" : "Prepare document"}</DialogTitle>
+        <DialogTitle>{prepareState?.item.sourceType === "pdf" ? "Prepare PDF" : prepareState?.item.sourceType === "epub" ? "Prepare EPUB" : "Prepare document"}</DialogTitle>
         <DialogContent>
           <Typography sx={{ overflowWrap: "anywhere" }}>{prepareState?.item.docName}</Typography>
           <TocHintControl value={prepareState?.tocHint || "auto"} disabled={Boolean(operationPending)} onChange={onChangePrepareTocHint} />
           {prepareState?.pdfMode && <PdfModeControl value={prepareState.pdfMode} disabled={Boolean(operationPending)}
             onChange={onChangePreparePdfMode} />}
+          {prepareState?.epubMode && <EpubModeControl value={prepareState.epubMode} disabled={Boolean(operationPending)}
+            onChange={onChangePrepareEpubMode} />}
           {openError && <Alert severity="warning">{openError}</Alert>}
           {prepareState?.message && <Alert severity={prepareState.status === "error" ? "error" : "success"}>
             {prepareState.message}

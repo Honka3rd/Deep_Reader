@@ -1,5 +1,12 @@
 # doc_loaders Checklist
 
+## EPUB Loader and Gemini Multimodal Extraction (2026-12-01)
+
+- [x] EPUB-01: Deliver deterministic `EpubDocumentLoader` (`native` mode), archive/XML safety bounds, `DocumentLoaderFactory` `.epub` selection, and explicit `gemini_vision` multimodal image extraction via `google-genai` Interactions API (`store=False`).
+  Acceptance: Valid OPF/spine/XHTML order, bounded ZIP/DTD rejection, lazy `SourceSession` capture/verify, zero external calls in `native` mode and on warm cache hits, bounded `gemini_vision` image transcription with `ENGINE_UNAVAILABLE`/`BUDGET_EXCEEDED`/`NO_TEXT`/`MODE_NOT_APPLICABLE` guards, and unchanged PDF/TXT behavior.
+  Evidence: `doc_loaders/epub_extraction_contract.py`, `doc_loaders/epub_document_loader.py`, `doc_loaders/document_loader_factory.py`, `doc_loaders/text_document_loader.py`, `doc_loaders/pdf_document_loader.py`; `scripts/test_epub_loader_and_gemini_vision.py` + `scripts/test_loader_boundary.py` 15/15 tests pass without skips. Local host verification only (Docker/PostgreSQL/Playwright not installed on host; external review pending).
+  Timestamp: 2026-12-01
+
 ## Source Boundary Audit (2026-11-13)
 
 - [x] DOCLOAD-01: Enforce logical-name and raw-root boundaries at every PDF read entry.

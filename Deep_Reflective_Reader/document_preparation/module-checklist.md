@@ -1,5 +1,12 @@
 # document_preparation Checklist
 
+## EPUB preparation integration (2026-12-01)
+
+- [x] EPUB-02: Forward optional `epub_extraction_mode` and project `epub_extraction` status through `SourceSession` and `PreparedDocumentAssets` without concrete-loader branching.
+  Acceptance: Cold/warm `native` and `gemini_vision` preparation reuse accepted structure without duplicate extraction or profile generation; `test_loader_boundary.py` source-inspection invariants remain green.
+  Evidence: `document_preparation/prepared_document_assets.py`, `document_preparation/document_preparation_pipeline.py`; `scripts/test_epub_loader_and_gemini_vision.py` (cold/warm `native` and `gemini_vision` cache isolation + source-inspection assertions) and `scripts/test_loader_boundary.py` 15/15 pass.
+  Timestamp: 2026-12-01
+
 ## PROFILE-05 follow-up (2026-11-13)
 
 - [x] PROFILE-05: Coordinate formal Prepare structure publication with profile validation/replacement and preserve own-write readback.

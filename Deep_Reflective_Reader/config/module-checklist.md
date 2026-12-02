@@ -1,5 +1,12 @@
 # config Checklist
 
+## EPUB namespace support (2026-12-01)
+
+- [x] EPUB-04: Include `.epub` in `StorageNamespaceHelper`, `FaissStorageConfig` and `StructuredDocumentStorageConfig` extension sets.
+  Acceptance: Qualified `.epub` sources coexist safely with `.pdf`/`.txt` siblings, bare stems fail closed on ambiguity, and pure read checks remain mutation-free.
+  Evidence: `config/storage_namespace_helper.py`, `config/faiss_storage_config.py`, `config/structured_document_storage_config.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## App source resolution support (2026-11-14)
 
 - [x] APP-02 support: share exact qualified and unambiguous legacy raw-source resolution with boundary protection and no read-time mutation.

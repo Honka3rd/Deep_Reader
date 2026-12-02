@@ -23,6 +23,7 @@ fi
 
 EXISTING_DEEP_READER_LLM_API_KEY="${DEEP_READER_LLM_API_KEY:-}"
 EXISTING_OPENAI_API_KEY="${OPENAI_API_KEY:-}"
+EXISTING_GEMINI_API_KEY="${GEMINI_API_KEY:-}"
 
 set -a
 # shellcheck disable=SC1090
@@ -35,6 +36,10 @@ fi
 
 if [[ -n "${EXISTING_OPENAI_API_KEY}" && -z "${OPENAI_API_KEY:-}" ]]; then
   export OPENAI_API_KEY="${EXISTING_OPENAI_API_KEY}"
+fi
+
+if [[ -n "${EXISTING_GEMINI_API_KEY}" && -z "${GEMINI_API_KEY:-}" ]]; then
+  export GEMINI_API_KEY="${EXISTING_GEMINI_API_KEY}"
 fi
 
 # Keep the developer-facing private key name provider-neutral while the current

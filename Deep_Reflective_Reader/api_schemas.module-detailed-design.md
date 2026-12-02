@@ -1,5 +1,9 @@
 # api_schemas.py Detailed Design
 
+## EPUB source type and extraction mode contracts (2026-12-01, locally verified)
+
+`DOCUMENT_SOURCE_TYPES` adds `"epub"`. `api_schemas.py` introduces `EpubExtractionMetadataResponse` (`requested_mode`, `effective_mode`, `provenance`) and optional `epub_extraction_mode: EpubExtractionMode | None` on `PrepareDocumentRequest` and `PrepareTaskLayoutRequest`, rejecting conflicting explicit non-default `pdf_extraction_mode` + `epub_extraction_mode` combinations at validation time while keeping `PdfExtractionMode` (`fast`/`ocr`/`auto`) unchanged.
+
 ## LEARN-03 public recovery contract (2026-11-17, locally verified)
 
 Extend the finite operation failure_code union with recovery_incompatible and assembly_invalid. All operation projections (read/wait/partial) accept these real durable states; submission.reason remains non-null only for denied. Unknown codes and malformed/coherence-invalid DTOs stay rejected. Command receipts retain original acceptance, not rewritten final outcomes.

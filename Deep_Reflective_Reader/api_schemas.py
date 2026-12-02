@@ -17,6 +17,7 @@ from document_structure.common_parse_policy import TocHint
 from document_structure.ocr_cleanup_contract import CleanupOutcome, OutcomeReason
 from document_structure.structure_plan_contract import EnhancementIntent, validate_enhancement_intent
 from shared.artifact_target_model import ArtifactTargetLevel
+from doc_loaders.epub_extraction_contract import EpubExtractionMode
 from doc_loaders.pdf_extraction_contract import (
     PdfExtractionFailureReason,
     PdfExtractionMode,
@@ -170,7 +171,7 @@ QUIZ_INTERACTION_ITEM_TYPES: frozenset[str] = frozenset(
 
 QUIZ_INTERACTION_MAX_ITEMS = 25
 
-DOCUMENT_SOURCE_TYPES: frozenset[str] = frozenset({"txt", "pdf", "unknown"})
+DOCUMENT_SOURCE_TYPES: frozenset[str] = frozenset({"txt", "pdf", "epub", "unknown"})
 
 DOCUMENT_SOURCE_STATUSES: frozenset[str] = frozenset(
     {"uploaded", "failed"}
@@ -248,11 +249,31 @@ class PdfExtractionMetadataResponse(BaseModel):
         return self
 
 
+class EpubExtractionMetadataResponse(BaseModel):
+    """EPUB extraction request intent and proven provenance."""
+
+    requested_mode: EpubExtractionMode | None = None
+    effective_mode: EpubExtractionMode | None = None
+    provenance: PdfExtractionProvenance = PdfExtractionProvenance.UNKNOWN
+
+    @model_validator(mode="after")
+    def _validate_provenance(self) -> "EpubExtractionMetadataResponse":
+        proven = self.provenance in {
+            PdfExtractionProvenance.APPLIED, PdfExtractionProvenance.REUSED,
+        }
+        if proven != (self.effective_mode is not None):
+            raise ValueError("effective_mode requires applied or reused provenance")
+        if proven and self.requested_mode is not None and self.requested_mode != self.effective_mode:
+            raise ValueError("effective_mode must match the requested mode")
+        return self
+
+
 class PdfExtractionFailureResponse(BaseModel):
     doc_name: str
     reason: PdfExtractionFailureReason
     detail: str
     pdf_extraction: PdfExtractionMetadataResponse
+    epub_extraction: EpubExtractionMetadataResponse = Field(default_factory=EpubExtractionMetadataResponse)
 
 
 class PreparationValidationFailureResponse(BaseModel):
@@ -271,6 +292,10 @@ class PrepareDocumentRequest(BaseModel):
         PdfExtractionMode.FAST,
         description="PDF text extraction: fast | ocr | auto. Unsupported execution fails explicitly.",
     )
+    epub_extraction_mode: EpubExtractionMode | None = Field(
+        None,
+        description="EPUB extraction: native | gemini_vision. Omit for non-EPUB documents.",
+    )
     mode: str = Field("base", description="Preparation mode: base | free_qa")
     force_rebuild: bool = Field(
         False,
@@ -285,6 +310,8 @@ class PrepareDocumentRequest(BaseModel):
     @model_validator(mode="after")
     def _validate_enhancement_intent(self):
         validate_enhancement_intent(self.structured_parser_mode, self.enhancement_intent)
+        if self.epub_extraction_mode is not None and self.pdf_extraction_mode != PdfExtractionMode.FAST:
+            raise ValueError("cannot combine explicit pdf_extraction_mode with epub_extraction_mode")
         return self
 
 
@@ -302,6 +329,7 @@ class PrepareDocumentResponse(BaseModel):
     bundle_ready: bool
     errors: list[str]
     pdf_extraction: PdfExtractionMetadataResponse = Field(default_factory=PdfExtractionMetadataResponse)
+    epub_extraction: EpubExtractionMetadataResponse = Field(default_factory=EpubExtractionMetadataResponse)
 
 
 class PrepareTaskLayoutRequest(BaseModel):
@@ -316,6 +344,8 @@ class PrepareTaskLayoutRequest(BaseModel):
         validate_enhancement_intent(self.structured_parser_mode, self.enhancement_intent)
         if self.layout_only and self.enhancement_intent != EnhancementIntent.RESTORE_SOURCE:
             raise ValueError("layout_only cannot apply enhancement_intent")
+        if self.epub_extraction_mode is not None and self.pdf_extraction_mode != PdfExtractionMode.FAST:
+            raise ValueError("cannot combine explicit pdf_extraction_mode with epub_extraction_mode")
         return self
     layout_only: bool = Field(
         False,
@@ -324,6 +354,10 @@ class PrepareTaskLayoutRequest(BaseModel):
     pdf_extraction_mode: PdfExtractionMode = Field(
         PdfExtractionMode.FAST,
         description="PDF text extraction: fast | ocr | auto; independent of structure/task splitting.",
+    )
+    epub_extraction_mode: EpubExtractionMode | None = Field(
+        None,
+        description="EPUB extraction: native | gemini_vision; independent of structure/task splitting.",
     )
     force_rebuild: bool = Field(
         False,
@@ -2638,6 +2672,7 @@ class PrepareTaskLayoutResponse(DocumentTaskLayoutResponse):
     """Preparation metadata is not added to ordinary layout reads."""
 
     pdf_extraction: PdfExtractionMetadataResponse = Field(default_factory=PdfExtractionMetadataResponse)
+    epub_extraction: EpubExtractionMetadataResponse = Field(default_factory=EpubExtractionMetadataResponse)
 
 
 class ManualStructureAnchorRequest(BaseModel):

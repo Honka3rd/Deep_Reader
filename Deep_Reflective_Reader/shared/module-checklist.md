@@ -1,5 +1,12 @@
 # shared Checklist
 
+## EPUB logical suffix guard (2026-12-01)
+
+- [x] EPUB-03: Reject empty or dot-only stems before `.epub` in `document_name` while preserving valid `.epub` titles.
+  Acceptance: `".epub"`, `"..epub"` and `" .epub"` reject; Unicode/spaced `.epub` names pass.
+  Evidence: `shared/document_name.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## TASK-05 supporting contract (2026-11-15)
 
 - [x] TASK-05: Validate legacy summary/quiz outputs without masking corruption or losing valid prior artifacts.

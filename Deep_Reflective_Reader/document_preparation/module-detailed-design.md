@@ -1,5 +1,15 @@
 # document_preparation Detailed Design
 
+## EPUB Extraction Mode Forwarding (2026-12-01, locally verified)
+
+`DocumentPreparationPipeline` and `PreparedDocumentAssets` forward optional
+`epub_extraction_mode` through the existing `SourceSession` contract without
+importing concrete loaders or branching on `source_format`. `PreparedDocumentAssets`
+projects `requested_epub_extraction_mode`, `effective_epub_extraction_mode` and
+`epub_extraction_provenance` via `apply_extraction_status` for API transport only;
+cache reuse and accepted-source validation continue relying exclusively on
+`ExtractionIdentity` and canonical text digests.
+
 ## PROFILE-05 publication coordination (2026-11-13, locally implemented)
 
 Explicit Prepare delegates structure save plus readback to the active store save_and_load port. It must not perform an unlocked save/load pair or fall back to one for unsupported adapters. Only that returned snapshot can advance the existing profile guard for enrichment. Competing changes after the handoff still fail the guard; no generation or mutation is added to runtime reads.

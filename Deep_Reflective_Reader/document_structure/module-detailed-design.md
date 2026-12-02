@@ -1,5 +1,9 @@
 # document_structure Detailed Design
 
+## EPUB repository namespace extension (2026-12-01, locally verified)
+
+`StructuredDocumentArtifactRepository._NAMESPACE_EXTENSIONS` includes `.epub` alongside `.pdf` and `.txt` so file-backed structured artifact discovery and alias resolution recognize `.epub` sources without altering hierarchy contracts.
+
 ## TASK-04 explicit translation targets (2026-11-15, locally verified)
 
 Separate primary source enumeration from the accepted explicit-target set. `original_blocks` and `learning_blocks` default to the primary stream; an explicit compatibility option is used only for target-addressed reads, mutations and source lifecycle validation. `read_sources` retains the primary stream. File learning claim/dispatch/checkpoint/commit and saved reads validate exact target source under existing locks. Source transitions also track compatibility aliases so change/Undo cannot restore an old source binding; no aliases are persisted as duplicate content blocks.

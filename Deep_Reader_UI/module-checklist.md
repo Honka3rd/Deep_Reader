@@ -1,5 +1,12 @@
 # Deep_Reader_UI Checklist
 
+## EPUB upload and Gemini Vision preparation control (2026-12-01)
+
+- [x] UI-EPUB-01: Support `.epub` selection, `EPUB` source-type labels, `EpubModeControl` (`native` / `gemini_vision`), and `epub_extraction` provenance verification in Library upload and preparation flows.
+  Acceptance: `.epub` draft validation, mode toggle (`native` default, `gemini_vision` opt-in), `TaskLayoutService`/`DocumentPreparationService` request/response checks, and model/service unit tests pass without affecting `.pdf`/`.txt` flows.
+  Evidence: `src/types/api.ts`, `src/services/TaskLayoutService.ts`, `src/services/DocumentPreparationService.ts`, `src/features/file-management/EpubModeControl.tsx`, `src/features/file-management/{model.ts,controller.ts,view.tsx}`, `src/App.tsx`; `node --experimental-transform-types scripts/test-epub-modes-contract.mjs` passes (`node_modules`/Playwright not installed on host).
+  Timestamp: 2026-12-01
+
 ## Learning public recovery audit (2026-11-17)
 
 - [x] LEARN-03: Preserve known recovery failures across the public contract.

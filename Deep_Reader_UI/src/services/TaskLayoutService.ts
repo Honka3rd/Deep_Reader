@@ -1,4 +1,4 @@
-import type { DocumentTaskLayout, PdfExtractionMode, PreparedTaskLayout } from "../types/api";
+import type { DocumentTaskLayout, EpubExtractionMode, PdfExtractionMode, PreparedTaskLayout } from "../types/api";
 import { RestClient } from "./RestClient";
 import type { TocHint } from "../types/api";
 
@@ -11,6 +11,7 @@ interface PrepareTaskLayoutOptions extends TaskLayoutRequestOptions {
   tocHint?: TocHint;
   layoutOnly?: boolean;
   pdfExtractionMode?: PdfExtractionMode;
+  epubExtractionMode?: EpubExtractionMode;
 }
 
 export class TaskLayoutService {
@@ -44,6 +45,7 @@ export class TaskLayoutService {
         force_rebuild: false,
         layout_only: Boolean(options.layoutOnly),
         ...(!options.layoutOnly && options.pdfExtractionMode ? { pdf_extraction_mode: options.pdfExtractionMode } : {}),
+        ...(!options.layoutOnly && options.epubExtractionMode ? { epub_extraction_mode: options.epubExtractionMode } : {}),
         structured_parser_mode: "common",
         ...(!options.layoutOnly ? { toc_hint: options.tocHint || "auto" } : {}),
         refresh_task_units: false,

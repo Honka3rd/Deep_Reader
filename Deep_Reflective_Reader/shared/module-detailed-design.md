@@ -1,5 +1,9 @@
 # shared Detailed Design
 
+## EPUB logical suffix guard (2026-12-01, locally verified)
+
+`shared/document_name.py` includes `.epub` alongside `.structured.json`, `.pdf` and `.txt` when rejecting empty or dot-only stems after recognized storage suffixes, while preserving valid `.epub` document names.
+
 ## TASK-05 legacy output validation (2026-11-15, locally verified)
 
 At the legacy artifact read boundary, non-string summary content maps to an unusable empty DTO payload, not str(value). Quiz items must be a list of dictionaries as a whole; malformed containers or mixed members map to an unusable empty payload instead of a filtered successful subset. Values inside dictionaries are preserved for strict consumer validation. No IO, migration, write-back or guessing whether existing ordinary strings were historically coerced. Valid legacy payloads retain their shape.

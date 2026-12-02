@@ -1,4 +1,4 @@
-import type { DocumentTaskLayout, PdfExtractionMode, PreparedTaskLayout, PrepareDocumentResponse, StructureParserMode } from "../types/api";
+import type { DocumentTaskLayout, EpubExtractionMode, PdfExtractionMode, PreparedTaskLayout, PrepareDocumentResponse, StructureParserMode } from "../types/api";
 import { RestClient } from "./RestClient";
 import { TaskLayoutService } from "./TaskLayoutService";
 import type { TocHint } from "../types/api";
@@ -6,14 +6,29 @@ import type { TocHint } from "../types/api";
 export class DocumentPreparationService {
   constructor(private readonly restClient: RestClient) {}
 
-  async prepareReader(docName: string, pdfExtractionMode?: PdfExtractionMode, signal?: AbortSignal, tocHint: TocHint = "auto"): Promise<PreparedTaskLayout> {
-    const result = await new TaskLayoutService(this.restClient).prepareTaskLayout(docName, { pdfExtractionMode, signal, tocHint });
+  async prepareReader(
+    docName: string,
+    pdfExtractionMode?: PdfExtractionMode,
+    signal?: AbortSignal,
+    tocHint: TocHint = "auto",
+    epubExtractionMode?: EpubExtractionMode,
+  ): Promise<PreparedTaskLayout> {
+    const result = await new TaskLayoutService(this.restClient).prepareTaskLayout(docName, {
+      pdfExtractionMode,
+      epubExtractionMode,
+      signal,
+      tocHint,
+    });
     if (!result.document_id || !Array.isArray(result.chapters)) {
       throw new Error("Preparation returned an invalid layout.");
     }
     if (pdfExtractionMode && (result.pdf_extraction?.requested_mode !== pdfExtractionMode || result.pdf_extraction?.effective_mode !== pdfExtractionMode ||
       !["applied", "reused"].includes(result.pdf_extraction.provenance))) {
       throw new Error("Preparation did not confirm the selected PDF mode.");
+    }
+    if (epubExtractionMode && (result.epub_extraction?.requested_mode !== epubExtractionMode || result.epub_extraction?.effective_mode !== epubExtractionMode ||
+      !["applied", "reused"].includes(result.epub_extraction.provenance))) {
+      throw new Error("Preparation did not confirm the selected EPUB mode.");
     }
     return result;
   }

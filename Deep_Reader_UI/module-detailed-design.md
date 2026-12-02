@@ -1,5 +1,9 @@
 # Deep_Reader_UI Detailed Design
 
+## EPUB upload and Gemini Vision preparation control (2026-12-01, locally verified)
+
+`Deep_Reader_UI` extends `DocumentManagementSourceType` with `"epub"`, enables `.epub` (`application/epub+zip`) file selection in `file-management`, displays `"EPUB"` source-type labels, and adds `EpubModeControl` (`native` | `gemini_vision`) during post-upload preparation and in the existing-document Prepare dialog for `.epub` items. `TaskLayoutService` and `DocumentPreparationService` forward `epub_extraction_mode` and validate returned `epub_extraction` provenance (`applied` | `reused`) without introducing UI-owned backend state or hidden mutations.
+
 ## LEARN-03 public recovery contract (2026-11-17, locally verified)
 
 The typed learning service accepts the two backend-defined known recovery failure codes while preserving submission reason/admission and source/settings/current-slot guards. Existing session recovery displays failed, retains saved/partial data and permits only explicit retry with a fresh command. Unknown-cost consent and zero automatic paid retry remain. UI is a projection of backend truth; no new backend behavior is defined here.

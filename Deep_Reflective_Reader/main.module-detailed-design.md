@@ -1,5 +1,9 @@
 # main.py Detailed Design
 
+## EPUB upload, lifecycle and preparation transport (2026-12-01, locally verified)
+
+`_RAW_DOCUMENT_EXTENSIONS` and raw/upload source-type helpers include `.epub` (`"epub"`). `/documents/prepare`, `/documents/prepare-task-layout` and `_pdf_extraction_failure_response` forward `request.epub_extraction_mode` to `DocumentPreparationPipeline` and project `epub_extraction` (`EpubExtractionMetadataResponse`) alongside `pdf_extraction` while preserving all existing upload bounds, conflict policies and generation fences.
+
 ## CONFIG-01 name-resolution dependency (2026-11-12)
 
 Raw candidates keep their source suffix unless the active repository proves a

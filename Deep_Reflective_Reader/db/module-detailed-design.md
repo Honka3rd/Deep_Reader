@@ -1,5 +1,9 @@
 # db Detailed Design
 
+## EPUB document-name resolution support (2026-12-01, locally verified)
+
+`PostgresStructuredDocumentStore._NAMESPACE_EXTENSIONS` includes `.epub`, and `resolve_document_names` extends its bounded parameterized SQL query with a 5-character `.epub` suffix branch alongside the existing 4-character `.pdf`/`.txt` suffix branch so PostgreSQL alias resolution handles `.epub` documents without schema migration.
+
 ## TASK-04 explicit translation targets (2026-11-15, locally verified)
 
 PostgreSQL learning contexts and bounded checkpoint reads validate the same accepted explicit target set as the file adapter, including compatibility aliases. Keep bounded history selections, current-source/epoch checks, preference→document→learning locks and short transactions. No migration or additional aggregate storage; primary source pagination remains unchanged.

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 from document_structure.common_parse_policy import TocHint
+from doc_loaders.epub_extraction_contract import EpubExtractionMode
 from doc_loaders.pdf_extraction_contract import PdfExtractionMode, PdfExtractionProvenance
 from .pdf_extraction_identity import PdfExtractionIdentity
 from doc_loaders.extraction_identity import ExtractionResult
@@ -24,6 +25,9 @@ class PreparedDocumentAssets:
     effective_pdf_extraction_mode: PdfExtractionMode | None = None
     pdf_extraction_provenance: PdfExtractionProvenance = PdfExtractionProvenance.UNKNOWN
     pdf_extraction_identity: PdfExtractionIdentity | None = None
+    requested_epub_extraction_mode: EpubExtractionMode | None = None
+    effective_epub_extraction_mode: EpubExtractionMode | None = None
+    epub_extraction_provenance: PdfExtractionProvenance = PdfExtractionProvenance.UNKNOWN
     requested_toc_hint: TocHint | None = None
     enhancement_intent: str = "restore_source"
     # Internal lifecycle authority; never accepted from serialized/API assets.
@@ -39,7 +43,9 @@ class PreparedDocumentAssets:
     def apply_extraction_status(self, status):
         """Project legacy API metadata; never use it as extraction authority."""
         for key in ("requested_pdf_extraction_mode", "effective_pdf_extraction_mode",
-                    "pdf_extraction_identity", "pdf_extraction_provenance"):
+                    "pdf_extraction_identity", "pdf_extraction_provenance",
+                    "requested_epub_extraction_mode", "effective_epub_extraction_mode",
+                    "epub_extraction_provenance"):
             if key in status:
                 setattr(self, key, status[key])
 
@@ -62,6 +68,9 @@ class PreparedDocumentAssets:
             "effective_pdf_extraction_mode": self.effective_pdf_extraction_mode,
             "pdf_extraction_provenance": self.pdf_extraction_provenance,
             "pdf_extraction_identity": self.pdf_extraction_identity.to_dict() if self.pdf_extraction_identity else None,
+            "requested_epub_extraction_mode": self.requested_epub_extraction_mode,
+            "effective_epub_extraction_mode": self.effective_epub_extraction_mode,
+            "epub_extraction_provenance": self.epub_extraction_provenance,
         }
 
     @classmethod
@@ -99,4 +108,15 @@ class PreparedDocumentAssets:
             ),
             pdf_extraction_identity=(PdfExtractionIdentity(**data["pdf_extraction_identity"])
                                      if data.get("pdf_extraction_identity") is not None else None),
+            requested_epub_extraction_mode=(
+                EpubExtractionMode(data["requested_epub_extraction_mode"])
+                if data.get("requested_epub_extraction_mode") is not None else None
+            ),
+            effective_epub_extraction_mode=(
+                EpubExtractionMode(data["effective_epub_extraction_mode"])
+                if data.get("effective_epub_extraction_mode") is not None else None
+            ),
+            epub_extraction_provenance=PdfExtractionProvenance(
+                data.get("epub_extraction_provenance", "unknown")
+            ),
         )

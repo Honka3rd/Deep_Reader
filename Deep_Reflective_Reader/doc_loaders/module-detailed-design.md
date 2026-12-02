@@ -1,5 +1,34 @@
 # doc_loaders Detailed Design
 
+## EPUB Loader and Gemini Multimodal Extraction (2026-12-01, locally verified)
+
+`doc_loaders/` adds `EpubDocumentLoader` (`epub_document_loader.py`) and
+`EpubExtractionMode` (`epub_extraction_contract.py`: `native` | `gemini_vision`),
+registered in `DocumentLoaderFactory` for `.epub` sources and unambiguous bare
+stems. Source resolution reuses `resolve_raw_source_path(base_dir, doc_name, ".epub")`
+and `SourceSession` revision/hash verification before structured save.
+
+- **Archive and XML safety**: enforce bounded ZIP entry count, per-entry and total
+  uncompressed byte caps, reject encrypted entries/path traversal, and reject DTD/entity
+  declarations before XML parsing.
+- **`native` mode (default)**: deterministic local extraction from `META-INF/container.xml`,
+  OPF manifest/spine reading order and XHTML/HTML/SVG text blocks, with zero external
+  network or model calls. Empty text raises `PdfExtractionError(NO_TEXT)`. Bounded
+  spine/TOC/image counts are recorded in provenance metadata without fabricating page
+  boundaries or overriding downstream parser authority.
+- **`gemini_vision` mode (explicit opt-in)**: uses `google-genai` Interactions API
+  (`client.interactions.create(..., store=False)`) with `gemini-3.5-flash-lite` by
+  default (configurable via `DEEP_READER_EPUB_GEMINI_MODEL`; deprecated `gemini-2.5-*` /
+  `2.0-*` / `1.5-*` models rejected) to transcribe embedded spine images within bounded
+  image count and inline byte caps (`BUDGET_EXCEEDED` on overflow, `ENGINE_UNAVAILABLE`
+  when `GEMINI_API_KEY` / SDK is absent, `EXTRACTION_FAILED` on provider errors).
+  `ExtractionIdentity` binds `mode="gemini_vision"` and extraction-affecting vision
+  settings so `native` and `gemini_vision` caches never collide and warm cache hits
+  perform zero paid calls.
+- **Cross-loader mode isolation**: `PdfDocumentLoader` and `TextDocumentLoader` reject
+  `EpubExtractionMode` values with `MODE_NOT_APPLICABLE`, while `EpubDocumentLoader`
+  rejects PDF `ocr`/`auto` modes with `MODE_NOT_APPLICABLE`.
+
 ## DOCLOAD-01–03 Source Boundary Audit (2026-11-13)
 
 Implemented correction: PDF and TXT source resolution validates the shared logical

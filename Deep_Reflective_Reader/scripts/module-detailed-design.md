@@ -1,5 +1,9 @@
 # scripts Detailed Design
 
+## EPUB loader and Gemini multimodal regression suite (2026-12-01, locally verified)
+
+Add `scripts/test_epub_loader_and_gemini_vision.py` covering deterministic OPF/spine/XHTML extraction, archive/XML security limits, `SourceSession` lazy capture and warm cache reuse, `gemini_vision` Interactions API multimodal transcription (`store=False`, missing key `ENGINE_UNAVAILABLE`, image budget `BUDGET_EXCEEDED`, cross-format `MODE_NOT_APPLICABLE`), and schema/namespace/SQL suffix contracts. `private_book_corpus.py` also accepts `"epub"` manifests.
+
 ## LEARN-03 public recovery contract (2026-11-17, locally verified)
 
 Add actual router + service + file/real PostgreSQL coverage for translation/hints and both new known failure codes. Verify first reconcile, read/wait/partial, command lookup, unchanged saved/checkpoints/receipts, zero recovery calls and explicit new-fence retry. UI-owned browser tests cover typed validators and the real learning session. Preserve existing LEARN-01/02 regression assertions.

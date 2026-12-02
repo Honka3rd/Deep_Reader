@@ -1,5 +1,12 @@
 # main.py Checklist
 
+## EPUB upload, lifecycle and preparation transport (2026-12-01)
+
+- [x] EPUB-09: Enable `.epub` in upload, raw discovery, delete/rename target resolution and preparation route metadata projection.
+  Acceptance: `.epub` uploads, catalog/management listings, rename/delete and `/documents/prepare` + `/documents/prepare-task-layout` (`native` and `gemini_vision`) succeed with existing error mappings preserved.
+  Evidence: `main.py` (`py_compile` clean; route helpers and pipeline/schema contracts verified in `scripts/test_epub_loader_and_gemini_vision.py`; live FastAPI/Docker runtime not installed on host).
+  Timestamp: 2026-12-01
+
 - [x] MAIN-06 pending recovery: reject same-byte reimports using durable file generations and move-stage identity.
   Evidence: `scripts/test_main_rename_audit.py`: 120 file/real PostgreSQL rename cases including 10 TCP cases; before/after-move same-byte reimport and simulated inode/stat reuse leave replacement/journal unchanged. All existing normal recovery stages plus new stage-write/ack cases pass. Related regression: 393 tests, no skips; nine route/schema scripts and compile/diff checks pass. Red/green evidence: `/tmp/audit-main-b6d5df24/`; external review pending.
   Timestamp: 2026-11-11

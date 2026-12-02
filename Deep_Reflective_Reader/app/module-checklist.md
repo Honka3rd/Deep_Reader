@@ -1,5 +1,12 @@
 # app Checklist
 
+## EPUB rename journal support (2026-12-01)
+
+- [x] EPUB-07: Allow `.epub` raw move entries in `app/document_rename.py` journal validation while preserving generation and inode fences.
+  Acceptance: Pending/completed `.epub` rename journals validate cleanly; invalid extensions still raise `RenameRecoveryRequired`.
+  Evidence: `app/document_rename.py`; `DocumentRename._validate_record` positive `.epub` and negative `.exe` cases pass in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## TASK-05 supporting contract (2026-11-15)
 
 - [x] TASK-05: Validate legacy summary/quiz outputs without masking corruption or losing valid prior artifacts.

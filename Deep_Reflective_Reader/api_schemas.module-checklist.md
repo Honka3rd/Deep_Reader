@@ -1,5 +1,12 @@
 # api_schemas.py Checklist
 
+## EPUB transport schemas (2026-12-01)
+
+- [x] EPUB-08: Add `"epub"` to `DOCUMENT_SOURCE_TYPES` and expose `epub_extraction_mode` / `EpubExtractionMetadataResponse` without altering `PdfExtractionMode`.
+  Acceptance: `PdfExtractionMode` enum stays `["fast", "ocr", "auto"]`; `"epub"` upload/management items and `native`/`gemini_vision` provenance validate strictly; conflicting explicit PDF+EPUB modes reject.
+  Evidence: `api_schemas.py`; verified in `scripts/test_epub_loader_and_gemini_vision.py`.
+  Timestamp: 2026-12-01
+
 ## Learning public recovery audit (2026-11-17)
 
 - [x] LEARN-03: Preserve known recovery failures across the public contract.

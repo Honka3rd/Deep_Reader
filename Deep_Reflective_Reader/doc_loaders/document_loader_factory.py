@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from .epub_document_loader import EpubDocumentLoader
 from .text_document_loader import TextDocumentLoader
 from .pdf_document_loader import PdfDocumentLoader
 from .raw_data_paths import resolve_raw_data_dir
@@ -13,6 +14,7 @@ class DocumentLoaderFactory:
         self.base_dir = resolve_raw_data_dir(base_dir)
         self.txt_loader = TextDocumentLoader(base_dir=self.base_dir)
         self.pdf_loader = PdfDocumentLoader(base_dir=self.base_dir)
+        self.epub_loader = EpubDocumentLoader(base_dir=self.base_dir)
 
     def preparation_scope(self):
         """Share PDF evidence only during the caller's preparation lifecycle."""
@@ -32,16 +34,18 @@ Returns:
             return self.pdf_loader
         if lowered_name.endswith(".txt"):
             return self.txt_loader
+        if lowered_name.endswith(".epub"):
+            return self.epub_loader
 
-        pdf_path = self.base_dir / f"{doc_name}.pdf"
-        txt_path = self.base_dir / f"{doc_name}.txt"
-
-        if pdf_path.exists() and not txt_path.exists():
-            return self.pdf_loader
-        if txt_path.exists() and not pdf_path.exists():
-            return self.txt_loader
-
-        if pdf_path.exists() and txt_path.exists():
+        candidates = [
+            (self.base_dir / f"{doc_name}.pdf", self.pdf_loader),
+            (self.base_dir / f"{doc_name}.txt", self.txt_loader),
+            (self.base_dir / f"{doc_name}.epub", self.epub_loader),
+        ]
+        existing = [loader for path, loader in candidates if path.exists()]
+        if len(existing) == 1:
+            return existing[0]
+        if len(existing) > 1:
             raise ValueError("source_ambiguous")
         # Preserve the legacy missing-source error from the TXT loader.
         return self.txt_loader

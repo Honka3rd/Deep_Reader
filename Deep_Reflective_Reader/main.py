@@ -66,6 +66,7 @@ from api_schemas import (
     PrepareDocumentResponse,
     PrepareTaskLayoutRequest,
     PrepareTaskLayoutResponse,
+    EpubExtractionMetadataResponse,
     PdfExtractionFailureResponse,
     PdfExtractionMetadataResponse,
     PreparationValidationFailureResponse,
@@ -242,7 +243,7 @@ async def request_logging_middleware(request, call_next):
     finally:
         request_id_context.reset(token)
 
-_RAW_DOCUMENT_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt")
+_RAW_DOCUMENT_EXTENSIONS: tuple[str, ...] = (".pdf", ".txt", ".epub")
 _RAW_DOCUMENT_BASE_DIR = Path("data/raw")
 _DERIVED_DOCUMENT_BASE_DIR = Path("data/faiss")
 _DOCUMENT_UPLOAD_MAX_BYTES = 50 * 1024 * 1024
@@ -319,7 +320,7 @@ def _build_document_upload_response(
 def _document_upload_failure_source_type(filename: str) -> str:
     """Return a schema-safe source type for failed upload responses."""
     source_type = Path(filename).suffix.casefold().lstrip(".")
-    if source_type in {"txt", "pdf"}:
+    if source_type in {"txt", "pdf", "epub"}:
         return source_type
     return "unknown"
 
@@ -386,7 +387,7 @@ def _track_preparation(handler):
 def _raw_document_source_type(path: Path) -> str:
     """Return schema-safe source type for supported raw document paths."""
     source_type = path.suffix.casefold().lstrip(".")
-    if source_type in {"txt", "pdf"}:
+    if source_type in {"txt", "pdf", "epub"}:
         return source_type
     return "unknown"
 
@@ -1729,6 +1730,7 @@ def _pdf_extraction_failure_response(request, error: PdfExtractionError) -> JSON
         reason=error.reason,
         detail=str(error),
         pdf_extraction=PdfExtractionMetadataResponse(requested_mode=request.pdf_extraction_mode),
+        epub_extraction=EpubExtractionMetadataResponse(requested_mode=request.epub_extraction_mode),
     )
     return JSONResponse(
         status_code=_PDF_EXTRACTION_FAILURE_HTTP_STATUS[error.reason],
@@ -1744,6 +1746,19 @@ def _pdf_extraction_metadata(request, assets) -> PdfExtractionMetadataResponse:
     )
 
 
+def _epub_extraction_metadata(request, assets) -> EpubExtractionMetadataResponse:
+    requested = (
+        request.epub_extraction_mode
+        if request.epub_extraction_mode is not None
+        else assets.requested_epub_extraction_mode
+    )
+    return EpubExtractionMetadataResponse(
+        requested_mode=requested,
+        effective_mode=assets.effective_epub_extraction_mode,
+        provenance=assets.epub_extraction_provenance,
+    )
+
+
 @app.post("/documents/prepare", response_model=PrepareDocumentResponse, responses=_PREPARATION_ERROR_RESPONSES)
 @_track_preparation
 def prepare_document(request: PrepareDocumentRequest, response: Response):
@@ -1755,6 +1770,7 @@ def prepare_document(request: PrepareDocumentRequest, response: Response):
             mode=request.mode,
             structured_parser_mode=request.structured_parser_mode,
             pdf_extraction_mode=request.pdf_extraction_mode,
+            epub_extraction_mode=request.epub_extraction_mode,
             toc_hint=request.toc_hint,
             enhancement_intent=request.enhancement_intent,
         )
@@ -1781,6 +1797,7 @@ def prepare_document(request: PrepareDocumentRequest, response: Response):
             bundle_ready=assets.bundle_ready,
             errors=list(assets.errors),
             pdf_extraction=_pdf_extraction_metadata(request, assets),
+            epub_extraction=_epub_extraction_metadata(request, assets),
         )
     except PdfExtractionError as error:
         return _pdf_extraction_failure_response(request, error)
@@ -1811,6 +1828,7 @@ def prepare_task_layout(request: PrepareTaskLayoutRequest):
                 mode="base",
                 structured_parser_mode=request.structured_parser_mode,
                 pdf_extraction_mode=request.pdf_extraction_mode,
+                epub_extraction_mode=request.epub_extraction_mode,
                 toc_hint=request.toc_hint,
                 enhancement_intent=request.enhancement_intent,
             )
@@ -1838,6 +1856,10 @@ def prepare_task_layout(request: PrepareTaskLayoutRequest):
             pdf_extraction=(
                 _pdf_extraction_metadata(request, assets) if assets is not None
                 else PdfExtractionMetadataResponse(requested_mode=request.pdf_extraction_mode)
+            ),
+            epub_extraction=(
+                _epub_extraction_metadata(request, assets) if assets is not None
+                else EpubExtractionMetadataResponse(requested_mode=request.epub_extraction_mode)
             ),
         )
     except TaskLayoutNotReadyError as error:

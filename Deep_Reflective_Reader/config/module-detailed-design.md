@@ -1,5 +1,9 @@
 # config Detailed Design
 
+## EPUB namespace extension support (2026-12-01, locally verified)
+
+`StorageNamespaceHelper.DEFAULT_EXTENSIONS`, `FaissStorageConfig._NAMESPACE_EXTENSIONS` and `StructuredDocumentStorageConfig._NAMESPACE_EXTENSIONS` include `.epub` alongside `.pdf` and `.txt`, preserving distinct qualified identities, legacy stem resolution, destination conflict detection and pure read-only path checks.
+
 ## APP-02 raw source resolution support (2026-11-14, locally verified)
 
 StorageNamespaceHelper owns a pure raw-source selection port: validate the logical

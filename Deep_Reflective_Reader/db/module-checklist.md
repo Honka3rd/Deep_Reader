@@ -1,5 +1,12 @@
 # db Checklist
 
+## EPUB document-name resolution support (2026-12-01)
+
+- [x] EPUB-06: Support 5-character `.epub` suffix resolution in `PostgresStructuredDocumentStore` alongside `.pdf` and `.txt`.
+  Acceptance: `resolve_document_names` and `_NAMESPACE_EXTENSIONS` handle `.epub` qualified and legacy stems cleanly without DDL changes.
+  Evidence: `db/postgres_structured_document_store.py`; SQL query and legacy/ambiguous resolution verified in `scripts/test_epub_loader_and_gemini_vision.py` (live PostgreSQL not running on host).
+  Timestamp: 2026-12-01
+
 ## Section tasks audit unit 4 (2026-11-15)
 
 - [x] TASK-04: Support exact explicit compatibility translation targets without duplicate enumeration.
