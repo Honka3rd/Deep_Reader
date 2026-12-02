@@ -82,3 +82,20 @@ No known legacy compatibility responsibility.
 ## 13. Suggested Next Documentation Improvements
 
 1. 補 deployment secrets management 邊界（若未來導入）。
+
+## LLM-REGISTRY-02 — unit 2 plan (2026-12-02)
+
+Retain OpenAIAPIKeyProvider(env_var).get() solely as the explicit legacy
+public API. New application wiring never calls it. Provide a frozen injected-key
+implementation of APIKeyProvider for the resolver and compatible embedding only;
+no environment lookup or SDK key discovery, secret-free repr and safe errors.
+
+### Unit 2 implementation and bounded evidence (pending external review)
+
+ConfiguredAPIKey is now the explicit injected APIKeyProvider for the application
+path; its repr hides the value. LLMSettings owns validation and trimming. The
+existing OpenAIAPIKeyProvider(env_var=...) remains an unchanged standalone legacy
+compatibility API, not the application's configuration path. The loader no longer
+bridges generic keys to OPENAI_API_KEY or imports legacy keys into the generic key.
+Mock transport confirms even populated vendor-key variables cannot override the
+selected generic Gemini key. No private .env.local was read or changed.

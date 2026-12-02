@@ -2483,3 +2483,58 @@ language/profile remain stubs. All 177 `test_pdf_*.py` cases and 18 tests from
 The unchanged harness verifies source preservation, atomic failures, ordered
 spans and mode-specific warm reuse. No separate scripts task or deployment is
 claimed; only the owning loader PDF-FIX-03 checklist item is closed.
+
+## LLM-REGISTRY-02 — unit 2 plan (2026-12-02)
+
+Native and container startup consume the same two-field Python configuration
+and provider registration. Shell only loads/forwards values; remove both directions
+of the generic-key/OpenAI-key bridge. Templates keep empty keys and require an
+explicit type. Startup validates local admission and only the selected adapter's
+registered offline asset check; it does not build clients or contact a model.
+Preserve OpenAI tokenizer verification, OCR/storage/port settings and existing
+startup commands. No private .env.local inspection/modification; no Docker/build,
+DB, real book or remote model execution in this unit. SDK dependency adjustments
+must be minimal, pinned and recorded; no general environment repair.
+
+### Unit 2 implementation and bounded evidence (pending external review)
+
+Both native start_native_api and container tokenizer_startup now call the shared
+Python provider_startup local admission. The registry owns selected offline-asset
+verification (OpenAI tokenizer assets retained; Gemini does not run that check).
+Shell only forwards TYPE/API_KEY. Both Compose files pass those same names; empty
+or missing configuration is rejected by Python, never defaulted to OpenAI.
+Templates contain blank keys/type. Users must explicitly set TYPE in their private
+environment and restart after any change; this unit did not edit private values.
+
+Startup evidence is controlled shell command recording in an owned temporary
+root and static YAML/AST wiring, not a real uvicorn/Docker deployment. Existing
+OCR branch and all non-LLM environment fields remain unchanged. SDK package changes
+are limited to google-genai's required dependency closure, with pinned lock hashes.
+
+Selected validation (scripts/python_local.sh -m pytest -q -x --durations=5):
+- test_gemini_provider.py + test_llm_runtime_wiring.py + test_llm_provider_registry.py:
+  initial combined selection 59 passed in 7.35s / real 8.50s after fixing the real
+  SDK timeout classification. This precedes additional boundary controls.
+- Final Gemini file: 20 passed in 1.67s / real 2.17s; new httpx2 controls verify the
+  default SDK transport backend without a network call.
+- Final wiring file: 13 passed in 4.17s / real 5.04s, including actual coordinator
+  assembly after the facade budget compatibility property was added.
+- Eight boundary/regression nodes: required index/optional heuristic, two OpenAI
+  budget cases, two saved-learning read cases, three preparation reliability cases;
+  8 passed in 2.18s / real 3.04s. The optional-scorer initial expectation was corrected
+  to the existing owner contract: scorer raises; formal heuristic owns fallback.
+- One OpenAI subclass/transient classifier control: 1 passed in 0.57s / real 0.96s.
+Overlapping runs are not additive unique coverage or a full historical suite.
+Raw logs and commands: /tmp/deep-reader-llm-unit2-20261202/ . First injected-client
+teardown failure was a fixture ownership error (SDK deliberately does not close
+caller-owned clients); the final transport injection tests SDK-owned closure.
+No DB, live model, actual launch/build/deploy or paid operation was run.
+
+Legacy standalone scripts test_llm_model_admission.py, test_auth_api_key_provider.py
+and test_retrieval_default_qa.py still reference the pre-registry container
+api_key_provider override or keyless-container startup contract. They were not
+executed or represented as passing. The configured application now requires the
+two-field snapshot; direct legacy OpenAIAPIKeyProvider itself is unchanged. Their
+old integration harnesses require scoped migration before they can be used as
+new-runtime acceptance (not a reason to restore a vendor-key bypass). This unit's
+standard pytest controls exercise the replacement boundary explicitly.

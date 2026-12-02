@@ -1,3 +1,4 @@
+from functools import cached_property
 from typing import Dict, List
 
 import faiss
@@ -47,6 +48,16 @@ Args:
         self.embedder = embedder
         self.llm_provider = llm_provider
         self.batch_size = batch_size
+        self._budget_options = {
+            "target_max_input_tokens": target_max_input_tokens,
+            "target_max_output_tokens": target_max_output_tokens,
+            "target_max_context_tokens": target_max_context_tokens,
+            "input_budget_utilization_ratio": input_budget_utilization_ratio,
+            "context_budget_utilization_ratio": context_budget_utilization_ratio,
+        }
+
+    @cached_property
+    def _budget_snapshot(self):
         capabilities: LLMModelCapabilities | None
         try:
             capabilities = self.llm_provider.get_model_capabilities()
@@ -56,31 +67,39 @@ Args:
                 f"using fallback policy. error={e}"
             )
             capabilities = None
-        self.model_capabilities = capabilities
 
-        self.token_budgets = resolve_effective_token_budgets(
+        budgets = resolve_effective_token_budgets(
             capabilities=capabilities,
-            target_max_input_tokens=target_max_input_tokens,
-            target_max_output_tokens=target_max_output_tokens,
-            target_max_context_tokens=target_max_context_tokens,
-            input_budget_utilization_ratio=input_budget_utilization_ratio,
-            context_budget_utilization_ratio=context_budget_utilization_ratio,
+            target_max_input_tokens=self._budget_options["target_max_input_tokens"],
+            target_max_output_tokens=self._budget_options["target_max_output_tokens"],
+            target_max_context_tokens=self._budget_options["target_max_context_tokens"],
+            input_budget_utilization_ratio=self._budget_options["input_budget_utilization_ratio"],
+            context_budget_utilization_ratio=self._budget_options["context_budget_utilization_ratio"],
             declared_output_tokens=getattr(self.llm_provider, "get_default_output_budget", lambda: None)(),
         )
         print(
             "TokenBudget#builder:",
-            f"model_capability=model={self.token_budgets.capability_model_name},"
-            f"endpoint={self.token_budgets.capability_endpoint_kind},"
-            f"max_input={self.token_budgets.capability_max_input_tokens},"
-            f"context_window={self.token_budgets.capability_context_window_tokens},"
-            f"max_output={self.token_budgets.capability_max_output_tokens}",
-            f"utilization_ratios=input={self.token_budgets.input_budget_utilization_ratio},"
-            f"context={self.token_budgets.context_budget_utilization_ratio}",
-            f"effective_input_budget={self.token_budgets.effective_input_budget}",
-            f"effective_output_budget={self.token_budgets.effective_output_budget}",
-            f"effective_context_budget={self.token_budgets.effective_context_budget}",
-            f"fallback_used={self.token_budgets.fallback_used}",
+            f"model_capability=model={budgets.capability_model_name},"
+            f"endpoint={budgets.capability_endpoint_kind},"
+            f"max_input={budgets.capability_max_input_tokens},"
+            f"context_window={budgets.capability_context_window_tokens},"
+            f"max_output={budgets.capability_max_output_tokens}",
+            f"utilization_ratios=input={budgets.input_budget_utilization_ratio},"
+            f"context={budgets.context_budget_utilization_ratio}",
+            f"effective_input_budget={budgets.effective_input_budget}",
+            f"effective_output_budget={budgets.effective_output_budget}",
+            f"effective_context_budget={budgets.effective_context_budget}",
+            f"fallback_used={budgets.fallback_used}",
         )
+        return capabilities, budgets
+
+    @property
+    def model_capabilities(self):
+        return self._budget_snapshot[0]
+
+    @property
+    def token_budgets(self):
+        return self._budget_snapshot[1]
 
     def build_from_parsed_document(self, parsed: ParsedDocument) -> FaissIndexBundle:
         """Build a FAISS index bundle from parsed nodes.

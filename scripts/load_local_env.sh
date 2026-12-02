@@ -21,30 +21,10 @@ if [[ ! -f "${ENV_FILE}" ]]; then
   return 1
 fi
 
-EXISTING_DEEP_READER_LLM_API_KEY="${DEEP_READER_LLM_API_KEY:-}"
-EXISTING_OPENAI_API_KEY="${OPENAI_API_KEY:-}"
-
 set -a
 # shellcheck disable=SC1090
 source "${ENV_FILE}"
 set +a
 
-if [[ -n "${EXISTING_DEEP_READER_LLM_API_KEY}" && -z "${DEEP_READER_LLM_API_KEY:-}" ]]; then
-  export DEEP_READER_LLM_API_KEY="${EXISTING_DEEP_READER_LLM_API_KEY}"
-fi
-
-if [[ -n "${EXISTING_OPENAI_API_KEY}" && -z "${OPENAI_API_KEY:-}" ]]; then
-  export OPENAI_API_KEY="${EXISTING_OPENAI_API_KEY}"
-fi
-
-# Keep the developer-facing private key name provider-neutral while the current
-# backend still consumes the OpenAI-compatible environment variable.
-if [[ -n "${DEEP_READER_LLM_API_KEY:-}" && -z "${OPENAI_API_KEY:-}" ]]; then
-  export OPENAI_API_KEY="${DEEP_READER_LLM_API_KEY}"
-fi
-
-if [[ -n "${OPENAI_API_KEY:-}" && -z "${DEEP_READER_LLM_API_KEY:-}" ]]; then
-  export DEEP_READER_LLM_API_KEY="${OPENAI_API_KEY}"
-fi
-
+# Python owns type/key validation; do not export vendor aliases.
 export DEEP_READER_ENV_FILE="${ENV_FILE}"

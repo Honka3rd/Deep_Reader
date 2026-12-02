@@ -1120,3 +1120,16 @@ without changing that product logic. An intermediate17-pass run is overlapping e
 not additional unique coverage. Reads remain zero-write; no database, concurrency,
 model quality, real paid dispatch or deployment acceptance. Legacy submitted artifacts
 without a persisted revision remain read/check-only; no implicit migration or repair.
+
+## LLM-REGISTRY-02 logging extension (2026-12-02)
+Extend the existing configured-sink payload filter to the real Google GenAI SDK
+namespaces (`google_genai`, `google.genai`) and its HTTP client (`httpx2`,
+`httpcore2`). Preserve the original OpenAI namespaces and application diagnostics.
+No raw SDK error/input/key text may escape through these sinks at DEBUG. This
+narrow shared-boundary change does not change routes or inspect private payloads.
+
+Unit-2 bounded result: the existing application-owned ProviderPayloadFilter now
+rejects google_genai/google.genai/httpx2/httpcore2 records before formatting raw
+SDK payloads. A memory logging handler verifies private markers cannot escape
+while application stage records remain visible. No main routes/lifespan changed.
+No live logging, provider health or deployment acceptance is claimed.

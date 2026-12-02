@@ -296,3 +296,25 @@ and config/container regressions; no additional checklist completion counted her
 ## 13. Suggested Next Documentation Improvements
 
 1. 補 index artifact schema 文件（index + records + meta + profile）。
+
+## LLM-REGISTRY-02 — unit 2 plan (2026-12-02)
+
+Defer only builder/store model-capability and effective-budget snapshot
+until those values are first required. Constructors must not initialize an LLM SDK
+merely because main assembles the preparation pipeline. Preserve the original
+capacity calculation, ratios/output reserve and subsequent shared snapshot. Index
+build still reaches the embedding dimension gate before index creation; no fake
+ready result when required embedding is unavailable. No persistence/index format
+or optional-scoring policy change.
+
+### Unit 2 implementation and bounded evidence (pending external review)
+
+FaissIndexBuilder/Store now retain constructor budget options and compute one
+cached capability/budget snapshot at first use. Normalized AST proof confirms the
+old calculation and every other original method are identical. Real OpenAI facade
+budget equality is checked for responses/chat models. This prevents coordinator
+assembly from creating an LLM merely to instantiate an unused index service.
+Required index build still probes dimensions before index creation and rejects
+Gemini at the embedding gate. Existing-index semantic search still requires the
+same embedding model and will be unavailable under Gemini-only configuration;
+no alternate/empty search or success is fabricated. No index formats or files changed.

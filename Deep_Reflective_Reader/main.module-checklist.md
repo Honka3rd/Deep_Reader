@@ -364,3 +364,8 @@ No coding task should be considered complete unless the corresponding module che
 - [ ] CT-RECOVERY-01 — submitted-answer recovery with readback, revision and explicit unknown-cost consent.
   Scope: Deep_Reflective_Reader/main; preserve source/CAS and zero automatic dispatch. Limited mock verification passed (backend18/18; UI4 pure/static +9 mounted scenarios; type/build). External exact-SHA review still required before deployment. Refresh excluded.
   Timestamp: 2026-12-02
+
+- [ ] LLM-REGISTRY-02: Google SDK diagnostic isolation at existing configured sinks.
+  Planned mocked transport/filter controls; no main startup or real network.
+  Pending exact-SHA external review.
+  Timestamp: 2026-12-02

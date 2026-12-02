@@ -471,3 +471,59 @@ legacy production bootstrap is safe to run with a Gemini key. Unit 2 must replac
 that bootstrap before Gemini can be configured there. No stored provenance or
 book content is touched. A real Gemini adapter must also reconcile its capability
 DTO/endpoint contract before registration; OpenAI endpoint facts are not Gemini facts.
+
+## LLM-REGISTRY-02 — unit 2 plan (2026-12-02)
+
+Use partner commit c6203b65aba1a8a1f4e3f8bcd716da5cc6e2b34b as the
+SDK invocation reference only (_GeminiInteractionsVisionTranscriber). It is not a
+pre-existing LLMProvider. Do not merge its EPUB/UI/database changes or vendor env
+fallbacks. A general Gemini adapter must explicitly inject the key, disable SDK
+retry AND automatic continuation, require completed/non-refusal text, retain
+output-budget/schema validation and close its owned client. Gemini metadata must
+come from official model documentation, with an independent endpoint kind and
+input/output limits. No OpenAI tokenizer impersonation; absent local counting
+returns None so existing conservative/fail-closed policies apply. Real SDK/mock
+transport verification is required before declaring Gemini implemented. Current
+SDK 3.6.1 requires tenacity<9.2 while the existing lock pins 9.2.1; compatibility
+planning is underway, no environment rebuild or unrelated package upgrades.
+
+### Unit 2 implementation and bounded evidence (pending external review)
+
+Current implementation supersedes the unit-1 unimplemented-Gemini boundary. The
+registry now explicitly registers OpenAI and Gemini; the latter uses the partner's
+explicit-key Interactions pattern, not its EPUB/image rules or environment lookup.
+Model `gemini-3.5-flash-lite` has a separate `gemini_interactions` endpoint identity,
+1,048,576 input and 65,536 output ceilings from the official model page:
+https://aistudio.google.com/docs/models/gemini-3.5-flash-lite . SDK source reference:
+https://github.com/googleapis/python-genai (the tested package is pinned 3.6.1).
+Only this Gemini model is registered; no general claim about other Gemini models.
+
+The adapter sets explicit key, vertexai=False, base URL/API version, retry attempts=1,
+automatic_continuation=False, store=False and one output budget per request. It
+requires completed status, no errors/continuation, only nonempty model text (thought
+steps may be ignored), and rejects refusal/tool/partial output. Known ignored schema
+constraints are rejected before transport; domain output validation remains required.
+Interactions wraps transport exceptions in its private `_interactions_errors`
+hierarchy in SDK 3.6.1; this version-bound adapter normalizes those errors without
+exposing SDK text. No fallback provider, remote count or authentication probe.
+The owned sync client closes once; tests exercise SDK-owned HTTP clients, not
+externally owned injected clients. Application logging filters SDK payload records.
+
+SDK compatibility required tenacity 9.2.1 -> 9.1.4 plus ten new packages, including
+google-genai 3.6.1 and its necessary dependencies. Requirements, constraints and
+macOS lock were pinned consistently; pip check passes. No other existing version
+changed, no environment rebuild. The initial dependency conflict remains recorded.
+
+Gemini local counting is unavailable (`None`), not an OpenAI encoding estimate.
+Language detection with the formal service and mock HTTP passes. Learning measured
+capacity rejects before generation; ordinary service fallback exists only where
+its existing contract allows it. There is no claim of a fully Gemini-enabled
+Prepare/index/QA or learning generation pipeline. Schema-unsupported requests fail
+before transport. Legacy stored results/provenance remain readable and unchanged.
+
+Evidence: test_gemini_provider.py 20/20 (1.67s pytest, 2.17s process), real SDK with
+httpx/httpx2 MockTransport; tests include success, JSON schema, blank/refusal,
+partial/missing status, 429/500/503/timeout, one attempt/close, explicit key, zero
+remote count and formal learning fail-closed/provenance. test_llm_provider_registry.py
+33/33 ran within the earlier 59-case selection. Initial tests exposed a timeout
+classification bug, now fixed; raw failure logs are retained. No live model/DB.

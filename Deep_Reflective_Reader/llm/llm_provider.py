@@ -6,8 +6,11 @@ from llm.llm_model_capabilities import LLMModelCapabilities
 def is_transient_provider_error(error: Exception) -> bool:
     """Classify transport/status evidence without exposing provider messages."""
     from httpx import TransportError
-    from openai import APIConnectionError
-    return (isinstance(error, (TimeoutError, ConnectionError, TransportError, APIConnectionError))
+    if any(base.__module__.split(".")[0] == "openai" for base in type(error).__mro__):
+        from openai import APIConnectionError
+        if isinstance(error, APIConnectionError):
+            return True
+    return (isinstance(error, (TimeoutError, ConnectionError, TransportError))
             or getattr(error, "status_code", None) in {408, 429, 500, 502, 503, 504})
 
 

@@ -150,7 +150,7 @@ class AppDIConfig:
     embedding_model: str = "text-embedding-3-small"
     # Chat/completion model used for answer generation.
     # Introduced so answer quality/cost/latency tradeoff can be tuned without code changes.
-    llm_model: OpenAIModelName | str = OpenAIModelName.GPT_4_1_MINI
+    llm_model: OpenAIModelName | str | None = None
     # Combined prompt + output cap for normal retrieval/local paths.
     # Accommodates the default model's 3276-token output floor plus prompt/context;
     # explicit caller caps remain unchanged and may be rejected as insufficient.

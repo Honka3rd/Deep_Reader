@@ -51,9 +51,11 @@ from retrieval.faiss_index_builder import FaissIndexBuilder
 from retrieval.faiss_index_store import FaissIndexStore
 from fingerprint_handler import FingerprintHandler
 from retrieval.node_provider import NodeProvider
-from embeddings.openai_embedder import OpenAIEmbedder
+from embeddings.configured_embedder import ConfiguredEmbedder
 from embeddings.embedding_similarity_service import EmbeddingSimilarityService
-from llm.openai_llm_provider import OpenAILLMProvider
+from llm.provider_registry import LLMProviderResolver
+from config.llm_settings import LLMSettings
+from config.llm_runtime import open_llm_provider
 from prompts.prompt_assembler import PromptAssembler
 from question.question_scope_keywords_provider import QuestionScopeKeywordsProvider
 from question.question_scope_resolver import QuestionScopeResolver
@@ -112,8 +114,6 @@ from question.standardized.question_standardizer import QuestionStandardizer
 from config.faiss_storage_config import FaissStorageConfig
 from llama_index.core.node_parser import SentenceSplitter
 from evaluated_answer.question_relevance import QuestionRelevanceEvaluator
-from auth.api_key_provider import APIKeyProvider
-from auth.openai_api_key_provider import OpenAIAPIKeyProvider
 from config.app_DI_config import AppDIConfig
 from session.session_manager import SessionManager
 
@@ -122,19 +122,14 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
     wiring_config = containers.WiringConfiguration()
     config = providers.Configuration()
 
-    api_key_provider = providers.Singleton(OpenAIAPIKeyProvider)
-
-    llm_provider = providers.Singleton(
-        OpenAILLMProvider,
-        api_key_provider=api_key_provider,
-        model=config.llm_model,
+    llm_settings = providers.Singleton(LLMSettings.from_environment)
+    llm_resolver = providers.Singleton(
+        LLMProviderResolver, settings=llm_settings, model=config.llm_model,
         target_max_output_tokens=config.target_max_output_tokens,
     )
-
+    llm_provider = providers.Resource(open_llm_provider, resolver=llm_resolver)
     embedder = providers.Singleton(
-        OpenAIEmbedder,
-        api_key_provider=api_key_provider,
-        model=config.embedding_model,
+        ConfiguredEmbedder, settings=llm_settings, model=config.embedding_model,
     )
     similarity_service = providers.Singleton(
         EmbeddingSimilarityService,
@@ -340,7 +335,7 @@ class ApplicationLookupContainer(containers.DeclarativeContainer):
         documents=structured_document_artifact_repository,
         profile_store=document_profile_store,
         config_factory=storage_config_factory.provider,
-        provider_factory=llm_provider.provider,
+        provider=llm_provider,
         policy=config.learning_runtime,
     )
     reading_preferences_service = learning_runtime.provided.preferences
@@ -611,4 +606,5 @@ Returns:
     Container instance wired with values from ``app_config``."""
         container = cls()
         container.config.from_dict(app_config.to_container_config_dict())
+        container.llm_settings()  # Capture required two-field snapshot without creating SDKs.
         return container

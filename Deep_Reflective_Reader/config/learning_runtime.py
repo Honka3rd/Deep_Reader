@@ -60,15 +60,17 @@ class LearningRuntime:
 
 
 def open_learning_runtime(*, storage, documents, profile_store, config_factory,
-                          provider_factory, policy):
+                          provider, policy):
     if documents is not storage.documents:
         raise ValueError("learning_document_repository_mismatch")
     profiles = existing_profile_reader(storage.preferences.scope, profile_store, config_factory)
     preferences = ReadingPreferencesService(storage.preferences, profiles)
-    provider = LearningProvider(provider_factory)
+    configured_provider = provider
+    provider_name = configured_provider.provider_name
+    provider = LearningProvider(configured_provider.single_attempt_provider)
     service = LearningService(storage.learning, preferences,
-        LearningTranslationService(provider, provider_name="configured"),
-        LearningHintsService(provider, provider_name="configured"),
+        LearningTranslationService(provider, provider_name=provider_name),
+        LearningHintsService(provider, provider_name=provider_name),
         lease_ms=policy.lease_ms, max_workers=policy.max_workers)
     try:
         yield LearningRuntime(preferences, service)

@@ -47,7 +47,7 @@ class ProviderPayloadFilter(logging.Filter):
     observer; application stages and DEBUG records keep their normal behavior.
     """
 
-    _NAMESPACES = ("openai", "httpx", "httpcore", "llama_index")
+    _NAMESPACES = ("openai", "httpx", "httpcore", "llama_index", "google_genai", "google.genai", "httpx2", "httpcore2")
 
     def filter(self, record: logging.LogRecord) -> bool:
         return not any(

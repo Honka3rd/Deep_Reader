@@ -94,3 +94,26 @@ No known legacy compatibility responsibility.
 ## 13. Suggested Next Documentation Improvements
 
 1. 補 embedding dimension/version compatibility note。
+
+## LLM-REGISTRY-02 — unit 2 plan (2026-12-02)
+
+A lazy gated Embedder port can be assembled without constructing a
+concrete SDK. First single/batch/dimension use checks the immutable LLM selection:
+OpenAI reuses that key snapshot and existing embedding model; Gemini rejects with
+embedding_provider_unavailable before import/construction/dispatch. No second key,
+vector substitution, empty/zero vectors, rebuilding or silent successful index.
+Optional semantic scoring retains its existing fallback; required indexing/search
+must fail. This does not add Gemini embeddings or make Gemini-only full QA ready.
+
+### Unit 2 implementation and bounded evidence (pending external review)
+
+ConfiguredEmbedder captures the same LLMSettings as the LLM resolver and creates
+OpenAIEmbedder only on first embedding use under OpenAI configuration. Model and
+vector contracts stay text-embedding-3-small/unchanged. Gemini single/batch/dimension
+ports all raise safe embedding_provider_unavailable before concrete import or
+construction; no alternate environment key is consulted. Required index build
+stops before creating FAISS or vectors. Optional scoring still fails up to its
+existing heuristic owner, which may skip it; it does not receive fake zero vectors.
+Tests exercise real OpenAIEmbedder with only the external embedding SDK substituted,
+and real Gemini gate + index-builder rejection + heuristic fallback. No actual
+index build/search/storage, compatible Gemini embeddings or index migration tested.

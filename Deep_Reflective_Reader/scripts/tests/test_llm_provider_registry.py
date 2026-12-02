@@ -73,7 +73,8 @@ def test_configuration_and_package_imports_do_not_load_sdk(monkeypatch):
     import llm
     from config.app_DI_config import AppDIConfig
     from llm.openai_models import OpenAIModelName
-    assert AppDIConfig().llm_model == OpenAIModelName.GPT_4_1_MINI
+    assert AppDIConfig().llm_model is None  # Registration now owns the default model.
+    assert OpenAIModelName.GPT_4_1_MINI.value == "gpt-4.1-mini"
     assert llm.OpenAIModelName is OpenAIModelName
     assert not any(name.startswith(("openai", "llama_index", "google", "embeddings"))
                    for name in set(sys.modules) - before)
@@ -152,11 +153,12 @@ def test_explicit_invalid_or_unconfigured_selection_precedes_dependencies(regist
         builder.assert_not_called()
 
 
-def test_production_gemini_is_explicitly_unimplemented_not_fake_support(monkeypatch):
+def test_absent_registration_is_explicitly_unimplemented(monkeypatch):
     dependency = Mock(side_effect=AssertionError("not reached"))
     monkeypatch.setattr("llm.provider_registry.find_spec", dependency)
-    assert set(PROVIDER_REGISTRY) == {Type.OPENAI}
-    assert_error("provider_not_implemented", lambda: LLMProviderResolver(LLMSettings(Type.GEMINI, SECRET)).get())
+    assert set(PROVIDER_REGISTRY) == {Type.OPENAI, Type.GEMINI}
+    assert_error("provider_not_implemented", lambda: LLMProviderResolver(LLMSettings(Type.GEMINI, SECRET),
+        registry={Type.OPENAI: PROVIDER_REGISTRY[Type.OPENAI]}).get())
     dependency.assert_not_called()
 
 

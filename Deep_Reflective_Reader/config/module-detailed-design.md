@@ -408,3 +408,32 @@ embedder, local loader/start script, Compose and templates match the baseline.
 This intentionally does not claim that the existing startup already honors
 DEEP_READER_LLM_TYPE. Application/startup migration remains unit 2 and is blocked
 on review of unit 1 plus the real Gemini adapter; no deployment in this unit.
+
+## LLM-REGISTRY-02 — unit 2 plan (2026-12-02)
+
+Wire the selected resolver through a lightweight LLMProvider facade;
+its public methods resolve the same cached adapter and enforce requested capability
+before dispatch. Container build captures the two-field settings once; no default
+OpenAI selection or credential fallback. AppDIConfig.llm_model becomes None for
+registration-owned defaults; explicit OpenAI aliases remain compatible. A resource
+owns the lazy facade and closes the built adapter at shutdown after dependent work.
+Learning provenance uses the canonical configured provider, not "configured".
+No stored result/receipt rewriting or changed recovery/admission policy.
+
+### Unit 2 implementation and bounded evidence (pending external review)
+
+Current application wiring uses one LLMSettings snapshot captured by container
+build, one resolver and an application Resource facade. AppDIConfig model=None
+selects the registration default; explicit OpenAI Enum/normalized aliases still
+resolve through the OpenAI registration. No eager concrete SDK/client construction
+is needed for QACoordinator/preparation graph assembly. The facade preserves the
+existing effective_output_budget property as well as methods, so summary/profile/
+structure admission does not accidentally reserve the model ceiling instead.
+
+Learning runtime depends on the provider resource, preserving shutdown order;
+its lazy factory checks single-attempt/output-budget capability at preflight and
+its new provenance is canonical openai/gemini. Historic configured provenance is
+not rewritten. Resource closure is idempotent and never builds an unused client.
+The formal QACoordinator + container assembly test uses synthetic environment,
+forbidden network, no prepare operation, and confirms zero SDK builds and shared
+provider identity. Environment changes cannot mutate an existing snapshot.

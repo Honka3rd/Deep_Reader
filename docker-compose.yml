@@ -6,7 +6,8 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEP_READER_LLM_TYPE: ${DEEP_READER_LLM_TYPE:-}
+      DEEP_READER_LLM_API_KEY: ${DEEP_READER_LLM_API_KEY:-}
       HTTP_PROXY: ${DEEP_READER_CONTAINER_PROXY:-}
       HTTPS_PROXY: ${DEEP_READER_CONTAINER_PROXY:-}
       NO_PROXY: localhost,127.0.0.1,::1,postgres,api,host.docker.internal

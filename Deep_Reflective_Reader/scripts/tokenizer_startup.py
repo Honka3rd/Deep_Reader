@@ -3,7 +3,7 @@
 import os
 import sys
 
-from scripts.prepare_tokenizer_assets import main as verify
+from scripts.provider_startup import verify_provider_configuration as verify
 from scripts.verify_ocr_assets import main as verify_ocr
 
 
@@ -11,7 +11,7 @@ def main():
     if len(sys.argv) < 2:
         print("Usage: python -m scripts.tokenizer_startup <command> [args...]", file=sys.stderr)
         return 2
-    result = verify(["--verify-only"])
+    result = verify()
     if result:
         return result
     if os.environ.get("DEEP_READER_PDF_OCR_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}:
